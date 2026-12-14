@@ -240,21 +240,6 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
-/* ============ About ============ */
-.about-card {
-  background: var(--surface);
-  border: 3px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 1.5rem 1.75rem;
-  font-size: 1.08rem;
-  font-weight: 600;
-  max-width: 760px;
-}
-
-.about-card p { margin: 0 0 0.8rem; }
-.about-card p:last-child { margin-bottom: 0; }
-
 /* ============ Footer ============ */
 .site-footer {
   margin-top: 4rem;
