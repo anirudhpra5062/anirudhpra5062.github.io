@@ -22,7 +22,7 @@ const GAMES = [
     description:
       "A 3D battle royale with 64 cute pill-shaped fighters, buildings to loot, hazards and a shrinking safe zone. Play against bots right in your browser.",
     tags: ["3D", "Battle Royale", "Singleplayer", "Bots"],
-    thumbnail: "images/capsule-royale.jpg",
+    thumbnail: "images/capsule-royale.jpg?v=2",
     folder: "capsule-royale",
   },
   {
@@ -30,7 +30,7 @@ const GAMES = [
     description:
       "A competitive 3D 1v1 MOBA: pick a capsule hero, fight beside your minions, buy upgrades and destroy the enemy Core.",
     tags: ["3D", "MOBA", "1v1", "Multiplayer", "Bots"],
-    thumbnail: "images/capsule-clash.jpg",
+    thumbnail: "images/capsule-clash.jpg?v=2",
     folder: "capsule-clash",
   },
 ];
