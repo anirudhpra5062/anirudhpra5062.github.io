@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ab8ff"/><stop offset="0.5" stop-color="#b99bff"/><stop offset="1" stop-color="#ff7aa2"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <!-- lane -->
+  <path d="M-20 300 Q320 230 660 300 L660 380 L-20 380 Z" fill="#7ed79a"/>
+  <path d="M-20 320 Q320 255 660 320" fill="none" stroke="#f6e7b8" stroke-width="34" stroke-linecap="round"/>
+  <g stroke="#2b2340" stroke-width="5" stroke-linejoin="round">
+    <!-- blue core -->
+    <path d="M40 285 L75 205 L110 285 Z" fill="#4cc9f0"/>
+    <path d="M60 240 L75 205 L90 240 Z" fill="#c9f1ff"/>
+    <!-- red core -->
+    <path d="M530 285 L565 205 L600 285 Z" fill="#ff5c8a"/>
+    <path d="M550 240 L565 205 L580 240 Z" fill="#ffd1de"/>
+    <!-- minions -->
+    <rect x="150" y="262" width="22" height="34" rx="11" fill="#4cc9f0"/>
+    <rect x="180" y="258" width="22" height="34" rx="11" fill="#4cc9f0"/>
+    <rect x="440" y="258" width="22" height="34" rx="11" fill="#ff5c8a"/>
+    <rect x="470" y="262" width="22" height="34" rx="11" fill="#ff5c8a"/>
+    <!-- blue hero -->
+    <g transform="translate(225 150) rotate(10)">
+      <rect width="66" height="124" rx="33" fill="#4cc9f0"/>
+      <path d="M8 40 H58" stroke-width="5"/>
+      <rect x="10" y="28" width="46" height="18" rx="9" fill="#2b2340"/>
+      <circle cx="24" cy="37" r="4" fill="#fff" stroke="none"/><circle cx="42" cy="37" r="4" fill="#fff" stroke="none"/>
+      <path d="M66 70 L105 40" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <!-- red hero -->
+    <g transform="translate(350 150) rotate(-10)">
+      <rect width="66" height="124" rx="33" fill="#ff5c8a"/>
+      <path d="M10 6 L22 -14 L33 4 L44 -14 L56 6" fill="#ffd166"/>
+      <circle cx="23" cy="42" r="5" fill="#2b2340" stroke="none"/><circle cx="43" cy="42" r="5" fill="#2b2340" stroke="none"/>
+      <path d="M16 30 L28 35 M50 30 L38 35" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- clash burst -->
+  <g transform="translate(320 165)">
+    <path d="M0 -38 L10 -12 L36 -18 L16 2 L32 26 L4 14 L-8 38 L-12 12 L-38 14 L-18 -4 L-30 -28 L-6 -14 Z" fill="#ffd166" stroke="#2b2340" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+  <text x="320" y="70" text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif" font-size="56" font-weight="900" fill="#fff" stroke="#2b2340" stroke-width="10" paint-order="stroke">CAPSULE CLASH</text>
+  <text x="320" y="106" text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif" font-size="22" font-weight="800" fill="#2b2340">1v1 · destroy the Core</text>
+</svg>

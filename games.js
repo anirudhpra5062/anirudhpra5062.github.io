@@ -1,0 +1,36 @@
+/*
+  ================================================================
+  THE GAME LIST
+  ================================================================
+  To add a new game:
+    1. Make a folder:      games/your-game-name/
+    2. Put your game in:   games/your-game-name/index.html
+    3. Add a thumbnail to: images/your-game-name.svg (or .png / .jpg)
+    4. Copy one of the blocks below, paste it at the end, and edit it.
+
+  Fields:
+    title       – the name shown on the card
+    description – one short sentence
+    tags        – any labels you like, e.g. "3D", "Multiplayer"
+    thumbnail   – path to the image (relative to the site root)
+    folder      – the folder name inside games/
+  ================================================================
+*/
+const GAMES = [
+  {
+    title: "Capsule Royale",
+    description:
+      "A 3D battle royale with 64 cute pill-shaped fighters, buildings to loot, hazards and a shrinking safe zone. Play against bots right in your browser.",
+    tags: ["3D", "Battle Royale", "Singleplayer", "Bots"],
+    thumbnail: "images/capsule-royale.svg",
+    folder: "capsule-royale",
+  },
+  {
+    title: "Capsule Clash",
+    description:
+      "A competitive 3D 1v1 MOBA: pick a capsule hero, fight beside your minions, buy upgrades and destroy the enemy Core.",
+    tags: ["3D", "MOBA", "1v1", "Multiplayer", "Bots"],
+    thumbnail: "images/capsule-clash.svg",
+    folder: "capsule-clash",
+  },
+];
