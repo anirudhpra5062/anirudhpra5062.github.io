@@ -115,28 +115,6 @@ img { max-width: 100%; display: block; }
 
 .nav a:hover { background: var(--surface); }
 
-/* ============ Hero ============ */
-.hero {
-  text-align: center;
-  padding-block: 3.5rem 2rem;
-}
-
-.hero h1 {
-  margin: 0 0 0.6rem;
-  font-size: clamp(2.1rem, 6vw, 3.6rem);
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.intro {
-  margin: 0 auto;
-  max-width: 34rem;
-  font-size: clamp(1.05rem, 2.5vw, 1.25rem);
-  color: var(--muted);
-  font-weight: 600;
-}
-
 /* ============ Sections ============ */
 section { scroll-margin-top: 80px; }
 
@@ -316,7 +294,6 @@ a:focus-visible {
   .wrap { width: calc(100% - 1.5rem); }
   .logo { font-size: 1.1rem; }
   .nav a { padding: 0.35rem 0.6rem; }
-  .hero { padding-block: 2.2rem 1rem; }
   .game-grid { grid-template-columns: 1fr; gap: 1.4rem; }
   .footer-inner { justify-content: center; text-align: center; }
 }
