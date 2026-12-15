@@ -79,11 +79,13 @@
     over = over == null ? .6 : over; ry = ry || 0; put(prism(w + over * 2, h, d + over * 2), lx, base, lz, ry, c);
     const zx = Math.sin(ry), zz = Math.cos(ry), D = d + over * 2;
     for (const s of [-1, 1]) platC(lx + s * zx * D / 4, lz + s * zz * D / 4, -s * zx, -s * zz, D / 2, w + over * 2, base, base + h, true);
+    platC(lx, lz, Math.cos(ry), -Math.sin(ry), w + over * 2, 1.2, base + h, base + h, true);   // the ridge, so nobody slips between the two slopes
   }
   function hip(lx, lz, w, d, base, h, c) {
     const g = new THREE.ConeGeometry(1, h, 4); g.rotateY(Math.PI / 4); g.scale(w * .78, 1, d * .78); g.translate(0, h / 2, 0); put(g, lx, base, lz, 0, c);
     const lg = w >= d, a = lg ? w : d, b = (lg ? d : w) * 1.1;
-    for (const s of [-1, 1]) platC(lx + (lg ? 0 : s * b / 4), lz + (lg ? s * b / 4 : 0), lg ? 0 : -s, lg ? -s : 0, b / 2, a * .75, base, base + h * .75, true);
+    for (const s of [-1, 1]) platC(lx + (lg ? 0 : s * b / 4), lz + (lg ? s * b / 4 : 0), lg ? 0 : -s, lg ? -s : 0, b / 2, a, base, base + h * .75, true);
+    platC(lx, lz, 1, 0, 1.4, 1.4, base + h * .75, base + h * .75, true);
   }
 
   // a room: 4 walls with optional door gaps (side 0 = -z, 1 = +x, 2 = +z, 3 = -x) and windows
@@ -173,7 +175,7 @@
     K.rooms.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), y0: F.y + bot - .6, y1: F.y + bot + h });
   }
   // a cone roof you can land on (two slopes, close enough)
-  function coneRoofC(lx, lz, r, base, h) { for (const s of [-1, 1]) platC(lx, lz + s * r / 2, 0, -s, r, r * 1.3, base, base + h * .65, true); }
+  function coneRoofC(lx, lz, r, base, h) { for (const s of [-1, 1]) platC(lx, lz + s * r / 2, 0, -s, r, r * 1.3, base, base + h * .65, true); platC(lx, lz, 1, 0, 1.4, 1.4, base + h * .65, base + h * .65, true); }
 
   // ---------------------------------------------------------------- furniture
   const PAL = { cloth: [0xb8323a, 0x2f5fa8, 0x3c8a4a, 0x8a4ab0, 0xc9a13a], book: [0x8e2a2a, 0x2a4a8e, 0x2e6b3a, 0x6b4a2a, 0x5a2a6b, 0xa8862a] };
@@ -684,7 +686,7 @@
       crate(cx, .2, D / 2 - 2);
     }
     for (const x of [-8, 8]) torch(x, -5, 2.4);
-    fade(0, 0, W, D, H, () => { box(0, H, 0, W + 1, .8, D + 1, C.gloom2); for (let t = -W / 2; t <= W / 2; t += 2) { box(t, H + .8, -D / 2, .8, .8, .8, C.gloom); box(t, H + .8, D / 2, .8, .8, .8, C.gloom); } });
+    fade(0, 0, W, D, H, () => { floor(0, 0, W + 1, D + 1, H + .8, C.gloom2, .8); for (let t = -W / 2; t <= W / 2; t += 2) { box(t, H + .8, -D / 2, .8, .8, .8, C.gloom); box(t, H + .8, D / 2, .8, .8, .8, C.gloom); } });
     med(5, .2, -4); mats(-5, .2, -4, 10);
     // watchtower with a ramp
     const tx = 16, tz = -10;
@@ -1456,7 +1458,7 @@
     const mistMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, c: { value: new THREE.Color(0x8a6680) }, far: { value: 300 } },
       vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader: 'uniform float t,far;uniform vec3 c;varying vec3 vW;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}void main(){vec2 p=vW.xz*.018+vW.y*.37+vec2(t*.03,t*.017);float v=n(p)*.55+n(p*2.7-vec2(t*.05,0.))*.3+n(p*6.1)*.15;float a=smoothstep(.36,.8,v)*.4;float d=length(vW.xz-cameraPosition.xz);a*=smoothstep(3.,28.,d)*(1.-smoothstep(far*.6,far,d));a*=1.-smoothstep(700.,880.,length(vW.xz));gl_FragColor=vec4(c,a);}',
+      fragmentShader: 'uniform float t,far;uniform vec3 c;varying vec3 vW;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}void main(){vec2 p=vW.xz*.018+vW.y*.37+vec2(t*.03,t*.017);float v=n(p)*.55+n(p*2.7-vec2(t*.05,0.))*.3+n(p*6.1)*.15;float a=smoothstep(.36,.8,v)*.4;float d=length(vW.xz-cameraPosition.xz);a*=smoothstep(3.,28.,d)*(1.-smoothstep(far*.6,far,d));a*=1.-smoothstep(700.,880.,length(vW.xz));a*=1.-smoothstep(25.,70.,cameraPosition.y-vW.y);gl_FragColor=vec4(c,a);}',
     });
     for (const y of [3.5, 8.5]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1900, 1900), mistMat); m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = 3; m.frustumCulled = false; scene.add(m); }
     // ash and embers drifting around the player
