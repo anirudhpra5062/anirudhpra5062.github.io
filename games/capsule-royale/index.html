@@ -50,7 +50,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .mapcard span{font-size:14px;color:var(--mute)}
 hr{border:0;border-top:2px solid var(--line);margin:14px 0}
 .dropwrap{display:grid;grid-template-columns:minmax(0,560px) minmax(0,340px);gap:18px;align-items:start;width:min(930px,100%)}
-#dcv{width:100%;aspect-ratio:1;border-radius:16px;border:3px solid #17201f;cursor:crosshair;display:block;background:#2a7fc0}
+#dcv{width:100%;aspect-ratio:1;border-radius:10px;border:2px solid #c9a24a;cursor:crosshair;display:block;background:#1c1a26;box-shadow:0 0 0 4px rgba(20,10,18,.6),0 10px 40px rgba(0,0,0,.6)}
+#drop .card{background:linear-gradient(180deg,rgba(42,26,40,.94),rgba(22,14,24,.94));border:2px solid #c9a24a;box-shadow:0 0 50px rgba(201,162,74,.18),0 20px 60px rgba(0,0,0,.55)}
+#drop h2{color:#f3d98a;letter-spacing:.5px;text-shadow:0 2px 0 #2a0f14}
+#drop .note{color:#e8d6b8}
 .tips ol,.tips ul{margin:8px 0 0;padding-left:20px;display:grid;gap:5px}
 .tips li{color:var(--mute);font-size:15px}.tips li b{color:var(--ink)}
 .tips h3{font-size:21px;margin-top:4px}
@@ -324,7 +327,7 @@ kbd{font:800 13px Nunito;background:#203a2e;border:1px solid #3d6a55;border-bott
 <script src="party.js?v=1"></script>
 <script src="voice.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="kingdom.js?v=1"></script>
+<script src="kingdom.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -428,7 +431,7 @@ function renderHow(){const k=SET.keys,mv=[k.fwd,k.left,k.back,k.right].map(keyNa
 const MAPS=[{id:'island',n:'Dragonspire Kingdom',d:'A dragon kingdom: a castle, a village, crystals, a giant sword and old dragon bones.'}];
 const MAP_SEED=20261214; // fixed seed: the kingdom has the same shape every match
 const BIOMES=[
-{id:'meadow',n:'Meadow',dirt:0x9a7b4f,tuft:[0x4fae3a,0x6cc24a,0x3d9a33],fl:[0xffffff,0xffd23f,0xff7ab8,0xb48cff],sky:0x9fdcff,fog:0xc4eaff,g1:0x6cc24a,g2:0x5aae3e,hi:0x8a8f7a,snowcap:0xf4f4f4,sand:0xe8d9a0,water:0x3d9be0,trunk:0x8a5a35,leaf:[0x2f9a46,0x3fb357,0x2a8040],bush:0x2e8b3d,rock:0x9aa0a8,wall:0xf4ead8,roof:0xd9534f,floor:0xa87b51,
+{id:'meadow',n:'Meadow',dirt:0x6b563c,tuft:[0x4a7a32,0x5a8a3a,0x3e6a2e],fl:[0xe8e0d0,0xd9b84a,0xb85a8a,0x8a6ac0],sky:0x6a3446,fog:0x6a3446,g1:0x5d8238,g2:0x4a6c30,hi:0x77727c,snowcap:0xe8e4f0,sand:0xb8a67a,water:0x2a5a78,trunk:0x5a3d28,leaf:[0x2f5e34,0x3d6b38,0x56682c],bush:0x2f5a33,rock:0x7b7784,wall:0xf4ead8,roof:0xd9534f,floor:0xa87b51,
  pool:{n:'Lava',c:0xff5a1f,fx:'fire'},thorn:{n:'Thorn bushes',c:0x4a2e18},hz:['Lava pools and a volcano crater: they burn','Thorn bushes: slow and hurt','Spike traps: grey plates that pop up','Geysers: launch you into the air']}];
 // Abilities. Every pick stacks: picking one again raises its level, and different
 // bullet elements combine on the same bullet (they never replace each other).
@@ -493,7 +496,7 @@ const R3=new THREE.WebGLRenderer({canvas:$('c'),antialias:SET.aa!==false,powerPr
 R3.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(75,1,.1,700);
-scene.add(new THREE.HemisphereLight(0xffffff,0x4a5a4a,.62));
+const hemi=new THREE.HemisphereLight(0xffffff,0x4a5a4a,.62);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff4e0,1.05);sun.position.set(60,120,40);scene.add(sun,sun.target);
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:300});
 scene.fog=new THREE.Fog(0xc4eaff,60,330);
@@ -513,7 +516,7 @@ function applyTex(){const an={low:1,med:4,high:R3.capabilities.getMaxAnisotropy(
  scene.traverse(o=>{const m=o.material;if(!m)return;for(const x of Array.isArray(m)?m:[m])if(x.map&&x.map.anisotropy!==an){x.map.anisotropy=an;x.map.needsUpdate=true}})}
 
 // ---------- world ----------
-const L=1800,HALF=900,GN=180,GS=L/GN,CG=30,CGN=Math.ceil(L/CG);
+const L=1800,HALF=900,GN=240,GS=L/GN,CG=30,CGN=Math.ceil(L/CG);
 let world=null,Hh=null,COL=null,BUSH=null,PLG=null,WLG=null,CR=[],MK=[],MT=[],SD=[],ZP=[],BLD=[],HZ={pools:[],vol:null,thorns:[],spikes:[],geys:[]},FALLS=[],crateIM=null,medIM=null,matIM=null,spikeIM=null,geyM=[],miniImg=null,MAP=MAPS[0],BIO=BIOMES[0],zoneMesh=null,poolMat=null,fallTex=null,BW=[];
 const mkGrid=()=>Array.from({length:CGN*CGN},()=>[]);
 const gidx=(x,z)=>cl(Math.floor((z+HALF)/CG),0,CGN-1)*CGN+cl(Math.floor((x+HALF)/CG),0,CGN-1);
@@ -522,7 +525,20 @@ function gridAddBox(grid,o){const e=o.hl+o.hw;for(let z=o.cz-e;z<=o.cz+e+CG;z+=C
 function hAt(x,z){const fx=cl((x+HALF)/GS,0,GN-.001),fz=cl((z+HALF)/GS,0,GN-.001),ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,W=GN+1;return lerp(lerp(Hh[iz*W+ix],Hh[iz*W+ix+1],tx),lerp(Hh[(iz+1)*W+ix],Hh[(iz+1)*W+ix+1],tx),tz)}
 function toLocal(o,x,z){const dx=x-o.cx,dz=z-o.cz;return[dx*o.ax+dz*o.az,-dx*o.az+dz*o.ax]}
 function platH(o,x,z){const[u,v]=toLocal(o,x,z);if(Math.abs(u)>o.hl||Math.abs(v)>o.hw)return null;return o.ya+(o.yb-o.ya)*(u+o.hl)/(2*o.hl)}
-function groundAt(x,z,y){let g=hAt(x,z);near(PLG,x,z,o=>{const h=platH(o,x,z);if(h!==null&&h>g&&(y===undefined||y>=h-1.3))g=h});return g}
+function groundAt(x,z,y){let g=hAt(x,z);near(PLG,x,z,o=>{const h=platH(o,x,z);if(h!==null&&h>g&&(y===undefined||y>=h-(o.roof?.35:1.3)))g=h});return g}
+// exact height of the drawn (triangulated) ground, for things laid on top of it
+function hTri(x,z){const fx=cl((x+HALF)/GS,0,GN-.001),fz=cl((z+HALF)/GS,0,GN-.001),ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,W=GN+1,a=Hh[iz*W+ix],b=Hh[(iz+1)*W+ix],c=Hh[(iz+1)*W+ix+1],d=Hh[iz*W+ix+1];return tx+tz<=1?a+(d-a)*tx+(b-a)*tz:c+(b-c)*(1-tx)+(d-c)*(1-tz)}
+// how far along the segment a->b the camera can go before hitting a wall, floor, ceiling or pillar (0..1)
+function camHit(ax,ay,az,bx,by,bz){let tm=1;const mx=(ax+bx)/2,mz=(az+bz)/2,P=.3;
+ near(WLG,mx,mz,o=>{if(o.dead)return;const[u0,v0]=toLocal(o,ax,az),[u1,v1]=toLocal(o,bx,bz);let t0=0,t1=tm;
+  for(const[a,b,lo,hi]of[[u0,u1,-o.hl-P,o.hl+P],[v0,v1,-o.hw-P,o.hw+P],[ay,by,o.bot-P,o.top+P]]){const d=b-a;if(Math.abs(d)<1e-6){if(a<lo||a>hi)return;continue}let ta=(lo-a)/d,tb=(hi-a)/d;if(ta>tb){const q=ta;ta=tb;tb=q}if(ta>t0)t0=ta;if(tb<t1)t1=tb;if(t0>t1)return}
+  if(t0>0&&t0<tm)tm=t0});
+ near(PLG,mx,mz,o=>{const f=(x,y,z)=>{const[u,v]=toLocal(o,x,z);return[u,v,y-(o.ya+(o.yb-o.ya)*(cl(u,-o.hl,o.hl)+o.hl)/(2*o.hl))]};
+  const[u0,v0,f0]=f(ax,ay,az),[u1,v1,f1]=f(bx,by,bz);let t;
+  if(f0>=0){if(f1>=.3)return;t=f0<=.3?0:(f0-.3)/(f0-f1)}else{if(f1<=-.55)return;t=f0>=-.55?0:(-.55-f0)/(f1-f0)}
+  if(t<=0||t>=tm)return;const u=u0+(u1-u0)*t,v=v0+(v1-v0)*t;if(Math.abs(u)>o.hl+.25||Math.abs(v)>o.hw+.25)return;tm=t});
+ near(COL,mx,mz,c=>{if(c.r<.75)return;const dx=bx-ax,dz=bz-az,fx=ax-c.x,fz=az-c.z,A=dx*dx+dz*dz,B2=2*(fx*dx+fz*dz),C2=fx*fx+fz*fz-(c.r+.25)**2;if(C2<0||A<1e-9)return;const D=B2*B2-4*A*C2;if(D<0)return;const t=(-B2-Math.sqrt(D))/(2*A);if(t<=0||t>=tm)return;if(ay+(by-ay)*t<c.top+.2)tm=t});
+ return tm}
 function wallHit(x,z,y){let hit=null;near(WLG,x,z,o=>{if(hit||o.dead||y<o.bot||y>o.top)return;const[u,v]=toLocal(o,x,z);if(Math.abs(u)<=o.hl&&Math.abs(v)<=o.hw)hit=o});return hit}
 function pushWalls(u){near(WLG,u.x,u.z,o=>{if(o.dead||u.y+2<o.bot||u.y>o.top-.3)return;const[lu,lv]=toLocal(o,u.x,u.z),cu=cl(lu,-o.hl,o.hl),cv=cl(lv,-o.hw,o.hw),du=lu-cu,dv=lv-cv,d=hyp(du,dv),r=.55;if(d>=r)return;let nu,nv;
  if(d<1e-4){if(o.hl-Math.abs(lu)<o.hw-Math.abs(lv)){nu=(Math.sign(lu)||1)*(o.hl+r);nv=lv}else{nu=lu;nv=(Math.sign(lv)||1)*(o.hw+r)}}else{nu=cu+du/d*r;nv=cv+dv/d*r}
@@ -550,7 +566,8 @@ function buildWorld(seed){
  const mask=(x,z)=>{const w=(fbm(x/240+9,z/240+9)-.5)*.4;let m;
   m=1-hyp(x,z)/720+w;return m};
  let V=null;for(let k=0;k<200&&!V;k++){const x=(r()-.5)*1100,z=(r()-.5)*1100;if(mask(x,z)>.35)V={x,z}}
- const h0=(x,z)=>{const m=mask(x,z),hill=fbm(x/170,z/170),mt=Math.max(0,n2(x/260+7,z/260+7)-.52)*2.1;let base=1.2+Math.pow(hill,1.6)*20+Math.pow(mt,1.4)*52;
+ const h0=(x,z)=>{const m=mask(x,z),hill=fbm(x/170,z/170),mt=Math.max(0,n2(x/260+7,z/260+7)-.5)*2.1,rg=1-Math.abs(n1(x/120+33,z/120+33)*2-1);let base=1.2+Math.pow(hill,1.6)*22+Math.pow(mt,1.25)*(58+rg*34);
+  if(base>14){const st=8,q=(base-14)/st,fq=Math.floor(q),fr=q-fq;base=14+(fq+sm(.5,.85,fr))*st*.55+(base-14)*.45}
   if(V){const d=hyp(x-V.x,z-V.z),top=52*Math.exp(-((24/130)**2));base+=d<24?top-9*(1-sm(10,24,d)):52*Math.exp(-((d/130)**2))}
   return -5+(base+5)*sm(-.04,.07,m)};
  const RV=[];const nRiv=2;for(let k=0;k<nRiv;k++){const a=r()*Math.PI,tx=Math.cos(a),tz=Math.sin(a);RV.push({tx,tz,nx:-tz,nz:tx,c:(r()-.5)*500,A:40+r()*60,lam:110+r()*120,w:9+r()*5})}
@@ -559,7 +576,7 @@ function buildWorld(seed){
  const SITES=[];BLD=[];HZ={pools:[],vol:null,thorns:[],spikes:[],geys:[]};
  const okSite=(x,z,rad)=>{if(V&&hyp(x-V.x,z-V.z)<170)return false;if(nearRiver(x,z,rad+14))return false;return SITES.every(s=>hyp(s.x-x,s.z-z)>s.rad+rad+18)};
  KINGDOM.plan({r,h0,V,nearRiver,SITES});
- const kinds=[['house',22],['big',5],['ruin',10],['tower',9]];
+ const kinds=[];
  for(const[kind,cnt]of kinds){let made=0;for(let k=0;k<cnt*30&&made<cnt;k++){const x=(r()-.5)*1600,z=(r()-.5)*1600;const sz=kind=='big'?[16,12]:kind=='house'?[10,8]:kind=='ruin'?[9,9]:[6,6];const rot=r()<.5;const w=rot?sz[1]:sz[0],d=rot?sz[0]:sz[1];
   const hs=[h0(x,z),h0(x-w/2,z-d/2),h0(x+w/2,z-d/2),h0(x-w/2,z+d/2),h0(x+w/2,z+d/2)];if(Math.min(...hs)<1.6||Math.max(...hs)-Math.min(...hs)>5)continue;const rad=kind=='tower'?14:hyp(w,d)/2;if(!okSite(x,z,rad))continue;
   const y=hs[0];const fx1=kind=='tower'?x+w/2+17:x+w/2;const b={kind,x,z,w,d,y,door:Math.floor(r()*4),fx0:x-w/2,fx1,fz0:z-d/2,fz1:z+d/2,rad};SITES.push({x,z,rad,b});BLD.push(b);made++}}
@@ -604,16 +621,21 @@ function buildWorld(seed){
   if(b.kind!='ruin'){const rg=new THREE.ConeGeometry(1,b.kind=='big'?3:2.6,4).rotateY(Math.PI/4);const rf=new THREE.Mesh(rg,new THREE.MeshLambertMaterial({color:B.roof,flatShading:true}));rf.scale.set(b.w*.78,1,b.d*.78);rf.position.set(b.x,y+H2+(b.kind=='big'?1.5:1.3),b.z);rf.castShadow=true;world.add(rf);b.roof=rf;KINGDOM.addRoof(b,rf,y+H2)}
   const nc=b.kind=='big'?4:b.kind=='house'?2:1;for(let k=0;k<nc;k++)addCrate(b.x+(r()-.5)*(b.w-3),y+.15,b.z+(r()-.5)*(b.d-3));
   if(r()<.7)addMed(b.x+(r()-.5)*(b.w-3),y+.15,b.z+(r()-.5)*(b.d-3));addMat(b.x+(r()-.5)*(b.w-3),y+.15,b.z+(r()-.5)*(b.d-3),10)}
- KINGDOM.build({world,scene,COL,WLG,PLG,gidx,gridAddBox,addCrate,addMed,addMat,hAt,V});
+ KINGDOM.build({world,scene,COL,WLG,PLG,gidx,gridAddBox,addCrate,addMed,addMat,hAt,hT:hTri,V});
  const bm=new THREE.Mesh(mergeBoxes(boxes),new THREE.MeshLambertMaterial({vertexColors:true}));bm.castShadow=bm.receiveShadow=true;world.add(bm);
  const inSite=(x,z,pad)=>KINGDOM.inPad(x,z,pad)||BLD.some(b=>x>b.fx0-pad&&x<b.fx1+pad&&z>b.fz0-pad&&z<b.fz1+pad)||HZ.pools.some(p=>hyp(x-p.x,z-p.z)<p.r+pad)||(V&&hyp(x-V.x,z-V.z)<30+pad);
  const spot=(min,pad=3)=>{for(let k=0;k<30;k++){const x=(r()-.5)*1720,z=(r()-.5)*1720,h=hAt(x,z);if(h>min&&!inSite(x,z,pad))return[x,h,z]}return null};
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3(),e=new THREE.Euler(),cc=new THREE.Color();
- const NT=1100,trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,.45,3,6).translate(0,1.5,0),new THREE.MeshLambertMaterial({color:B.trunk}),NT);
+ const NT=1400,trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,.45,3,6).translate(0,1.5,0),new THREE.MeshLambertMaterial({color:B.trunk}),NT);
  const canG=new THREE.IcosahedronGeometry(2.3,0).translate(0,4.3,0);
- const can=new THREE.InstancedMesh(canG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),NT);let nt=0;
- for(let i=0;i<NT;i++){const sp=spot(1.2);if(!sp||sp[1]>38)continue;const sc=.8+r()*.6;q.setFromEuler(e.set(0,r()*TAU,0));m4.compose(p.set(sp[0],sp[1]-.2,sp[2]),q,s.set(sc,sc,sc));trunk.setMatrixAt(nt,m4);can.setMatrixAt(nt,m4);can.setColorAt(nt,cc.set(KINGDOM.leafAt(sp[0],sp[2],i)||B.leaf[i%3]));nt++;COL[gidx(sp[0],sp[2])].push({x:sp[0],z:sp[2],r:.55*sc,top:sp[1]+7*sc})}
- trunk.count=can.count=nt;trunk.castShadow=can.castShadow=true;world.add(trunk,can);
+ const can=new THREE.InstancedMesh(canG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),NT);
+ const pinG=mergeGeos([new THREE.ConeGeometry(2.5,3.4,7).translate(0,3.6,0),new THREE.ConeGeometry(2,3,7).translate(0,5.4,0),new THREE.ConeGeometry(1.4,2.8,7).translate(0,7.1,0)]);
+ const pin=new THREE.InstancedMesh(pinG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),NT);let nt=0,nc=0,np=0;const PINE=[0x24452e,0x2d5236,0x1f3d2c];
+ const fspot=()=>{let sp=null;for(let k=0;k<6;k++){sp=spot(1.2);if(sp&&n2(sp[0]/110+40,sp[2]/110+40)>.42)return sp}return sp};
+ for(let i=0;i<NT;i++){const sp=fspot();if(!sp||sp[1]>52)continue;const sc=.8+r()*.6;q.setFromEuler(e.set(0,r()*TAU,0));m4.compose(p.set(sp[0],sp[1]-.2,sp[2]),q,s.set(sc,sc,sc));trunk.setMatrixAt(nt,m4);
+  const lf=KINGDOM.leafAt(sp[0],sp[2],i);if(!lf&&(sp[1]>14||i%5<2)){pin.setMatrixAt(np,m4);pin.setColorAt(np,cc.set(PINE[i%3]));np++}else{can.setMatrixAt(nc,m4);can.setColorAt(nc,cc.set(lf||B.leaf[i%3]));nc++}
+  nt++;COL[gidx(sp[0],sp[2])].push({x:sp[0],z:sp[2],r:.55*sc,top:sp[1]+7*sc})}
+ trunk.count=nt;can.count=nc;pin.count=np;trunk.castShadow=can.castShadow=pin.castShadow=true;world.add(trunk,can,pin);
  const NR=420,rock=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),NR);let nr=0;
  for(let i=0;i<NR;i++){const sp=spot(.8);if(!sp)continue;const sc=1+r()*2.4;q.setFromEuler(e.set(r(),r()*TAU,r()));m4.compose(p.set(sp[0],sp[1]+sc*.3,sp[2]),q,s.set(sc*1.2,sc*.8,sc));rock.setMatrixAt(nr,m4);rock.setColorAt(nr,cc.set(B.rock).offsetHSL(0,0,(r()-.5)*.12));nr++;COL[gidx(sp[0],sp[2])].push({x:sp[0],z:sp[2],r:sc*1.1,top:sp[1]+sc*1.1})}
  rock.count=nr;rock.castShadow=rock.receiveShadow=true;world.add(rock);
@@ -666,11 +688,11 @@ function buildWorld(seed){
  $('hazlist').innerHTML=B.hz.map(h=>`<li>${esc(h)}</li>`).join('')}
 function zoneAt(T){for(let i=0;i<ZP.length;i++){const p=ZP[i];if(T<p.b){const k=p.hold?1:cl((T-p.a)/(p.b-p.a),0,1);return{x:lerp(p.f.x,p.to.x,k),z:lerp(p.f.z,p.to.z,k),r:lerp(p.f.r,p.to.r,k),moving:!p.hold,next:p.hold?(ZP[i+1]||p).to:p.to,until:p.b,phase:i}}}const l=ZP[ZP.length-1].to;return{x:l.x,z:l.z,r:0,moving:false,next:l,until:1e9,phase:ZP.length}}
 function hazardAt(x,z,y){for(const p of HZ.pools)if(hyp(x-p.x,z-p.z)<p.r&&y<p.y+.6)return'pool';const v=HZ.vol;if(v&&hyp(x-v.x,z-v.z)<v.r&&y<v.y+1)return'vol';for(const t of HZ.thorns)if(hyp(x-t.x,z-t.z)<t.r)return'thorn';return null}
-function bldAt(x,z,y){for(let i=0;i<BLD.length;i++){const b=BLD[i];if(b.kind=='tower')continue;if(Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2&&y>b.y-1&&y<b.y+4)return i}return -1}
+function bldAt(x,z,y){return KINGDOM.bldAt(x,z,y)}
 
 // ---------- built walls ----------
 const bwMat=new THREE.MeshLambertMaterial({map:boxTex('#c08a52','#7a5030','plank')});
-function buildWall(x,z,yaw,owner){const y=groundAt(x,z),ax=Math.cos(yaw),az=-Math.sin(yaw),o={cx:x,cz:z,ax,az,hl:2.2,hw:.3,bot:y-.2,top:y+3.2,hp:90,until:gameT+40,owner,built:1};
+function buildWall(x,z,yaw,owner){const ou=typeof owner=='number'&&owner>=0?U[owner]:null,y=groundAt(x,z,ou&&ou.alive?ou.y+.6:undefined),ax=Math.cos(yaw),az=-Math.sin(yaw),o={cx:x,cz:z,ax,az,hl:2.2,hw:.3,bot:y-.2,top:y+3.2,hp:90,until:gameT+40,owner,built:1};
  o.mesh=new THREE.Mesh(boxG,bwMat);o.mesh.scale.set(4.4,3.4,.6);o.mesh.position.set(x,y+1.5,z);o.mesh.rotation.y=yaw;o.mesh.castShadow=true;scene.add(o.mesh);gridAddBox(WLG,o);BW.push(o);puff(x,y+1,z,'#c08a52',10,4,.5)}
 function killWall(o){if(o.dead)return;o.dead=true;scene.remove(o.mesh);puff(o.cx,o.bot+1.5,o.cz,'#c08a52',14,6,.6)}
 
@@ -766,7 +788,7 @@ function renderLobby(){const list=partyList(),self=list.find(p=>p.sameTab);if(se
  $('vhint').textContent=!inP?'':von?(SET.vmode=='ptt'?`Hold ${keyName(SET.keys.ptt)} to talk.`:'Open mic: your party hears you when you speak.'):'Talk with your party. Only party members can hear you.';
  // play button + status
  const n=list.length,rdy=list.filter(p=>p.presence.host||p.presence.rd).length,pb=$('play'),st=$('pstat');pb.classList.remove('ready');
- const modeTxt=L2.mode==2?(n==1?'You and a bot buddy vs 31 other duos.':n==2?'You and your friend vs 31 other duos.':'Your party splits into teams of two.'):(n==1?'You vs 63 bots. Last pill standing wins.':'Your party and bots, every pill for themselves.');
+ const modeTxt=L2.mode==2?(n==1?'You and a teammate vs 31 other duos.':n==2?'You and your friend vs 31 other duos.':'Your party splits into teams of two.'):(n==1?'You vs 63 other pills. Last pill standing wins.':'Your party vs everyone else. Every pill for themselves.');
  if(!inP||isHost){pb.textContent=inP&&rdy<n?'Play anyway':'Play';pb.disabled=false;st.textContent=inP&&rdy<n?`${rdy} of ${n} ready · ${modeTxt}`:modeTxt}
  else{pb.textContent=readyMe?'Unready':'Ready';pb.classList.toggle('ready',!readyMe);pb.disabled=false;st.textContent=readyMe?'You\'re ready! Waiting for the leader to start.':'Press Ready when you\'re set. '+modeTxt}
  if(inP&&takeChats(PARTY.peers()))renderChat()}
@@ -906,7 +928,7 @@ function pickups(u){for(const c of CR){if(c.t||!touching(c,u))continue;c.t=1;gra
  for(const d of SD){if(d.taken||gameT<d.t+10)continue;if(hyp(d.x-u.x,d.z-u.z)<2.4){d.taken=1;grant(u,true);grant(u,true);u.mats=Math.min(60,u.mats+20);puff(d.x,d.y+1,d.z,'#c39bff',30,8,1);if(u.local){mySd.push(d.i);ann('Supply drop','Two rare upgrades and 20 materials!')}else if(isHost)hostSd.push(d.i)}}}
 function tryBuild(u){if(u.mats<10||!u.alive)return false;const x=u.x+Math.sin(u.yaw)*2.6,z=u.z+Math.cos(u.yaw)*2.6;if(hAt(x,z)<-.5)return false;u.mats-=10;buildWall(x,z,u.yaw,u.slot);sfx('build');return{x,z,yaw:u.yaw}}
 
-// ---------- bots (host only) ----------
+// ---------- computer players (host only) ----------
 function botThink(u){const a=u.ai,z=zoneAt(gameT);let best=null,bd=1e9;
  for(const e of U){if(e.team===u.team||!e.alive||!e.spawned||!canSee(u,e))continue;const d=hyp(e.x-u.x,e.z-u.z);if(d<bd){bd=d;best=e}}
  a.tg=best;const zd=hyp(u.x-z.x,u.z-z.z),nd=hyp(u.x-z.next.x,u.z-z.next.z);
@@ -1005,7 +1027,7 @@ function localTick(dt){const u=me;
 // ---------- update ----------
 let last=performance.now(),hudT=0,miniT=0;
 function update(dt){
- if(state=='drop'){gameT+=dt;$('dcount').textContent=`Landing in ${Math.max(0,Math.ceil(-gameT))}s`;if(gameT>=0)beginPlay();netSend(dt);netRecv();return}
+ if(state=='drop'){gameT+=dt;$('dcount').textContent=`Landing in ${Math.max(0,Math.ceil(-gameT))}s`;drawMap($('dcv'),true);if(gameT>=0)beginPlay();netSend(dt);netRecv();return}
  if(state!='play'&&state!='end')return;gameT+=dt;
  if(me.alive)localTick(dt);
  for(const u of U){if(!u.spawned)continue;statusTick(u,dt);if(!u.alive)continue;
@@ -1033,15 +1055,17 @@ function upChips(u){const cm=COMBOS.filter(c=>u.ups[c.a]&&u.ups[c.b]);return Obj
 
 // ---------- render ----------
 const tq=new THREE.Quaternion(),tv=new THREE.Vector3(),ts=new THREE.Vector3(),te=new THREE.Euler(),pv=new THREE.Vector3();
+let camK=1;
 function render(dt){const t=performance.now()/1000;if(fallTex)fallTex.offset.y+=dt*1.6;if(poolMat)poolMat.color.setHex(BIO.pool.c).multiplyScalar(.85+Math.sin(t*2)*.15);
  if(state=='lobby'||state=='drop'){const a=t*.05,rad=state=='drop'?620:540,ht=state=='drop'?330:170;cam.position.set(Math.sin(a)*rad,ht,Math.cos(a)*rad);cam.lookAt(0,0,0);if(zoneMesh)zoneMesh.visible=false;selfRing.visible=false;KINGDOM.fadeTick(null,dt);KINGDOM.frame(dt,t,cam,null);R3.render(scene,cam);return}
  const f=me.alive?me:(spectate||me),dir=aimDir(),rx=-Math.cos(camYaw),rz=Math.sin(camYaw);
- tv.set(f.x,f.y+1.7,f.z);let dist=SET.cam;const ox=rx*1.1,oz=rz*1.1;
- for(let s=.4;s<=SET.cam;s+=.3){const x=tv.x-dir.x*s+ox*s/SET.cam,y=tv.y-dir.y*s+.9*s/SET.cam,z=tv.z-dir.z*s+oz*s/SET.cam;if(wallHit(x,z,y)||y<groundAt(x,z,y)-.2){dist=Math.max(.6,s-.35);break}}
- const kd=dist/SET.cam;camPos.set(tv.x-dir.x*dist+ox*kd,tv.y-dir.y*dist+.9*kd,tv.z-dir.z*dist+oz*kd);const gh=groundAt(camPos.x,camPos.z,camPos.y);if(camPos.y<gh+.5)camPos.y=gh+.5;if(camPos.y<.3)camPos.y=.3;
+ tv.set(f.x,f.y+1.7,f.z);const ox=rx*1.1,oz=rz*1.1,ex=tv.x-dir.x*SET.cam+ox,ey=tv.y-dir.y*SET.cam+.9,ez=tv.z-dir.z*SET.cam+oz,segL=Math.max(.01,hyp(ex-tv.x,ey-tv.y,ez-tv.z));
+ let tm=camHit(tv.x,tv.y,tv.z,ex,ey,ez);for(let k=1;k<=24;k++){const q=k/24;if(q>tm)break;const x=lerp(tv.x,ex,q),y=lerp(tv.y,ey,q),z=lerp(tv.z,ez,q);if(y<hTri(x,z)+.35){tm=Math.max(0,q-1/24);break}}
+ const want=tm>=1?1:Math.max(.35/segL,tm-.2/segL);camK=want<camK?want:camK+(want-camK)*Math.min(1,dt*5);
+ camPos.set(lerp(tv.x,ex,camK),lerp(tv.y,ey,camK),lerp(tv.z,ez,camK));if(camPos.y<.3)camPos.y=.3;
  cam.position.copy(camPos);cam.lookAt(camPos.x+dir.x*10,camPos.y+dir.y*10,camPos.z+dir.z*10);
  KINGDOM.fadeTick(f,dt);KINGDOM.frame(dt,t,cam,f);
- if(SET.shadow!='off'){sun.position.set(f.x+60,f.y+120,f.z+40);sun.target.position.set(f.x,f.y,f.z);sun.target.updateMatrixWorld()}
+ if(SET.shadow!='off'){sun.position.set(f.x+90,f.y+62,f.z+36);sun.target.position.set(f.x,f.y,f.z);sun.target.updateMatrixWorld()}
  const z=zoneAt(gameT);zoneMesh.visible=true;zoneMesh.position.set(z.x,60,z.z);zoneMesh.scale.set(Math.max(.1,z.r),1,Math.max(.1,z.r));
  for(const u of U){const m=u.mesh;if(!m)continue;if(!u.alive||!u.spawned){m.visible=false;continue}
   const vis=u.local||u.team===me.team||canSee(f,u)||u===f;m.visible=vis;if(!vis)continue;
@@ -1078,10 +1102,10 @@ function renderLabels(){const list=[];if(state=='play'||state=='end'){const f=me
  list.sort((a,b)=>a[0]-b[0]);
  for(let i=0;i<LBN;i++){const el=lbls[i],it=list[i];if(!it){el.style.display='none';continue}const u=it[1],mate=u.team===me.team;pv.set(u.x,u.y+2.5,u.z).project(cam);if(pv.z>1||pv.z<-1){el.style.display='none';continue}
   el.style.display='';el.style.left=(pv.x*.5+.5)*innerWidth+'px';el.style.top=(-pv.y*.5+.5)*innerHeight+'px';el.className='lb'+(mate?' mate':'');const nm=SET.names||mate?u.name:'';if(el.firstChild.textContent!==nm)el.firstChild.textContent=nm;el.lastChild.firstChild.style.width=cl(u.hp/u.max,0,1)*100+'%';el.lastChild.style.display=u.hp<u.max||mate?'':'none'}}
-function drawMap(cv,drop){const x=cv.getContext('2d'),W=cv.width,s=W/L;x.clearRect(0,0,W,W);if(!miniImg)return;x.imageSmoothingEnabled=true;x.drawImage(miniImg,0,0,W,W);
+function drawMap(cv,drop){const x=cv.getContext('2d'),W=cv.width,s=W/L;x.clearRect(0,0,W,W);if(!miniImg)return;x.imageSmoothingEnabled=true;if(drop)x.filter='sepia(.5) saturate(.8) brightness(.85) contrast(1.08)';x.drawImage(miniImg,0,0,W,W);x.filter='none';
  const tw=(px,pz)=>[(px+HALF)*s,(pz+HALF)*s];
- if(drop||cv.id=='bigmap')KINGDOM.labels(x,W,s);
- if(drop){x.fillStyle='rgba(0,0,0,.6)';x.font=`bold ${W/34}px Nunito`;x.textAlign='center';x.fillText('Click to land',W/2,W/20);if(landPick){const[a,b]=tw(landPick.x,landPick.z);x.fillStyle='#ffd23f';x.strokeStyle='#17201f';x.lineWidth=3;x.beginPath();x.arc(a,b,W/60,0,TAU);x.fill();x.stroke();x.fillStyle='#17201f';x.font=`bold ${W/32}px Nunito`;x.fillText('You',a,b-W/40)}return}
+ if(!drop&&cv.id=='bigmap')KINGDOM.labels(x,W,s);
+ if(drop){KINGDOM.dropMap(x,W,s,landPick,dropHover);return}
  const z=zoneAt(gameT),[a,b]=tw(z.x,z.z);x.fillStyle='rgba(20,60,160,.35)';x.beginPath();x.rect(0,0,W,W);x.arc(a,b,Math.max(1,z.r*s),0,TAU,true);x.fill();x.strokeStyle='#3aa0ff';x.lineWidth=W/150;x.beginPath();x.arc(a,b,Math.max(1,z.r*s),0,TAU);x.stroke();
  const[c,d]=tw(z.next.x,z.next.z);x.strokeStyle='#fff';x.setLineDash([W/60,W/90]);x.beginPath();x.arc(c,d,Math.max(1,z.next.r*s),0,TAU);x.stroke();x.setLineDash([]);
  for(const sd of SD){if(sd.taken||gameT<sd.t)continue;const[p,q]=tw(sd.x,sd.z);x.fillStyle='#c39bff';x.strokeStyle='#17201f';x.lineWidth=W/200;x.beginPath();x.arc(p,q,W/55,0,TAU);x.fill();x.stroke()}
@@ -1089,7 +1113,7 @@ function drawMap(cv,drop){const x=cv.getContext('2d'),W=cv.width,s=W/L;x.clearRe
  for(const u of U){if(!u.alive||!u.spawned||u.team!==me.team||u.local)continue;const[p,q]=tw(u.x,u.z);x.fillStyle='#5ef2a6';x.strokeStyle='#17201f';x.lineWidth=W/250;x.beginPath();x.arc(p,q,W/80,0,TAU);x.fill();x.stroke()}
  const f=me.alive?me:(spectate||me),[p,q]=tw(f.x,f.z);x.save();x.translate(p,q);x.rotate(Math.PI-camYaw);x.fillStyle='#fff';x.strokeStyle='#17201f';x.lineWidth=W/250;x.beginPath();x.moveTo(0,W/40);x.lineTo(W/70,-W/70);x.lineTo(-W/70,-W/70);x.closePath();x.fill();x.stroke();x.restore()}
 const HZN={pool:()=>BIO.pool.n+'! Get out!',vol:()=>'Volcano crater! Get out!',thorn:()=>BIO.thorn.n+'!'};
-let curPoi=null;
+let curPoi=null,dropHover=null;
 function hud(){if(state!='play'&&state!='end')return;const u=me;{const p=KINGDOM.poiAt(u.x,u.z);if(p!==curPoi){curPoi=p;if(p&&u.alive&&u.spawned&&state=='play')ann(p.n,p.sub)}}
  $('hpb').firstChild.style.width=cl(u.hp/u.max,0,1)*100+'%';$('hpb').firstChild.style.background=u.hp<u.max*.3?'#ff5d73':'#5ef2a6';$('hpt').textContent=`${Math.max(0,Math.ceil(u.hp))} / ${u.max}`;
  $('shb').hidden=!(u.ups.shield||u.sh>0);$('shb').firstChild.style.width=cl(u.sh/Math.max(40*(u.ups.shield||0),50),0,1)*100+'%';
@@ -1171,6 +1195,8 @@ $('setb').onclick=()=>{renderSets();openOv('sets')};$('howb').onclick=()=>{rende
 $('setclose').onclick=()=>{rebinding=null;closeOv()};$('howclose').onclick=closeOv;
 $('setreset').onclick=()=>{for(const r of SF[stab]){const k=r[0];if(k=='keys')SET.keys={...KEYDEF};else if(k in DEF)SET[k]=DEF[k]}if(stab=='gfx')SET.preset=DEF.preset;saveSet();renderSets();applySettings();toast('Tab reset to defaults')};
 $('draft').addEventListener('click',e=>{const b=e.target.closest('.cd');if(b)pickCard(+b.dataset.i)});
+$('dcv').addEventListener('mousemove',e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*L-HALF,z=(e.clientY-r.top)/r.height*L-HALF;dropHover=KINGDOM.poiAt(x,z,24)});
+$('dcv').addEventListener('mouseleave',()=>{dropHover=null});
 $('dcv').addEventListener('click',e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*L-HALF,z=(e.clientY-r.top)/r.height*L-HALF;if(hAt(x,z)<.5){toast('Pick a spot on land');return}landPick={x,z};drawMap($('dcv'),true)});
 
 // ---------- loop ----------
@@ -1185,7 +1211,7 @@ function frame(now){requestAnimationFrame(frame);
 setInterval(()=>{if(!window.Voice||!Voice.on||!PARTY){$('vtalk').innerHTML='';return}
  const names=[];for(const p of PARTY.peers()){const id=p.sameTab?'me':p.peer,t=Voice.talking(id);const li=document.querySelector(`#mem li[data-peer="${CSS.escape(id)}"]`);if(li)li.classList.toggle('talk',t);if(t&&state!='lobby')names.push(p.sameTab?'You':String(p.presence&&p.presence.n||'?').slice(0,14))}
  $('vtalk').innerHTML=names.map(n=>`<div>🎙 ${esc(n)}</div>`).join('')},150);
-renderSets();applySettings();KINGDOM.sky(scene);buildWorld(MAP_SEED);
+renderSets();applySettings();KINGDOM.sky(scene);KINGDOM.light(hemi,sun);buildWorld(MAP_SEED);
 show('lobby');requestAnimationFrame(frame);
 // developer hook for checking the map: open the page with ?dev
 if(/[?&]dev\b/.test(location.search))window.__cr={scene,cam,R3,hAt,groundAt,get me(){return me},get U(){return U},get state(){return state},up:id=>applyUp(me,UPI[id]),onHit,offer,fire};
