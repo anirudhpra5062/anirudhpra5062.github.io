@@ -82,6 +82,9 @@ hr{border:0;border-top:2px solid var(--line);margin:14px 0}
 #xh:before,#xh:after{content:"";position:absolute;background:var(--xh,#fff);box-shadow:0 0 2px #000}
 #xh:before{left:10px;top:0;width:2px;height:22px}#xh:after{top:10px;left:0;height:2px;width:22px}
 #hm{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%) rotate(45deg);border:3px solid #fff;border-radius:4px;opacity:0;transition:opacity .15s}
+#hitdir{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#hitdir i{position:absolute;left:-56px;top:-150px;width:112px;height:36px;transform-origin:56px 150px;border-top:6px solid #ff3b4e;border-radius:50% 50% 0 0/100% 100% 0 0;filter:drop-shadow(0 0 6px rgba(255,30,60,.9))}
+#hitdir i::after{content:'';position:absolute;left:50%;top:-19px;margin-left:-8px;border:8px solid transparent;border-bottom:10px solid #ff3b4e}
 #vig{position:absolute;inset:0;box-shadow:inset 0 0 120px rgba(255,40,80,.8);opacity:0;transition:opacity .25s}
 #draft{position:absolute;left:50%;bottom:140px;transform:translateX(-50%);width:min(680px,94vw);pointer-events:auto}
 .dh{text-align:center;font-weight:800;font-size:15px;color:var(--gold);text-shadow:0 2px 0 #000;margin-bottom:6px}
@@ -206,7 +209,7 @@ kbd{font:800 13px Nunito;background:#203a2e;border:1px solid #3d6a55;border-bott
 
 <div id="hud" hidden>
  <div id="lbls"></div>
- <div id="xh"></div><div id="hm"></div><div id="vig"></div>
+ <div id="xh"></div><div id="hm"></div><div id="vig"></div><div id="hitdir"></div>
  <div id="team"></div>
  <div id="top"><div class="pan"><b id="alive">64</b>alive</div><div class="pan"><b id="teams">64</b>teams</div><div class="pan"><b id="kills">0</b>kills</div><div class="pan"><b id="zt">-</b><span id="zl">zone</span></div></div>
  <div id="obj"></div><div id="prompt"></div><div id="warn"></div>
@@ -324,7 +327,7 @@ kbd{font:800 13px Nunito;background:#203a2e;border:1px solid #3d6a55;border-bott
 <div id="perf" hidden></div>
 <div id="vtalk"></div>
 
-<script src="party.js?v=1"></script>
+<script src="party.js?v=2"></script>
 <script src="voice.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="kingdom.js?v=2"></script>
@@ -873,7 +876,7 @@ function chainZap(p,u){const lv=p.m.chain||0;if(!lv)return;const m=without(p.m,'
   onHit(b,p.dmg*.5,p.o,m,p);from=b}}
 function damage(u,amt,by,el,silent){if(!u.alive)return;if(u.sh>0){const a=Math.min(u.sh,amt);u.sh-=a;amt-=a}if(u.hp-amt<=0&&u.ups.second&&!u.usedSecond&&(u.local||(isHost&&!u.human))){u.usedSecond=1;amt=Math.max(0,u.hp-1);u.sh=Math.max(u.sh,50);puff(u.x,u.y+1,u.z,'#5ef2a6',16,6,.6);if(u.local){toast('Second wind!');sfx('heal')}}u.hp-=amt;u.lastHit=gameT;if(by>=0&&by!==u.slot)u.hitBy=by;
  if(el=='fire'){u.st.burn=Math.max(u.st.burn,3);u.burnBy=by}else if(el=='ice')u.st.slow=Math.max(u.st.slow,1.5);else if(el=='shock')u.st.stun=.35;
- if(!silent){u.mood='hurt';u.moodT=.35}if(u.local&&!silent){$('vig').style.opacity=.8;setTimeout(()=>$('vig').style.opacity=0,180);sfx('hurt')}
+ if(!silent){u.mood='hurt';u.moodT=.35}if(u.local&&!silent){if(by>=0&&by!==u.slot&&U[by])showHitDir(by);$('vig').style.opacity=.8;setTimeout(()=>$('vig').style.opacity=0,180);sfx('hurt')}
  if(u.hp<=0)die(u,u.hitBy)}
 function die(u,by){if(feedSeen.has(u.slot)&&!u.alive)return;u.alive=false;u.hp=0;u.mesh.visible=false;const c=PAL[u.pi];puff(u.x,u.y+1,u.z,c[0],14,7,.8);puff(u.x,u.y+1,u.z,c[1],14,7,.8);
  if(u.local){myDeath=[by,1];deadAt=gameT;mouse.down=false;$('draft').innerHTML='';$('draft').dataset.k=''}
@@ -1056,7 +1059,13 @@ function upChips(u){const cm=COMBOS.filter(c=>u.ups[c.a]&&u.ups[c.b]);return Obj
 // ---------- render ----------
 const tq=new THREE.Quaternion(),tv=new THREE.Vector3(),ts=new THREE.Vector3(),te=new THREE.Euler(),pv=new THREE.Vector3();
 let camK=1;
-function render(dt){const t=performance.now()/1000;if(fallTex)fallTex.offset.y+=dt*1.6;if(poolMat)poolMat.color.setHex(BIO.pool.c).multiplyScalar(.85+Math.sin(t*2)*.15);
+// red arcs around the crosshair that point at whoever is shooting you
+const HITS=new Map(),hdV=new THREE.Vector3();
+function showHitDir(by){let h=HITS.get(by);if(!h){const el=document.createElement('i');$('hitdir').append(el);h={el};HITS.set(by,h)}h.t=1.4;h.x=U[by].x;h.z=U[by].z}
+function tickHitDir(dt){if(!HITS.size)return;const ok=state=='play'&&me&&me.alive;cam.getWorldDirection(hdV);const fl=Math.hypot(hdV.x,hdV.z)||1,fx=hdV.x/fl,fz=hdV.z/fl;
+ for(const[by,h]of HITS){h.t-=dt;if(!ok||h.t<=0){h.el.remove();HITS.delete(by);continue}const s=U[by];if(s&&s.alive){h.x=s.x;h.z=s.z}
+  const dx=h.x-me.x,dz=h.z-me.z;h.el.style.transform=`rotate(${Math.atan2(dx*-fz+dz*fx,dx*fx+dz*fz)}rad)`;h.el.style.opacity=Math.min(1,h.t/.5)}}
+function render(dt){const t=performance.now()/1000;tickHitDir(dt);if(fallTex)fallTex.offset.y+=dt*1.6;if(poolMat)poolMat.color.setHex(BIO.pool.c).multiplyScalar(.85+Math.sin(t*2)*.15);
  if(state=='lobby'||state=='drop'){const a=t*.05,rad=state=='drop'?620:540,ht=state=='drop'?330:170;cam.position.set(Math.sin(a)*rad,ht,Math.cos(a)*rad);cam.lookAt(0,0,0);if(zoneMesh)zoneMesh.visible=false;selfRing.visible=false;KINGDOM.fadeTick(null,dt);KINGDOM.frame(dt,t,cam,null);R3.render(scene,cam);return}
  const f=me.alive?me:(spectate||me),dir=aimDir(),rx=-Math.cos(camYaw),rz=Math.sin(camYaw);
  tv.set(f.x,f.y+1.7,f.z);const ox=rx*1.1,oz=rz*1.1,ex=tv.x-dir.x*SET.cam+ox,ey=tv.y-dir.y*SET.cam+.9,ez=tv.z-dir.z*SET.cam+oz,segL=Math.max(.01,hyp(ex-tv.x,ey-tv.y,ez-tv.z));
