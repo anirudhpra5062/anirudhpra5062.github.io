@@ -7,7 +7,7 @@
   <title>Capsule Games</title>
   <meta name="description" content="Free browser games made by Ani. No downloads, just click and play." />
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <header class="site-header">
@@ -17,17 +17,24 @@
         <span>Capsule Games</span>
       </a>
       <nav class="nav">
-        <a href="#games">Games</a>
+        <a href="#play">Play</a>
+        <a href="#games">More games</a>
       </nav>
     </div>
   </header>
 
   <main>
+    <!-- Cards are built from the GAMES list in games.js -->
+    <section id="play" class="wrap featured-wrap">
+      <div id="featured"></div>
+      <noscript><p>Please turn on JavaScript to see the games.</p></noscript>
+    </section>
+
     <section id="games" class="wrap">
-      <h2 class="section-title">Games</h2>
-      <!-- Cards are built from the GAMES list in games.js -->
-      <div id="game-grid" class="game-grid"></div>
-      <noscript><p>Please turn on JavaScript to see the games list.</p></noscript>
+      <div id="more">
+        <h2 class="section-title">More games</h2>
+        <div id="game-grid" class="game-grid"></div>
+      </div>
     </section>
 
   </main>
@@ -42,7 +49,7 @@
     </div>
   </footer>
 
-  <script src="games.js?v=2"></script>
-  <script src="main.js"></script>
+  <script src="games.js?v=3"></script>
+  <script src="main.js?v=3"></script>
 </body>
 </html>

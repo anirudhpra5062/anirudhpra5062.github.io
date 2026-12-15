@@ -14,6 +14,9 @@
     tags        – any labels you like, e.g. "3D", "Multiplayer"
     thumbnail   – path to the image (relative to the site root)
     folder      – the folder name inside games/
+    featured    – (optional) true shows the game as the big card at the top
+    status      – (optional) "coming-soon" shows an "In development" badge
+                  instead of a Play button, so it can't be opened yet
   ================================================================
 */
 const GAMES = [
@@ -24,13 +27,15 @@ const GAMES = [
     tags: ["3D", "Battle Royale", "Singleplayer", "Bots"],
     thumbnail: "images/capsule-royale.jpg?v=2",
     folder: "capsule-royale",
+    featured: true,
   },
   {
     title: "Capsule Clash",
     description:
-      "A competitive 3D 1v1 MOBA: pick a capsule hero, fight beside your minions, buy upgrades and destroy the enemy Core.",
-    tags: ["3D", "MOBA", "1v1", "Multiplayer", "Bots"],
+      "A competitive 3D 1v1 MOBA: pick a capsule hero, fight beside your minions, buy upgrades and destroy the enemy Core. Currently in active development.",
+    tags: ["3D", "MOBA", "1v1", "Multiplayer"],
     thumbnail: "images/capsule-clash.jpg?v=2",
     folder: "capsule-clash",
+    status: "coming-soon",
   },
 ];
