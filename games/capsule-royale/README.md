@@ -1,6 +1,6 @@
 # Capsule Royale
 
-A 3D battle royale in the browser: 64 pill-shaped characters, a new island every match, buildings to loot, hazards, and a shrinking safe zone.
+A 3D battle royale in the browser: 99 pill-shaped characters, a new island every match, buildings to loot, hazards, and a shrinking safe zone.
 
 ## Play
 Open `index.html` in a web browser (Chrome, Edge, Firefox or Safari). An internet connection is needed the first time it loads, for the 3D library and fonts.
