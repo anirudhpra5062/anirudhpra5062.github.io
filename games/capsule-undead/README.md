@@ -19,6 +19,9 @@ Open `index.html` in a web browser (Chrome, Edge, Firefox or Safari). An interne
 - Sixteen secrets, saved in your browser: hidden rooms, puzzles, a golden zombie, a hooded peddler, a developer's loft and a secret ending.
 - Earn titles, calling cards, weapon skins and Undead capsule skins by playing. Nothing is for sale. Your best nights go in the Hall of Survivors.
 
+## The opening
+Every new game opens with a short film of how the Eternal Kingdom fell: the sunset, the storm, the rift over Dragon's Peak, the dead rising, the last stand at the walls and the Undead Dragon taking the throne tower. Press Space, Escape or Skip Intro to jump straight to the courtyard. Watch Intro on the title screen plays it any time.
+
 ## The guide
 The top of the screen always shows one objective, with a yellow diamond (or an arrow at the edge of the screen) pointing to it. If it's behind a gate you haven't opened, it tells you which gate to buy first. Press J for the whole roadmap and G for the briefing. Zombies have a red ring under their feet; friendly soldiers and villagers have a blue Ally tag.
 
@@ -28,4 +31,4 @@ The top of the screen always shows one objective, with a yellow diamond (or an a
 - Space: jump · Shift: dash · M: big map · Z: ping · Esc: pause and settings
 
 ## Files
-`index.html` is the engine (shared roots with Capsule Royale), `kingdom.js` the building kit, `zmap.js` the Eternal Kingdom map, `court.js` the courtyard and Dragon's Peak, `zombies.js` the survival game, `guide.js` the one-objective-at-a-time guide, `siege.js` chapters, upgrades, events, wonder weapons, raid bosses, secrets and the ending, `party.js` and `voice.js` the party and voice chat.
+`index.html` is the engine (shared roots with Capsule Royale), `kingdom.js` the building kit, `zmap.js` the Eternal Kingdom map, `court.js` the courtyard and Dragon's Peak, `zombies.js` the survival game, `guide.js` the one-objective-at-a-time guide, `intro.js` the opening film and its score, `siege.js` chapters, upgrades, events, wonder weapons, raid bosses, secrets and the ending, `party.js` and `voice.js` the party and voice chat.

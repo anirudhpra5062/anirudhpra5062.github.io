@@ -1284,7 +1284,7 @@
     get diff() { return diff; }, get kills() { return kills; }, get SR() { return SR; }, get evRand() { return evRand; }, get gateM() { return gateM; }, get selfRev() { return selfRev; }, set selfRev(v) { selfRev = v; },
     WEAP, ZT, PERKS, PWR, OBJD, DIFF, emit, act, spawnZ, spawnBoss, hurtZ, spotIn, sec, openSecs, opened, addPts, popPts, feedMsg, glowS, textS, lam, isH, livingH, humans, isDown,
     hitZ(z, d, hs) { if (z.dead || z.ldead) return; addPts(10, z.x, z.y + 1.4, z.z); if (perks.fang) me.hp = Math.min(me.max, me.hp + Math.min(d, z.hp) * .04); if (isH()) hurtZ(z, d, me.slot, hs); else { z.hp -= d; hitQ.push([++seqC, z.id, Math.round(Math.min(d, 1e7)), hs ? 1 : 0]); if (z.hp <= 0) z.ldead = 1; } },
-    giveWeapon, setUps, magOf, resOf, shakeCam, bigRound, openGate, DF, musicSting, finish, dynFx, shuf, stationModel, projMesh, hazMesh, ringMesh, lob, shoot, blocked, spawnSpot,
+    zMesh, giveWeapon, setUps, magOf, resOf, shakeCam, bigRound, openGate, DF, musicSting, finish, dynFx, shuf, stationModel, projMesh, hazMesh, ringMesh, lob, shoot, blocked, spawnSpot,
     get HZ2() { return HZ2; }, get EP() { return EP; }, get SW() { return SW; }, get lights() { return lights; }, nextPw: () => ++pwSeq, tone: (...a) => MU && tone(...a), drum: (...a) => MU && drum(...a), get MU() { return MU; }, NOTE,
   };
 
