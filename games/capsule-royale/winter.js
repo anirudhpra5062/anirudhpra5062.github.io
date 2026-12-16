@@ -886,12 +886,40 @@
     // the aurora: three tall curtains of green, blue and purple light
     const auroraMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 } },
       vertexShader: 'uniform float t;varying vec2 vU;void main(){vU=uv;vec3 p=position;p.y+=sin(uv.x*14.+t*.4)*18.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-      fragmentShader: 'uniform float t;varying vec2 vU;float h(float x){return fract(sin(x*127.1)*43758.5);}float n(float x){float i=floor(x),f=fract(x);return mix(h(i),h(i+1.),f*f*(3.-2.*f));}void main(){float x=vU.x;float rays=n(x*90.+t*.8)*.6+n(x*31.-t*.5)*.4;float band=sin(x*10.+t*.3)*.5+.5;band=band*band;float v=smoothstep(0.,.18,vU.y)*smoothstep(1.,.35,vU.y);vec3 c=mix(vec3(.15,1.,.55),vec3(.25,.6,1.),smoothstep(.2,.7,vU.y));c=mix(c,vec3(.75,.35,1.),smoothstep(.65,1.,vU.y));gl_FragColor=vec4(c,(.12+band*.55)*rays*v*.9);}' });
-    for (const [a0, span, y0, hh] of [[.3, 1.9, 260, 260], [2.6, 1.6, 300, 230], [4.4, 1.5, 240, 280]]) {
+      fragmentShader: 'uniform float t;varying vec2 vU;float h(float x){return fract(sin(x*127.1)*43758.5);}float n(float x){float i=floor(x),f=fract(x);return mix(h(i),h(i+1.),f*f*(3.-2.*f));}void main(){float x=vU.x;float rays=n(x*90.+t*.8)*.6+n(x*31.-t*.5)*.4;float band=sin(x*10.+t*.3)*.5+.5;band=band*band;float v=smoothstep(0.,.18,vU.y)*smoothstep(1.,.35,vU.y);vec3 c=mix(vec3(.15,1.,.55),vec3(.25,.6,1.),smoothstep(.2,.7,vU.y));c=mix(c,vec3(.75,.35,1.),smoothstep(.65,1.,vU.y));float sh=sin(t*.15+x*3.)*.5+.5;c=mix(c,vec3(1.,.45,.75),sh*smoothstep(.5,1.,vU.y)*.8);c=mix(c,vec3(1.,.85,.4),(1.-sh)*smoothstep(.8,1.,vU.y)*.5);gl_FragColor=vec4(c,(.16+band*.7)*rays*v);}' });
+    for (const [a0, span, y0, hh] of [[.3, 1.9, 260, 260], [2.6, 1.6, 300, 230], [4.4, 1.5, 240, 280], [1.4, 1.3, 380, 200], [3.5, 1.2, 200, 300], [5.6, 1.1, 330, 240]]) {
       const geo = new THREE.PlaneGeometry(1, 1, 96, 1), pa = geo.attributes.position;
       for (let i = 0; i < pa.count; i++) { const u = pa.getX(i) + .5, v = pa.getY(i) + .5, an = a0 + u * span, rr = 820 + Math.sin(u * 7 + a0) * 60; pa.setXYZ(i, Math.cos(an) * rr, y0 + v * hh + Math.sin(u * 5 + a0) * 40, Math.sin(an) * rr); }
       g.add(new THREE.Mesh(geo, auroraMat));
     }
+    // a 22-degree rainbow ring around the moon
+    const ringMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 } },
+      vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform float t;varying vec2 vU;void main(){float r=length(vU-.5)*2.;float a=smoothstep(.78,.86,r)*smoothstep(1.,.9,r);vec3 c=.5+.5*cos(6.283*(r*2.2+vec3(0.,.33,.67)));gl_FragColor=vec4(c,a*(.32+.08*sin(t*.7)));}' });
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(560, 560), ringMat); ring.position.copy(moon.position); ring.lookAt(0, 0, 0); g.add(ring);
+    // a pastel galaxy band arching over the sky
+    const galMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, uniforms: { t: { value: 0 } },
+      vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform float t;varying vec3 vP;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.1;a*=.5;}return v;}void main(){vec3 d=vP;if(d.y<.05)discard;float b=d.x*.55+d.z*.83;float band=exp(-b*b*9.);vec2 q=vec2(atan(d.z,d.x)*3.,d.y*6.);float f=fb(q*2.+t*.01);float dust=smoothstep(.35,.8,f)*band;vec3 c=mix(vec3(.55,.35,1.),vec3(.3,.9,1.),fb(q+3.));c=mix(c,vec3(1.,.5,.8),smoothstep(.55,.8,fb(q*1.5+7.)));float dark=smoothstep(.55,.75,fb(q*3.+11.))*band;gl_FragColor=vec4(c*(dust*.55)*(1.-dark*.7)*smoothstep(.05,.3,d.y),1.);}' });
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), galMat));
+    // thousands of twinkling stars in candy colours
+    const NS = 2600, spos = new Float32Array(NS * 3), scol = new Float32Array(NS * 3), sph = new Float32Array(NS), PALS = [[1, 1, 1], [1, .85, .6], [.7, .9, 1], [1, .7, .85], [.75, 1, .85], [1, .95, .55]];
+    for (let i = 0; i < NS; i++) { const y = .06 + Math.random() * .94, a = Math.random() * TAU, r = Math.sqrt(1 - y * y); spos.set([Math.cos(a) * r * 880, y * 880, Math.sin(a) * r * 880], i * 3); scol.set(PALS[Math.random() * PALS.length | 0], i * 3); sph[i] = Math.random() * 100; }
+    const starMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } },
+      vertexShader: 'attribute vec3 col;attribute float ph;uniform float t;varying vec3 vC;varying float vA;void main(){vC=col;float tw=.55+.45*sin(t*(1.5+fract(ph)*3.)+ph);vA=tw;gl_PointSize=(1.6+fract(ph*7.)*3.2)*(.6+tw*.6);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec3 vC;varying float vA;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float cr=max(0.,1.-abs(p.x)*14.)*max(0.,1.-abs(p.y)*2.2)+max(0.,1.-abs(p.y)*14.)*max(0.,1.-abs(p.x)*2.2);float a=smoothstep(.5,0.,d)+cr*.6;gl_FragColor=vec4(vC,a*vA);}' });
+    const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(spos, 3)).setAttribute('col', new THREE.BufferAttribute(scol, 3)).setAttribute('ph', new THREE.BufferAttribute(sph, 1)), starMat);
+    stars.frustumCulled = false; g.add(stars);
+    // a constellation shaped like a Christmas tree with a bright star on top
+    { const cg = new THREE.Group(), pts = [[0, 1], [-.35, .55], [-.15, .58], [-.55, .1], [-.25, .14], [-.75, -.4], [.75, -.4], [.25, .14], [.55, .1], [.15, .58], [.35, .55], [0, 1]], dir = new THREE.Vector3(.55, .62, .55).normalize(), sc = 120;
+      const lp = []; for (const [x, y] of pts) lp.push(new THREE.Vector3(x * sc, y * sc, 0)); cg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp), new THREE.LineBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: .35, fog: false, blending: THREE.AdditiveBlending })));
+      for (const v of lp) { const sp2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xcff4ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sp2.position.copy(v); sp2.scale.setScalar(16); cg.add(sp2); }
+      const top = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffe066, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); top.position.set(0, sc * 1.1, 0); top.scale.setScalar(60); cg.add(top); cg.userData.top = top;
+      cg.position.copy(dir).multiplyScalar(820); cg.lookAt(0, cg.position.y, 0); g.add(cg); var constel = cg; }
+    // glowing paper lanterns drifting up into the sky
+    const LN = 90, lpos = new Float32Array(LN * 3), lsp = []; for (let i = 0; i < LN; i++) { lpos.set([(Math.random() - .5) * 900, 30 + Math.random() * 420, (Math.random() - .5) * 900], i * 3); lsp.push(4 + Math.random() * 6); }
+    const lan = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(lpos, 3)), new THREE.PointsMaterial({ map: glowTex(), color: 0xffb35a, size: 9, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: true }));
+    lan.frustumCulled = false; g.add(lan);
     // shooting stars
     const shoot = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 90).translate(0, 0, -45), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     g.add(shoot); g.visible = false; scene.add(g);
@@ -916,7 +944,7 @@
     const TN = 260, tp = new Float32Array(TN * 3), tcol = new Float32Array(TN * 3), tage = new Float32Array(TN).fill(9);
     const trail = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(tp, 3)).setAttribute('color', new THREE.BufferAttribute(tcol, 3)), new THREE.PointsMaterial({ map: glowTex(), size: 3.2, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     trail.frustumCulled = false; trail.visible = false; scene.add(trail);
-    WS = { S, g, moon, moonD, auroraMat, shoot, shootT: 4, shootL: 0, snow, sv, sleigh, team, trail, tage, ti: 0, tT: 0 };
+    WS = { S, g, moon, moonD, auroraMat, ringMat, galMat, starMat, constel, lan, lsp, shoot, shootT: 4, shootL: 0, snow, sv, sleigh, team, trail, tage, ti: 0, tT: 0 };
   }
   function recolour(on, scene, hemi, sun) {
     const S = K.sky0(); if (!S) return;
@@ -927,7 +955,7 @@
     }
     const u = S.domeMat.uniforms;
     if (on) {
-      u.top.value.setHex(0x02061a); u.mid.value.setHex(0x0d1c48); u.hor.value.setHex(0x2c4678); u.glow.value.setHex(0x6f96e6); u.sunD.value.copy(WS.moonD);
+      u.top.value.setHex(0x070220); u.mid.value.setHex(0x1d0f52); u.hor.value.setHex(0x1f5a7a); u.glow.value.setHex(0x9a7af0); u.sunD.value.copy(WS.moonD);
       S.mistMat.uniforms.c.value.setHex(0xb4c8ea); S.motes.material.color.setHex(0xcfeeff);
       if (S.clouds.instanceColor) { const a = S.clouds.instanceColor.array; for (let i = 0; i < a.length; i += 3) { const v = .25 + (ORIG.cloud[i] + ORIG.cloud[i + 1]) * .18; a[i] = v * .75; a[i + 1] = v * .85; a[i + 2] = v * 1.15; } S.clouds.instanceColor.needsUpdate = true; }
       if (K.farM) { const pa = K.farM.geometry.attributes.position.array, ca = K.farM.geometry.attributes.color.array; for (let i = 0; i < ca.length; i += 3) { const y = pa[i + 1], k = cl((y - 20) / 120, 0, 1); ca[i] = lerp(.14, .86, k); ca[i + 1] = lerp(.18, .9, k); ca[i + 2] = lerp(.3, .98, k); } K.farM.geometry.attributes.color.needsUpdate = true; }
@@ -956,7 +984,9 @@
   // gT: match time (null in the lobby); SD: the drops (Santa flies over each one as it falls). Returns how far the sleigh is from the camera.
   K.winterTick = function (dt, t, cam, gT, SD) {
     if (K.theme !== 'winter' || !WS) return 1e9;
-    const S = K.sky0(); WS.g.position.copy(cam.position); WS.g.scale.setScalar(Math.max(.2, cam.far / 1100)); WS.auroraMat.uniforms.t.value = t;
+    const S = K.sky0(); WS.g.position.copy(cam.position); WS.g.scale.setScalar(Math.max(.2, cam.far / 1100)); WS.auroraMat.uniforms.t.value = t; WS.ringMat.uniforms.t.value = WS.galMat.uniforms.t.value = WS.starMat.uniforms.t.value = t;
+    WS.constel.userData.top.scale.setScalar(50 + Math.sin(t * 2.2) * 14);
+    { const L = WS.lan.geometry.attributes.position.array; for (let i = 0; i < WS.lsp.length; i++) { L[i * 3 + 1] += WS.lsp[i] * dt; L[i * 3] += Math.sin(t * .3 + i) * dt * 2; if (L[i * 3 + 1] > 470) { L[i * 3 + 1] = 20; L[i * 3] = (Math.random() - .5) * 900; L[i * 3 + 2] = (Math.random() - .5) * 900; } } WS.lan.geometry.attributes.position.needsUpdate = true; }
     // shooting stars
     WS.shootT -= dt;
     if (WS.shootT <= 0) { WS.shootT = 5 + Math.random() * 9; WS.shootL = .9; const a = Math.random() * TAU, h = 320 + Math.random() * 220; WS.shoot.position.set(Math.cos(a) * 700, h, Math.sin(a) * 700); WS.shoot.lookAt(Math.cos(a + .6) * 700, h - 160, Math.sin(a + .6) * 700); WS.shoot.userData.v = new THREE.Vector3(Math.cos(a + .6) * 700 - WS.shoot.position.x, -160, Math.sin(a + .6) * 700 - WS.shoot.position.z).multiplyScalar(-.9); }
