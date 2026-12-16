@@ -30,24 +30,27 @@
 
   // ---------------------------------------------------------------- building kit
   // A "frame" is a spot on the map with a rotation. Kit calls use local coordinates.
-  let F = { x: 0, z: 0, y: 0, rot: 0, c: 1, s: 0 }, ctx = null, OUT = null, PARTS = [], GEMS = [], GLOW = [];
+  let F = { x: 0, z: 0, y: 0, rot: 0, c: 1, s: 0 }, ctx = null, OUT = null, PARTS = [], GEMS = [], GLOW = [], ROOFS = [], TWINK = [];
+  K.theme = 'kingdom';   // 'winter' switches in winter.js's landmarks, snowy roofs and fairy lights
   function at(x, z, y, rot) { F = { x, z, y, rot: rot || 0, c: Math.cos(rot || 0), s: Math.sin(rot || 0) }; }
   const WX = (lx, lz) => F.x + lx * F.c + lz * F.s, WZ = (lx, lz) => F.z - lx * F.s + lz * F.c;
   const DX = (ax, az) => ax * F.c + az * F.s, DZ = (ax, az) => -ax * F.s + az * F.c;
-  function put(g, lx, ly, lz, ry, c, list) { g.rotateY((ry || 0) + F.rot); g.translate(WX(lx, lz), F.y + ly, WZ(lx, lz)); (list || OUT).push({ g, c }); return g; }
+  // K.remap (set while building a themed landmark) recolours everything except lights: frozen, gingerbread, dark...
+  const RM = c => K.remap ? K.remap(c) : c;
+  function put(g, lx, ly, lz, ry, c, list) { g.rotateY((ry || 0) + F.rot); g.translate(WX(lx, lz), F.y + ly, WZ(lx, lz)); (list || OUT).push({ g, c: list && (list === GLOW || list === TWINK) ? c : RM(c) }); return g; }
   // decorative box, ly = bottom
   function box(lx, ly, lz, w, h, d, c, ry, list) { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); return put(g, lx, ly, lz, ry, c, list); }
   // wall you can't walk through, (ax,az) = direction it runs along
   function wall(lx, lz, ax, az, len, th, bot, top, c) {
     const dx = DX(ax, az), dz = DZ(ax, az), cx = WX(lx, lz), cz = WZ(lx, lz);
-    const g = new THREE.BoxGeometry(len, top - bot, th); g.rotateY(Math.atan2(-dz, dx)); g.translate(cx, F.y + (bot + top) / 2, cz); OUT.push({ g, c });
+    const g = new THREE.BoxGeometry(len, top - bot, th); g.rotateY(Math.atan2(-dz, dx)); g.translate(cx, F.y + (bot + top) / 2, cz); OUT.push({ g, c: RM(c) });
     ctx.gridAddBox(ctx.WLG, { cx, cz, ax: dx, az: dz, hl: len / 2, hw: th / 2, bot: F.y + bot, top: F.y + top });
     if (top - bot > 1.5) K.walls.push([cx - dx * len / 2, cz - dz * len / 2, cx + dx * len / 2, cz + dz * len / 2]);
   }
   // floor or ramp you can stand on; rises from ya to yb along (ax,az)
   function plat(lx, lz, ax, az, len, wid, ya, yb, c, th) {
     th = th || .3; const dx = DX(ax, az), dz = DZ(ax, az), cx = WX(lx, lz), cz = WZ(lx, lz);
-    const g = new THREE.BoxGeometry(hyp(len, yb - ya), th, wid); g.rotateZ(Math.atan2(yb - ya, len)); g.rotateY(Math.atan2(-dz, dx)); g.translate(cx, F.y + (ya + yb) / 2 - th / 2, cz); OUT.push({ g, c });
+    const g = new THREE.BoxGeometry(hyp(len, yb - ya), th, wid); g.rotateZ(Math.atan2(yb - ya, len)); g.rotateY(Math.atan2(-dz, dx)); g.translate(cx, F.y + (ya + yb) / 2 - th / 2, cz); OUT.push({ g, c: RM(c) });
     ctx.gridAddBox(ctx.PLG, { cx, cz, ax: dx, az: dz, hl: len / 2, hw: wid / 2, ya: F.y + ya, yb: F.y + yb });
   }
   const floor = (lx, lz, w, d, y, c, th) => plat(lx, lz, 1, 0, w, d, y, y, c, th);
@@ -62,7 +65,7 @@
   // triangular prism (gable roof): ridge along x, base at y=0
   function prism(w, h, d) {
     const a = -w / 2, b = w / 2, f = -d / 2, k = d / 2;
-    const v = [a, 0, f, b, 0, f, b, h, 0, a, 0, f, b, h, 0, a, h, 0, b, 0, k, a, 0, k, a, h, 0, b, 0, k, a, h, 0, b, h, 0, a, 0, k, a, 0, f, a, h, 0, b, 0, f, b, 0, k, b, h, 0, a, 0, f, a, 0, k, b, 0, k, a, 0, f, b, 0, k, b, 0, f];
+    const v = [a, 0, f, b, 0, f, b, h, 0, a, 0, f, b, h, 0, a, h, 0, b, 0, k, a, 0, k, a, h, 0, b, 0, k, a, h, 0, b, h, 0, a, 0, k, a, 0, f, a, h, 0, b, 0, f, b, 0, k, b, h, 0];   // no bottom: from below or inside you see the underside of the slopes
     fixWinding(v, 0, h / 3, 0);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
   }
@@ -76,18 +79,34 @@
     }
   }
   function gable(lx, lz, w, d, base, h, c, ry, over) {
-    over = over == null ? .6 : over; ry = ry || 0; put(prism(w + over * 2, h, d + over * 2), lx, base, lz, ry, c);
+    over = over == null ? .6 : over; ry = ry || 0; if (K.snowy) c = K.snowy(c); put(prism(w + over * 2, h, d + over * 2), lx, base, lz, ry, c, K._model ? null : ROOFS);
+    if (K.theme === 'winter' && !K._model) eaveLights(lx, lz, w + over * 2, d + over * 2, base, ry);
     const zx = Math.sin(ry), zz = Math.cos(ry), D = d + over * 2;
     for (const s of [-1, 1]) platC(lx + s * zx * D / 4, lz + s * zz * D / 4, -s * zx, -s * zz, D / 2, w + over * 2, base, base + h, true);
     platC(lx, lz, Math.cos(ry), -Math.sin(ry), w + over * 2, 1.2, base + h, base + h, true);   // the ridge, so nobody slips between the two slopes
   }
   function hip(lx, lz, w, d, base, h, c) {
-    const g = new THREE.ConeGeometry(1, h, 4); g.rotateY(Math.PI / 4); g.scale(w * .78, 1, d * .78); g.translate(0, h / 2, 0); put(g, lx, base, lz, 0, c);
+    if (K.snowy) c = K.snowy(c); if (K.theme === 'winter' && !K._model) eaveLights(lx, lz, w * 1.1, d * 1.1, base, 0, true);
+    const g = new THREE.ConeGeometry(1, h, 4, 1, true); g.rotateY(Math.PI / 4); g.scale(w * .78, 1, d * .78); g.translate(0, h / 2, 0); put(g, lx, base, lz, 0, c, K._model ? null : ROOFS);
     const lg = w >= d, a = lg ? w : d, b = (lg ? d : w) * 1.1;
     for (const s of [-1, 1]) platC(lx + (lg ? 0 : s * b / 4), lz + (lg ? s * b / 4 : 0), lg ? 0 : -s, lg ? -s : 0, b / 2, a, base, base + h * .75, true);
     platC(lx, lz, 1, 0, 1.4, 1.4, base + h * .75, base + h * .75, true);
   }
 
+  // twinkling fairy lights strung along a roof's eaves (and icicles hanging below them)
+  const BULB = [0xff3b3b, 0x3bff6a, 0xffd23f, 0x4aa8ff, 0xff5ad9, 0xffffff];
+  function eaveLights(lx, lz, w, d, base, ry, all) {
+    const zx = Math.sin(ry), zz = Math.cos(ry), xx = Math.cos(ry), xz = -Math.sin(ry);
+    const edges = all ? [[0, -1, w], [0, 1, w], [-1, 0, d], [1, 0, d]] : [[0, -1, w], [0, 1, w]];
+    for (const [ex, ez, len] of edges) {
+      const n = Math.max(3, Math.round(len / .9));
+      for (let i = 0; i <= n; i++) {
+        const t = (i / n - .5) * len, ox = ex ? ex * w / 2 : t, oz = ez ? ez * d / 2 : t, px = lx + ox * xx + oz * zx, pz = lz + ox * xz + oz * zz, sag = Math.sin(i / n * Math.PI * Math.max(1, Math.round(n / 4))) ;
+        box(px, base - .12 - Math.abs(sag) * .14, pz, .16, .16, .16, BULB[(i + (ex + 2) * 3 + ez) % BULB.length], 0, TWINK);
+        if (i % 2 && (i * 7 + Math.round(F.x)) % 5 < 3) { const g = new THREE.ConeGeometry(.07, .35 + ((i * 13) % 5) * .12, 4); g.rotateX(Math.PI); g.translate(0, -.2, 0); put(g, px, base - .05, pz, 0, 0xd8f4ff, GEMS); }
+      }
+    }
+  }
   // a room: 4 walls with optional door gaps (side 0 = -z, 1 = +x, 2 = +z, 3 = -x) and windows
   function room(lx, lz, w, d, bot, h, c, o) {
     o = o || {}; const th = o.th || .4, dh = o.doorH || 2.7, doors = o.doors || {};
@@ -270,7 +289,7 @@
       col(0, 0, .8, 1.8);
     }, ly);
   }
-  function tent(lx, lz, w, d, h, c, ry) { sub(lx, lz, ry, () => { put(prism(d, h, w), 0, 0, 0, Math.PI / 2, c); box(0, 0, -d / 2 - .1, .1, h + .3, .1, C.wood2); box(0, 0, d / 2 + .1, .1, h + .3, .1, C.wood2); col(0, -d / 4, Math.min(w, d) / 2.4, h); col(0, d / 4, Math.min(w, d) / 2.4, h); }); }
+  function tent(lx, lz, w, d, h, c, ry) { sub(lx, lz, ry, () => { put(prism(d, h, w), 0, 0, 0, Math.PI / 2, c, K._model ? null : ROOFS); box(0, 0, -d / 2 - .1, .1, h + .3, .1, C.wood2); box(0, 0, d / 2 + .1, .1, h + .3, .1, C.wood2); col(0, -d / 4, Math.min(w, d) / 2.4, h); col(0, d / 4, Math.min(w, d) / 2.4, h); }); }
   function campfire(lx, lz, cold) {
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; sph(lx + Math.cos(a) * .9, .1, lz + Math.sin(a) * .9, .28, C.dark, 1, .7, 1, 0); }
     for (let i = 0; i < 3; i++) box(lx, .1, lz, 1.2, .2, .2, cold ? 0x2a2420 : C.wood2, i * 1.05);
@@ -329,7 +348,8 @@
     K.pois = []; K.pads = []; K.minor = []; K.rooms = []; K.anim = []; K.walls = []; K.embers = []; K.smoke = []; K.flies = []; K.ravens = [];
     const { r, h0, V, nearRiver, SITES } = c;
     const free = (x, z, R) => K.pads.every(p => hyp(p.x - x, p.z - z) > p.r + R + 30) && SITES.every(s => hyp(s.x - x, s.z - z) > s.rad + R + 12);
-    for (const [id, n, sub, R, ang, dist, dy, b] of DEFS) {
+    const W = K.theme === 'winter' && K.WDEFS;
+    for (const [id, n, sub, R, ang, dist, dy, b] of (W ? K.WDEFS : DEFS)) {
       let best = null;
       for (let k = 0; k < 500 && !best; k++) {
         const spread = 30 + k * 2.2, a = ang * Math.PI / 180 + (k ? (r() - .5) * .9 : 0);
@@ -354,11 +374,11 @@
       const h = h0(x, z); if (h < 24 || (V && hyp(x - V.x, z - V.z) < 200) || nearRiver(x, z, 20) || !free(x, z, 12)) continue;
       if (!top || h > top.h) top = { x, z, h };
     }
-    if (top) { const p = { id: 'nest', n: 'Dragon\'s Nest', sub: 'Mind the eggs', x: top.x, z: top.z, r: 11, y: top.h, b: 10, rot: 0 }; K.pads.push(p); K.pois.push(p); SITES.push({ x: p.x, z: p.z, rad: 16 }); }
-    if (V) K.pois.push({ id: 'peak', n: 'Dragonfire Peak', sub: 'Hot, hot, hot', x: V.x, z: V.z, r: 70, label: true });
+    if (top) { const p = W ? { id: 'observe', n: 'North Pole Observatory', sub: 'Watching the northern lights', x: top.x, z: top.z, r: 14, y: top.h, b: 12, rot: 0 } : { id: 'nest', n: 'Dragon\'s Nest', sub: 'Mind the eggs', x: top.x, z: top.z, r: 11, y: top.h, b: 10, rot: 0 }; K.pads.push(p); K.pois.push(p); SITES.push({ x: p.x, z: p.z, rad: p.r + 5 }); }
+    if (V) K.pois.push(W ? { id: 'peak', n: 'Frostfang Peak', sub: 'An ice volcano. Freezing at the top', x: V.x, z: V.z, r: 70, label: true } : { id: 'peak', n: 'Dragonfire Peak', sub: 'Hot, hot, hot', x: V.x, z: V.z, r: 70, label: true });
     // smaller buildings all over the kingdom
     const CAT = [['cottage', 9, 12], ['farmhouse', 10, 6], ['inn', 11, 3], ['smithy', 11, 3], ['chapel', 13, 3], ['watchtower', 7, 6], ['stable', 12, 2], ['barracks', 13, 3], ['shrine', 8, 3], ['ruin', 10, 6], ['magehut', 8, 3], ['camp', 11, 4], ['manor', 14, 2], ['windmill', 7, 3]];
-    for (const [type, R, cnt] of CAT) {
+    for (const [type, R, cnt] of (W && K.WCAT ? K.WCAT : CAT)) {
       let made = 0;
       for (let k = 0; k < cnt * 80 && made < cnt; k++) {
         const x = (r() - .5) * 1480, z = (r() - .5) * 1480, hc = h0(x, z); if (hc < 2.5 || hc > 40) continue;
@@ -1245,7 +1265,7 @@
       for (let k = 0; k < 2 && k < o.length; k++) if (o[k][1] < 560) add(i, o[k][0]);
     }
     for (const m of K.minor) { let best = null, bd = 1e9; for (const p of P) { const d = hyp(p.x - m.x, p.z - m.z); if (d < bd) { bd = d; best = p; } } if (best && bd < 230) E.push([m, best]); }
-    const pos = [], colr = [], cc = new THREE.Color(), c1 = new THREE.Color(0x5e4c3a), c2 = new THREE.Color(0x7d6a52);
+    const pos = [], colr = [], cc = new THREE.Color(), c1 = new THREE.Color(K.theme === 'winter' ? 0x8f9cb0 : 0x5e4c3a), c2 = new THREE.Color(K.theme === 'winter' ? 0xb4c0d0 : 0x7d6a52);
     for (const [a, b] of E) {
       const L = hyp(b.x - a.x, b.z - a.z); if (L < 1) continue;
       const dx = (b.x - a.x) / L, dz = (b.z - a.z) / L, nx = -dz, nz = dx, amp = Math.min(36, L * .08), ph = (a.x + b.z) * .01, w = (a.minor || b.minor) ? 1.3 : 1.8;
@@ -1293,18 +1313,27 @@
   let gemMatCache = null;
   function gemMat() { return gemMatCache || (gemMatCache = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x2c2c55 })); }
   K.build = function (c) {
-    ctx = c; PARTS = []; GEMS = []; GLOW = []; OUT = PARTS; gemMatCache = null;
-    for (const p of K.pads) { const fn = p.minor ? MB[p.id] : B[p.id]; if (!fn) continue; at(p.x, p.z, p.y, p.rot); try { fn(p.i || 0); } catch (e) { console.error('landmark', p.id, e); } }
-    for (const [name, fn] of [['roads', roads], ['rocks', outcrops], ['forest', forest]]) { try { fn(c); } catch (e) { console.error(name, e); } }
+    ctx = c; PARTS = []; GEMS = []; GLOW = []; ROOFS = []; TWINK = []; OUT = PARTS; gemMatCache = null; K.Hfn = c.hT || c.hAt;
+    const WB = K.theme === 'winter' && K.WB || {};
+    for (const p of K.pads) { const fn = WB[p.id] || (p.minor ? MB[p.id] : B[p.id]); if (!fn) continue; at(p.x, p.z, p.y, p.rot); try { fn(p.i || 0); } catch (e) { console.error('landmark', p.id, e); } }
+    for (const [name, fn] of [['roads', roads], ['rocks', outcrops], ['forest', forest], ['extras', WB._extra]]) { if (!fn) continue; try { fn(c); } catch (e) { console.error(name, e); } }
     const main = new THREE.Mesh(merge(PARTS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     main.castShadow = main.receiveShadow = true; c.world.add(main);
+    // roofs are drawn from both sides, so from the attic (jumping on a top floor) you see the rafters, not the sky
+    if (ROOFS.length) { const rm = new THREE.Mesh(merge(ROOFS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })); rm.castShadow = rm.receiveShadow = true; c.world.add(rm); }
+    if (TWINK.length) {   // fairy lights: each bulb fades in and out on its own beat
+      const tm = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexColors: true,
+        vertexShader: 'uniform float t;varying vec3 vC;void main(){vec4 w=modelMatrix*vec4(position,1.);float ph=fract(sin(dot(floor(w.xz*3.),vec2(12.9,78.2)))*437.5)*6.28;vC=color*(.35+.65*smoothstep(-.3,.9,sin(t*2.2+ph)));gl_Position=projectionMatrix*viewMatrix*w;}',
+        fragmentShader: 'varying vec3 vC;void main(){gl_FragColor=vec4(vC*1.25,1.);}' });
+      const tw = new THREE.Mesh(merge(TWINK), tm); c.world.add(tw); K.anim.push({ t: 'shader', m: tm });
+    }
     if (GEMS.length) { const g = new THREE.Mesh(merge(GEMS), gemMat()); g.castShadow = true; c.world.add(g); }
     if (GLOW.length) c.world.add(new THREE.Mesh(merge(GLOW), new THREE.MeshBasicMaterial({ vertexColors: true })));
     const H = c.hT || c.hAt;
     // sparks above forges, braziers, campfires and the volcano
     if (c.V) K.embers.push({ x: c.V.x, y: c.hAt(c.V.x, c.V.z) + 2, z: c.V.z, big: 1 });
     const EN = 22, n = K.embers.length * EN, pos = new Float32Array(Math.max(1, n) * 3);
-    K.emb = { pts: new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), new THREE.PointsMaterial({ color: 0xffa040, size: .35, transparent: true, opacity: .9, depthWrite: false })), life: new Float32Array(n).map(() => Math.random() * 2), EN };
+    K.emb = { pts: new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), new THREE.PointsMaterial({ color: K.theme === 'winter' ? 0xcff4ff : 0xffa040, size: .35, transparent: true, opacity: .9, depthWrite: false })), life: new Float32Array(n).map(() => Math.random() * 2), EN };
     K.emb.pts.frustumCulled = false; c.world.add(K.emb.pts);
     // chimney smoke and waterfall mist
     const SN = 10, sn = Math.max(1, K.smoke.length * SN), sp = new Float32Array(sn * 3), scol = new Float32Array(sn * 3);
@@ -1321,7 +1350,7 @@
     for (const id of ['bones', 'prison', 'vigil']) { const p = K.pois.find(q => q.id === id); if (p) K.ravens.push({ x: p.x, y: p.y + 24, z: p.z, r: 16 }); }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .5, -1.2, .3, -.3, 0, 0, -.4, 0, 0, .5, 0, 0, -.4, 1.2, .3, -.3], 3)); rg.computeVertexNormals();
     K.rav = new THREE.InstancedMesh(rg, new THREE.MeshBasicMaterial({ color: 0x120e16, side: THREE.DoubleSide }), Math.max(1, K.ravens.length * 7)); K.rav.frustumCulled = false; c.world.add(K.rav);
-    c.scene.fog.color.setHex(K.HOR); c.scene.background = new THREE.Color(K.HOR);
+    const hor = K.theme === 'winter' && K.WHOR || K.HOR; c.scene.fog.color.setHex(hor); c.scene.background = new THREE.Color(hor);
     K.ready = true; ctx = null;
   };
   // roofs no longer fade: the camera stays inside buildings instead (kept so old calls still work)
@@ -1344,7 +1373,7 @@
   };
   K.dropMap = function (x, W, s, pick, hov) {
     const t = performance.now() / 1000; x.save();
-    x.globalCompositeOperation = 'multiply'; x.fillStyle = '#e6caa0'; x.fillRect(0, 0, W, W); x.globalCompositeOperation = 'source-over';
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = K.theme === 'winter' ? '#c9def2' : '#e6caa0'; x.fillRect(0, 0, W, W); x.globalCompositeOperation = 'source-over';
     const vg = x.createRadialGradient(W / 2, W / 2, W * .28, W / 2, W / 2, W * .74); vg.addColorStop(0, 'rgba(24,8,22,0)'); vg.addColorStop(1, 'rgba(24,8,22,.78)'); x.fillStyle = vg; x.fillRect(0, 0, W, W);
     x.strokeStyle = 'rgba(70,36,20,.22)'; x.lineWidth = 1; x.beginPath(); for (let i = 1; i < 8; i++) { const p = i * W / 8; x.moveTo(p, 0); x.lineTo(p, W); x.moveTo(0, p); x.lineTo(W, p); } x.stroke();
     x.font = `700 ${W / 64}px Nunito, sans-serif`; x.fillStyle = 'rgba(240,215,160,.55)'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -1417,7 +1446,7 @@
       add(new THREE.BoxGeometry(14 * sc, 22 * sc, 60 * sc), 0, base + 11 * sc, 0);
       for (const k of [-1, 0, 1]) { const th = (34 + (k ? 0 : 14)) * sc; add(new THREE.CylinderGeometry(5 * sc, 6 * sc, th, 6), k * 26 * sc, base + th / 2, 0); add(new THREE.ConeGeometry(7 * sc, 14 * sc, 6), k * 26 * sc, base + th + 7 * sc, 0); }
     }
-    g.add(new THREE.Mesh(merge(far), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
+    K.farM = new THREE.Mesh(merge(far), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); g.add(K.farM);
     // storm clouds: a heavy ceiling plus a glowing bank near the horizon
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1a1226, flatShading: true, fog: false });
     const NC = 460, clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), cloudMat, NC), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3();
@@ -1439,7 +1468,7 @@
     });
     const rays = new THREE.Group(); rays.position.copy(sunD).multiplyScalar(900); rays.lookAt(0, 0, 0);
     for (let i = 0; i < 8; i++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(50 + i * 12, 900), rayMat); pl.rotation.x = Math.PI / 2; pl.position.z = 450; pl.rotation.y = i / 8 * Math.PI; const h = new THREE.Group(); h.rotation.z = i * .45; h.add(pl); h.rotation.x = (i - 3.5) * .035; rays.add(h); }
-    g.add(rays);
+    g.add(rays); K.rays = rays;
     // a faint magic aurora opposite the sun
     const auroraMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 } },
@@ -1489,6 +1518,14 @@
     return grp;
   }
 
+  // the building kit, for other maps (winter.js)
+  K.kit = { at, sub, put, box, wall, plat, floor, col, cyl, cone, sph, prism, gable, hip, room, platC, wallC, stairs, boulder, ruinWall, polyRoom, roomBox, coneRoofC, crate, med, mats,
+    lantern, torch, banner, flag, tree, crystal, table, chair, bench, bed, bunk, shelf, fireplace, barrel, crateD, rack, armor, carpet, chandelier, candles, counter, pew, chest, cauldron, anvil,
+    sarco, horse, tent, campfire, brazier, deadTree, fence, rail, sign, model, mulberry, merge, C, PAL, B, MB, ICON, TINT, BULB,
+    get F() { return F; }, get GLOW() { return GLOW; }, get GEMS() { return GEMS; }, get ROOFS() { return ROOFS; }, get TWINK() { return TWINK; }, get ctx() { return ctx; },
+    WX: (lx, lz) => WX(lx, lz), WZ: (lx, lz) => WZ(lx, lz) };
+  K.sky0 = () => SKY;
+  K.setTheme = function (t) { K.theme = t; };   // winter.js replaces this with the full version
   // ---------------------------------------------------------------- per-frame animation
   const rm = new THREE.Matrix4(), rq = new THREE.Quaternion(), re = new THREE.Euler(), rs = new THREE.Vector3(), rp = new THREE.Vector3();
   K.frame = function (dt, t, cam, focus) {

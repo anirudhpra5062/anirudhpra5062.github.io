@@ -23,9 +23,9 @@ const GAMES = [
   {
     title: "Capsule Royale",
     description:
-      "A 3D battle royale with 64 cute pill-shaped fighters, buildings to loot, hazards and a shrinking safe zone. Play Solo or Duos, and party up with friends with voice chat.",
+      "A 3D battle royale with 99 cute pill-shaped fighters, buildings to loot, hazards and a shrinking safe zone. Play Solo or Duos, and party up with friends with voice chat.",
     tags: ["3D", "Battle Royale", "Solo & Duos", "Party + Voice"],
-    thumbnail: "images/capsule-royale.jpg?v=2",
+    thumbnail: "images/capsule-royale.jpg?v=3",
     folder: "capsule-royale",
     featured: true,
   },
