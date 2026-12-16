@@ -37,13 +37,4 @@ const GAMES = [
     thumbnail: "images/capsule-undead.jpg?v=2",
     folder: "capsule-undead",
   },
-  {
-    title: "Capsule Clash",
-    description:
-      "A competitive 3D 1v1 MOBA: pick a capsule hero, fight beside your minions, buy upgrades and destroy the enemy Core. Currently in active development.",
-    tags: ["3D", "MOBA", "1v1", "Multiplayer"],
-    thumbnail: "images/capsule-clash.jpg?v=2",
-    folder: "capsule-clash",
-    status: "coming-soon",
-  },
 ];
