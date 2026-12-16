@@ -91,7 +91,7 @@
   // a room: 4 walls with optional door gaps (side 0 = -z, 1 = +x, 2 = +z, 3 = -x) and windows
   function room(lx, lz, w, d, bot, h, c, o) {
     o = o || {}; const th = o.th || .4, dh = o.doorH || 2.7, doors = o.doors || {};
-    roomBox(lx, lz, w, d, bot, h);
+    if (w * d < 1200) roomBox(lx, lz, w, d, bot, h);   // a castle's outer wall isn't 'indoors'
     const sides = [[lx, lz - d / 2, 1, 0, w, 0, -1], [lx + w / 2, lz, 0, 1, d, 1, 0], [lx, lz + d / 2, 1, 0, w, 0, 1], [lx - w / 2, lz, 0, 1, d, -1, 0]];
     sides.forEach(([cx, cz, ax, az, len, nx, nz], si) => {
       const gap = doors[si], ry = Math.atan2(-az, ax);
@@ -756,7 +756,7 @@
   // Every builder works in local space: the door faces local -z unless noted.
   const MB = {};
   MB.cottage = function (i) {
-    i = i || 0; const W = 9, D = 7, H = 3.4;
+    i = i || 0; const W = 9, D = 7, H = 4.4;
     const wc = [C.plaster, C.plaster2, 0xeadfcc, 0xd8cdb8][i % 4], rc = [0x8a3b32, 0x5a5560, 0x6a4a32, 0x3f5a78, 0x7a3a4a][i % 5];
     room(0, 0, W, D, 0, H, wc, { doors: { 0: 1.8 }, beams: true, timber: true, base: C.stone2, shutters: [0x3f5a78, 0x6a3a2a, 0x3c6a4a][i % 3] });
     floor(0, 0, W, D, .1, C.wood, .15);
@@ -771,7 +771,7 @@
     crate(-1.2, .25, -.8); if (i % 2) med(1.5, .25, -2.2); else mats(1.5, .25, -2.2);
   };
   MB.farmhouse = function (i) {
-    i = i || 0; const W = 11, D = 8, H = 3.4, H2 = 3;
+    i = i || 0; const W = 11, D = 8, H = 4.2, H2 = 3.8;
     room(0, 0, W, D, 0, H, C.plaster2, { doors: { 0: 1.8 }, timber: true, base: C.stone2, shutters: 0x6a3a2a });
     floor(0, 0, W, D, .1, C.wood, .15);
     stairs(4.4, -.6, 0, 1, 5, 1.4, .1, H);
@@ -792,7 +792,7 @@
     box(7, 0, -2, 1.8, .9, 1.2, C.hay); col(7, -2, 1, 1); lantern(-1.6, -4.6, 2.3);
   };
   MB.inn = function () {
-    const W = 13, D = 10, H = 3.8, H2 = 3.4;
+    const W = 13, D = 10, H = 4.6, H2 = 4.2;
     room(0, 0, W, D, 0, H, C.plaster2, { doors: { 0: 2 }, timber: true, base: C.stone2, shutters: 0x7a2a2a });
     floor(0, 0, W, D, .1, C.wood, .15);
     stairs(-3, 4, 1, 0, 6, 1.6, .1, H);
@@ -817,8 +817,8 @@
     crate(-2.5, .25, -1); crate(4, H + .25, -1); med(-4, H + .25, -1.5); mats(5, .25, -3.6);
   };
   MB.smithy = function () {
-    room(-4, 1, 7, 7, 0, 3.2, C.plaster, { doors: { 1: 1.6 }, timber: true, base: C.stone2 });
-    floor(-4, 1, 7, 7, .1, C.wood, .15); gable(-4, 1, 7, 7, 3.2, 2.6, 0x4a4650);
+    room(-4, 1, 7, 7, 0, 4.2, C.plaster, { doors: { 1: 1.6 }, timber: true, base: C.stone2 });
+    floor(-4, 1, 7, 7, .1, C.wood, .15); gable(-4, 1, 7, 7, 4.2, 2.6, 0x4a4650);
     bed(-6.5, 3.1, .1, Math.PI, PAL.cloth[1]); table(-3.3, -.8, 1.4, .9, .1, 0); chair(-3.3, -.1, .1, 0); shelf(-3.6, 4.35, .1, Math.PI, 2); chest(-6.6, -1.5, .1, Math.PI / 2);
     // open forge under a roof on posts
     for (const [x, z] of [[1, -3], [7, -3], [1, 4], [7, 4]]) { box(x, 0, z, .35, 3.4, .35, C.wood2); col(x, z, .25, 3.4); }
@@ -856,7 +856,7 @@
     lantern(-1.6, -8.1, 2.4);
   };
   MB.watchtower = function (i) {
-    const W = 7, FH = 4.5, st = C.stone2;
+    const W = 7, FH = 5, st = C.stone2;
     room(0, 0, W, W, 0, FH, st, { doors: { 2: 1.8 }, th: .6, ww: .5, wh: 1.1, wy: 1.6 });
     floor(0, 0, W, W, .1, C.wood, .15);
     stairs(0, -2.3, 1, 0, 5, 1.5, .1, FH); floor(0, 1, W, 5, FH, C.wood, .3); floor(3, -2.5, 1, 2, FH, C.wood, .3);
@@ -875,7 +875,7 @@
     brazier(-2.5, 2.5, T); flag(2.5, T, 2.5, [C.red, C.blue, 0x3c8a4a][(i || 0) % 3]); crate(0, T + .25, 1.6); mats(1.5, T + .25, 0, 10);
   };
   MB.stable = function () {
-    const W = 16, D = 8, H = 3.4;
+    const W = 16, D = 8, H = 4.4;
     wall(0, D / 2, 1, 0, W, .4, 0, H, C.wood2); wall(-W / 2, 0, 0, 1, D, .4, 0, H, C.wood2); wall(W / 2, 0, 0, 1, D, .4, 0, H, C.wood2); roomBox(0, 0, W, D, 0, H);
     for (let x = -W / 2 + .3; x <= W / 2 - .2; x += W / 4) { box(x, 0, -D / 2, .35, H, .35, C.wood2); col(x, -D / 2, .25, H); }
     gable(0, 0, W, D, H, 2.2, 0x6a4a32);
@@ -889,7 +889,7 @@
     crate(4, .2, 2.4); med(-6, .2, 3); mats(0, .2, -2, 15);
   };
   MB.barracks = function () {
-    const W = 16, D = 9, H = 4.2, st = 0xb3ab9c;
+    const W = 16, D = 9, H = 4.8, st = 0xb3ab9c;
     room(0, 0, W, D, 0, H, st, { doors: { 0: 2.2 }, th: .6, ww: .8, wh: 1, wy: 1.8 });
     floor(0, 0, W, D, .1, C.wood, .15);
     // flat roof with battlements; stairs on the outside go up to it
@@ -955,7 +955,7 @@
     crate(1.5, .2, 3); crate(-2, .2, -3); med(3, .2, 1); mats(-1, .2, 4, 10);
   };
   MB.manor = function () {
-    const W = 16, D = 11, H = 4, H2 = 3.6;
+    const W = 16, D = 11, H = 4.6, H2 = 4.2;
     room(0, 0, W, D, 0, H, C.stone, { doors: { 0: 2.2 }, base: C.stone2, shutters: 0x2f4a6a, wh: 1.6, wy: 1.1 });
     floor(0, 0, W, D, .1, C.wood, .15);
     wall(3, -3.2, 0, 1, 4.6, .3, 0, H, C.plaster); wall(3, 3.3, 0, 1, 4.4, .3, 0, H, C.plaster);
@@ -984,7 +984,7 @@
     crate(-5, .25, -3.6); crate(5, .25, -2); med(-3, H + .25, 1); crate(3, H + .25, -3); mats(-6, H + .25, -4, 15);
   };
   MB.windmill = function () {
-    const W = 6, H = 4;
+    const W = 6, H = 4.8;
     room(0, 0, W, W, 0, H, C.stone2, { doors: { 0: 1.6 }, th: .5, ww: .6, wh: .9, wy: 1.5 });
     floor(0, 0, W, W, .1, C.wood, .15);
     stairs(0, 2, 1, 0, 4, 1.4, .1, H); floor(0, -.9, W, 4.2, H, C.wood, .3); floor(2.5, 2, 1, 2, H, C.wood, .3);
