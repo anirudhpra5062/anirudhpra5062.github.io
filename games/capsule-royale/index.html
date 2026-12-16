@@ -1234,6 +1234,7 @@ function update(dt){
  if(state=='drop'){gameT+=dt;$('dcount').textContent=`Landing in ${Math.max(0,Math.ceil(-gameT))}s`;drawMap($('dcv'),true);if(gameT>=0)beginPlay();netSend(dt);netRecv();return}
  if(state!='play'&&state!='end')return;gameT+=dt;
  if(me.alive)localTick(dt);
+ if(me.air==3&&document.pointerLockElement)releaseLock();   // the mouse stays free for the map while you're on board
  if(warm&&FL&&gameT>=-FL.dur)launch();
  if(BIO.frozen)for(const d of SD)if(!d.ann&&gameT>d.t-14&&gameT<d.t){d.ann=1;ann('🎅 Santa is flying over!','A golden present is falling. The best loot in the match!')}
  if(FL&&isHost&&gameT<1&&!warm){const k=planePos(gameT).k;for(const u of U)if(!u.human&&u.alive&&u.air==3&&k>=u.jk)jumpOut(u)}
@@ -1371,7 +1372,7 @@ function hud(){if(state!='play'&&state!='end')return;const u=me;{const p=KINGDOM
  $('team').innerHTML=U.filter(x=>x.team===u.team&&!x.local).map(m=>`<div class="pan"><div class="rowx"><span>${esc(m.name)}</span><span>${m.alive?Math.ceil(m.hp):'out'}</span></div><div class="bar" style="height:8px"><b style="width:${m.alive?cl(m.hp/m.max,0,1)*100:0}%"></b></div></div>`).join('');
  $('spec').textContent=!u.alive&&spectate?`Spectating ${spectate.name}`:'';
  $('ban').style.opacity=banLife>0?Math.min(1,banLife):0;
- $('lockhint').hidden=locked||freeMouse||state!='play'||!u.alive}
+ $('lockhint').hidden=locked||freeMouse||state!='play'||!u.alive||u.air==3}
 
 // ---------- screens & input ----------
 const MAIN=['lobby','drop','end'],OV=['pause','sets','how','cos','car'];let ovs=[];
@@ -1435,7 +1436,9 @@ $('setb').onclick=()=>{renderSets();openOv('sets')};$('howb').onclick=()=>{rende
 $('setclose').onclick=()=>{rebinding=null;closeOv()};$('howclose').onclick=closeOv;
 $('setreset').onclick=()=>{for(const r of SF[stab]){const k=r[0];if(k=='keys')SET.keys={...KEYDEF};else if(k in DEF)SET[k]=DEF[k]}if(stab=='gfx')SET.preset=DEF.preset;saveSet();renderSets();applySettings();toast('Tab reset to defaults')};
 $('draft').addEventListener('click',e=>{const b=e.target.closest('.cd');if(b)pickCard(+b.dataset.i)});
-$('bigmap').addEventListener('click',e=>{if(!me||!me.air)return;const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*L-HALF,z=(e.clientY-r.top)/r.height*L-HALF;if(hAt(x,z)<.5){toast('Pick a spot on land');return}landPick={x,z};drawMap($('bigmap'),me.air==3)});
+// mark the landing spot as soon as the button goes down (a tiny drag no longer cancels it)
+function markLand(e){if(!me||!me.air)return;e.preventDefault();e.stopPropagation();const r=$('bigmap').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*L-HALF,z=(e.clientY-r.top)/r.height*L-HALF;if(hAt(x,z)<.5){toast('Pick a spot on land');return}landPick={x,z};const p=KINGDOM.poiAt(x,z,20);toast('📍 Landing spot marked'+(p?': '+p.n:''));sfx('pick');drawMap($('bigmap'),me.air==3)}
+$('bigmap').addEventListener('pointerdown',markLand);
 $('bigmap').addEventListener('mousemove',e=>{if(!me||me.air!=3)return;const r=e.target.getBoundingClientRect();dropHover=KINGDOM.poiAt((e.clientX-r.left)/r.width*L-HALF,(e.clientY-r.top)/r.height*L-HALF,24)});
 $('dcv').addEventListener('mousemove',e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*L-HALF,z=(e.clientY-r.top)/r.height*L-HALF;dropHover=KINGDOM.poiAt(x,z,24)});
 $('dcv').addEventListener('mouseleave',()=>{dropHover=null});
