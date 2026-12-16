@@ -51,13 +51,13 @@
   const CH = [
     ['castle', 'The Courtyard', 'Humanity\'s last haven', 0], ['barracks', 'The Outer Courtyard', 'Where the royal guard made its stand', 1],
     ['gate', 'The Castle Gate', 'Lower the great gate and step outside', 3], ['market', 'The Marketplace', 'Empty stalls and overturned carts', 3],
-    ['smithy', 'The Blacksmith', 'The hammers fell silent at midnight', 4], ['cathedral', 'The Cathedral', 'Its bell still rings for the dead', 6],
-    ['library', 'The Library', 'Two floors of forbidden books', 8], ['wizard', 'The Wizard District', 'The power runes are at the top of the tower', 10],
-    ['prison', 'The Prison', 'The cells are not empty', 11], ['sewers', 'The Sewers', 'Something moves in the dark water', 12],
-    ['crypts', 'The Crypts', 'The kings below are awake', 13], ['shrine', 'The Dragon Shrine', 'Where the old dragon was bound', 16],
-    ['throne', 'The Royal Palace', 'The Plague King held court here', 18], ['peak', 'Dragon\'s Peak', 'The last climb', 30],
+    ['smithy', 'The Blacksmith', 'The hammers fell silent at midnight', 3], ['cathedral', 'The Cathedral', 'Its bell still rings for the dead', 4],
+    ['library', 'The Library', 'Two floors of forbidden books', 5], ['wizard', 'The Wizard District', 'The power runes are at the top of the tower', 5],
+    ['prison', 'The Prison', 'The cells are not empty', 6], ['sewers', 'The Sewers', 'Something moves in the dark water', 6],
+    ['crypts', 'The Crypts', 'The kings below are awake', 7], ['shrine', 'The Dragon Shrine', 'Where the old dragon was bound', 9],
+    ['throne', 'The Royal Palace', 'The Plague King held court here', 10], ['peak', 'Dragon\'s Peak', 'The last climb', 30],
   ];
-  const MINR = { castle: 0, barracks: 1, gardens: 2, market: 3, smithy: 4, cemetery: 6, cathedral: 6, library: 8, wizard: 10, prison: 11, sewers: 12, crypts: 13, catacombs: 14, shrine: 16, throne: 18, vault: 0, peak: 30 };
+  const MINR = { castle: 0, barracks: 1, gardens: 2, market: 3, smithy: 3, cemetery: 4, cathedral: 4, library: 5, wizard: 5, prison: 6, sewers: 6, crypts: 7, catacombs: 8, shrine: 9, throne: 10, vault: 0, peak: 30 };
   const ROMAN = ['Prologue', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV'];
   // wonder weapons
   Object.assign(X().WEAP, {
