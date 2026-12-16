@@ -14,8 +14,8 @@ const FEAT = (() => {
 
   // =========================================================== rarity
   const RAR = {
-    c: { n: 'Common', c: '#e8d9a0', w: 47 }, u: { n: 'Uncommon', c: '#5ef25e', w: 27 }, r: { n: 'Rare', c: '#4fa8ff', w: 16 },
-    e: { n: 'Epic', c: '#c86bff', w: 8 }, l: { n: 'Legendary', c: '#ffc83a', w: 2 }, m: { n: 'Mythic', c: '#ff3b4f' }
+    c: { n: 'Plain', c: '#e8d9a0', w: 47 }, u: { n: 'Copper', c: '#f0904a', w: 27 }, r: { n: 'Jade', c: '#3ee08f', w: 16 },
+    e: { n: 'Ruby', c: '#ff4d72', w: 8 }, l: { n: 'Prism', c: '#fff0b8', w: 2 }, m: { n: 'Relic', c: '#6ef0ff' }
   };
   F.RAR = RAR;
   const roll = r => { let t = r() * 100; for (const k of 'curel') { t -= RAR[k].w; if (t < 0) return k; } return 'c'; };
@@ -32,11 +32,11 @@ const FEAT = (() => {
     { id: 'phantom', n: 'Phantom Step', d: '+2 dashes and 24% faster', r: 2, c: '#c39bff', b: { spd: 2 }, aura: 0xc39bff },
     { id: 'hydra', n: 'Hydra', d: 'Multishot and seeker bullets', r: 2, c: '#7fe6c3', b: { triple: 1, homing: 1 }, aura: 0x7fe6c3 },
     // mythic world items: only one exists per match, and its carrier shows on everyone's map
-    { id: 'excal', n: 'Excalibur', d: '+80% damage and bullets cut through 2 enemies', r: 3, c: '#ff3b4f', b: { pierce: 2 }, aura: 0xfff1b0, icon: '🗡️' },
-    { id: 'degg', n: 'Dragon Egg', d: '+80 max health, +3 fire bullet levels and fast healing', r: 3, c: '#ff3b4f', b: { fire: 3, regen: 3 }, aura: 0xff5a1f, icon: '🥚' },
-    { id: 'crown', n: 'Frozen Crown', d: 'Enemies near you are slowed. +3 ice bullet levels and a shield', r: 3, c: '#ff3b4f', b: { ice: 3, shield: 2 }, aura: 0x9ee7ff, icon: '👑' },
-    { id: 'phoenix', n: 'Phoenix Feather', d: 'Rise again once with full health and a burst of fire', r: 3, c: '#ff3b4f', b: { fire: 2 }, aura: 0xff8a2a, icon: '🪶' },
-    { id: 'orb', n: 'Crystal Orb', d: 'See every enemy within 90m on your map. Seeker bullets', r: 3, c: '#ff3b4f', b: { homing: 2 }, aura: 0xc39bff, icon: '🔮' }];
+    { id: 'excal', n: 'Excalibur', d: '+80% damage and bullets cut through 2 enemies', r: 3, c: '#6ef0ff', b: { pierce: 2 }, aura: 0xfff1b0, icon: '🗡️' },
+    { id: 'degg', n: 'Dragon Egg', d: '+80 max health, +3 fire bullet levels and fast healing', r: 3, c: '#6ef0ff', b: { fire: 3, regen: 3 }, aura: 0xff5a1f, icon: '🥚' },
+    { id: 'crown', n: 'Frozen Crown', d: 'Enemies near you are slowed. +3 ice bullet levels and a shield', r: 3, c: '#6ef0ff', b: { ice: 3, shield: 2 }, aura: 0x9ee7ff, icon: '👑' },
+    { id: 'phoenix', n: 'Phoenix Feather', d: 'Rise again once with full health and a burst of fire', r: 3, c: '#6ef0ff', b: { fire: 2 }, aura: 0xff8a2a, icon: '🪶' },
+    { id: 'orb', n: 'Crystal Orb', d: 'See every enemy within 90m on your map. Seeker bullets', r: 3, c: '#6ef0ff', b: { homing: 2 }, aura: 0xc39bff, icon: '🔮' }];
   const MYTH = { island: ['excal', 'degg', 'phoenix', 'orb'], winter: ['crown', 'phoenix', 'orb', 'excal'] };
 
   // apply a legendary or mythic pick. Returns true (handled).
@@ -52,7 +52,7 @@ const FEAT = (() => {
   };
   F.tierBonus = function (u, t) {
     if (t === 'u') heal(u, 20);
-    if (t === 'e') { const o = offer(u, 'c'); if (o) { const p = o[Math.random() * o.length | 0]; applyUp(u, p); if (u.local) toast('Epic bonus: ' + p.n); } }
+    if (t === 'e') { const o = offer(u, 'c'); if (o) { const p = o[Math.random() * o.length | 0]; applyUp(u, p); if (u.local) toast('Ruby bonus: ' + p.n); } }
     if (u.local) S.picks++;
   };
   // a glowing ring and sparkles around anyone holding a legendary or mythic item
@@ -112,7 +112,7 @@ const FEAT = (() => {
   // =========================================================== mythic world item
   const M = { id: null, carrier: null, taken: 0, crate: null, drops: [], lost: 0 };
   F.giveMythic = function (u) { const p = UPI[M.id]; if (!p) return; applyUp(u, p); if (u.local) S.myth++; };
-  function mythAnn(u) { const p = UPI[M.id]; if (p && u) ann(`${p.icon} ${u.local ? 'You have' : esc(u.name) + ' has'} the ${p.n}!`, u.local ? 'Everyone can see you on their map now. ' + p.d : 'Mythic item. They show on your map: hunt them down!'); }
+  function mythAnn(u) { const p = UPI[M.id]; if (p && u) ann(`${p.icon} ${u.local ? 'You have' : esc(u.name) + ' has'} the ${p.n}!`, u.local ? 'Everyone can see you on their map now. ' + p.d : 'Relic item. They show on your map: hunt them down!'); }
 
   // =========================================================== match setup
   let SEED = 1, MID = 'island', EV = [], BOSS = null, VAULT = null, FIN = null, GRP = null, LIVE = null;
@@ -186,7 +186,7 @@ const FEAT = (() => {
     gates: () => MID === 'winter' ? ["🎁 Santa's vault is open!", 'Secret presents appeared in the workshop plaza.'] : ['🏰 The castle gates are open!', 'Secret loot appeared in the castle courtyard.'],
     fog: () => MID === 'winter' ? ['❄️ Blizzard!', 'You can barely see. Stay close to cover.'] : ['🌫️ Thick fog rolls in', 'You can barely see across the kingdom.'],
     meteor: () => ['☄️ A meteor is falling!', 'It will leave a crater full of rare loot. Keep clear of the impact!'],
-    caravan: () => MID === 'winter' ? ["🛷 The elves' trading sleigh has arrived", 'It is packed with epic and legendary presents.'] : ['🐫 A merchant caravan has arrived', 'It is packed with epic and legendary loot.'],
+    caravan: () => MID === 'winter' ? ["🛷 The elves' trading sleigh has arrived", 'It is packed with ruby and prism presents.'] : ['🐫 A merchant caravan has arrived', 'It is packed with ruby and prism loot.'],
     portal: () => ['🌀 Magic portals have opened', 'Step into one to jump across the island. They close in 90 seconds.']
   };
   F.EVN = Object.keys(EVN);
@@ -301,14 +301,14 @@ const FEAT = (() => {
     if (b.hp <= 0) bossDie(b); return true;
   };
   function bossDie(b) {
-    if (b.dead) return; b.dead = 1; b.alive = 0; b.hp = 0; ann(`👑 The ${b.n} has fallen!`, 'Its legendary loot is waiting where it fell.'); shake = 1;
+    if (b.dead) return; b.dead = 1; b.alive = 0; b.hp = 0; ann(`👑 The ${b.n} has fallen!`, 'Its prism loot is waiting where it fell.'); shake = 1;
     puff(b.x, b.y + 6, b.z, '#ffd23f', 60, 12, 1.6); puff(b.x, b.y + 6, b.z, b.kind === 'icegiant' ? '#e8f8ff' : '#8a7a6a', 60, 10, 2);
     b.crates.forEach((c, k) => { const a = k / 4 * T2; c.x = b.cx + Math.cos(a) * 3; c.z = b.cz + Math.sin(a) * 3; c.y = Math.max(0, hAt(c.x, c.z)); c.hide = 0; });
     if (b.g) GRP.remove(b.g); $('boss').hidden = true;
     if (me && ((b.by[me.slot] || 0) >= b.max * .1 || b.last === me.slot)) { S.boss++; toast('🏅 You helped bring it down!'); }
   }
   function bossTick(b, dt, t) {
-    if (!b.alive && !b.dead && gameT >= b.t) { b.alive = 1; b.g = bossModel(b); ann(`👑 ${/^[AEIOU]/.test(b.n) ? "An" : "A"} ${b.n} has appeared!`, `It is near ${b.poi ? b.poi.n : 'the middle'}. Beat it for legendary loot.`); sfx('build', 1.5); shake = .8; }
+    if (!b.alive && !b.dead && gameT >= b.t) { b.alive = 1; b.g = bossModel(b); ann(`👑 ${/^[AEIOU]/.test(b.n) ? "An" : "A"} ${b.n} has appeared!`, `It is near ${b.poi ? b.poi.n : 'the middle'}. Beat it for prism loot.`); sfx('build', 1.5); shake = .8; }
     if (!b.alive) return;
     const fly = b.kind === 'dragon', w = (gameT - b.t) * (fly ? .22 : .1), rad = fly ? 26 : 12;
     b.x = b.cx + Math.cos(w) * rad; b.z = b.cz + Math.sin(w) * rad; const gy = Math.max(0, hAt(b.x, b.z)); b.y = fly ? gy + 14 + Math.sin(t) * 1.5 : gy;
@@ -532,7 +532,7 @@ const FEAT = (() => {
       if (VAULT) {
         const v = VAULT, k = gameT - v.open;
         if (k > -30 && !v.warned) { v.warned = 1; ann('💰 A treasure vault opens in 30 seconds!', `Near ${v.poi ? v.poi.n : 'the middle of the island'}. It is on your map. Everyone will race there!`); }
-        if (k > 0 && !v.opened) { v.opened = 1; ann('💰 The treasure vault is open!', 'Three legendary and two epic boxes inside.'); puff(v.x, v.y + 3, v.z, '#ffd23f', 50, 9, 1.2); if (me && H(me.x - v.x, me.z - v.z) < 200) sfx('kill'); }
+        if (k > 0 && !v.opened) { v.opened = 1; ann('💰 The treasure vault is open!', 'Three prism and two ruby boxes inside.'); puff(v.x, v.y + 3, v.z, '#ffd23f', 50, 9, 1.2); if (me && H(me.x - v.x, me.z - v.z) < 200) sfx('kill'); }
         v.dome.material.opacity = k > 0 ? Math.max(0, .25 - k * .1) : .2 + Math.sin(t * 3) * .06; v.dome.visible = v.dome.material.opacity > .01; v.beam.visible = k > -30 && v.crates.some(c => !c.t);
       }
       for (const e of EV) eventTick(e, dt, t);
@@ -551,7 +551,7 @@ const FEAT = (() => {
     if (shake > 0) { shake -= dt; const s = shake * .4; cam.position.x += (Math.random() - .5) * s; cam.position.y += (Math.random() - .5) * s; }
     if (flash > 0) flash -= dt; $('flash').style.opacity = Math.max(0, flash * 3);
     // the mythic carrier's red beam
-    if (M.carrier && M.carrier.alive) { if (!M.beam) { M.beam = beam(0xff3b4f, 90, .6, .3); GRP.add(M.beam); } M.beam.visible = true; M.beam.position.set(M.carrier.x, M.carrier.y, M.carrier.z); } else if (M.beam) M.beam.visible = false;
+    if (M.carrier && M.carrier.alive) { if (!M.beam) { M.beam = beam(0x6ef0ff, 90, .6, .3); GRP.add(M.beam); } M.beam.visible = true; M.beam.position.set(M.carrier.x, M.carrier.y, M.carrier.z); } else if (M.beam) M.beam.visible = false;
   };
   F.render = function (dt, t, bob) { if (GRP) F.drawCrates(t, bob); };
 
@@ -562,7 +562,7 @@ const FEAT = (() => {
     if (VAULT && gameT > VAULT.open - 30 && VAULT.crates.some(c => !c.t)) dot(VAULT.x, VAULT.z, '#ffd23f', R, '💰');
     if (BOSS && BOSS.alive) dot(BOSS.x, BOSS.z, '#ff5a3a', R * 1.1, '👑');
     for (const e of EV) { if (e.st !== 1 && !(e.k === 'meteor' && e.hit)) continue; if (e.k === 'meteor' && e.crates.some(c => !c.t)) dot(e.x, e.z, '#ff7a2a', R, '☄️'); if (e.k === 'caravan' && e.crates.some(c => !c.t)) dot(e.x, e.z, '#ffe9b0', R, MID === 'winter' ? '🛷' : '🐫'); if (e.k === 'portal' && e.st === 1) { dot(e.x, e.z, '#b48cff', R * .8, '🌀'); dot(e.b.x, e.b.z, '#b48cff', R * .8, '🌀'); } if (e.k === 'gates' && e.crates.some(c => !c.t)) { const c = e.crates[0]; dot(c.x, c.z, '#ffd23f', R * .8, '🗝️'); } }
-    const p = UPI[M.id]; if (p) { if (M.carrier && M.carrier.alive) dot(M.carrier.x, M.carrier.z, '#ff3b4f', R, p.icon); else { const c = M.crate && !M.crate.t && !M.crate.hide ? M.crate : null; if (c && gameT > 30) dot(c.x, c.z, '#ff3b4f', R * .9, p.icon); } }
+    const p = UPI[M.id]; if (p) { if (M.carrier && M.carrier.alive) dot(M.carrier.x, M.carrier.z, '#6ef0ff', R, p.icon); else { const c = M.crate && !M.crate.t && !M.crate.hide ? M.crate : null; if (c && gameT > 30) dot(c.x, c.z, '#ff3b4f', R * .9, p.icon); } }
     if (me && me.ups.orb && me.alive) for (const u of U) { if (!u.alive || !u.spawned || u.team === me.team || H(u.x - me.x, u.z - me.z) > 90) continue; dot(u.x, u.z, '#ff5d5d', W / 110); }
   };
 
@@ -587,10 +587,10 @@ const FEAT = (() => {
   tier('kills', (n, i) => i === 0 ? 'First Pop' : n + ' Pops', '💥', [1, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000], 'pops');
   tier('chests', (n, i) => 'Open ' + n.toLocaleString() + ' Boxes', '📦', [1, 10, 50, 100, 250, 500, 1000, 2500, 5000], 'boxes opened');
   tier('km', (n) => 'Travel ' + n + ' km', '🥾', [1, 5, 10, 25, 50, 100, 250, 500], 'km on foot');
-  tier('matches', (n) => n + ' Drops', '🪂', [1, 5, 10, 25, 50, 100, 250, 500, 1000], 'matches played');
+  tier('matches', (n) => n + ' Drops', '🫧', [1, 5, 10, 25, 50, 100, 250, 500, 1000], 'matches played');
   tier('dmg', (n) => (n >= 1e6 ? n / 1e6 + 'M' : n / 1000 + 'k') + ' Damage', '🎯', [1000, 5000, 10000, 50000, 100000, 500000, 1000000], 'damage dealt', n => n.toLocaleString());
-  tier('leg', (n, i) => i === 0 ? 'Legendary!' : n + ' Legendaries', '🟡', [1, 5, 10, 25, 50, 100], 'legendary items found');
-  tier('myth', (n, i) => i === 0 ? 'One of a Kind' : n + ' Mythics', '🔴', [1, 5, 10, 25], 'mythic items held');
+  tier('leg', (n, i) => i === 0 ? 'Prism!' : n + ' Prisms', '🟡', [1, 5, 10, 25, 50, 100], 'prism items found');
+  tier('myth', (n, i) => i === 0 ? 'One of a Kind' : n + ' Relics', '🔴', [1, 5, 10, 25], 'relic items held');
   tier('boss', (n, i) => i === 0 ? 'Dragon Slayer' : 'Giant Slayer ' + ['', 'II', 'III', 'IV', 'V'][i], '👑', [1, 5, 10, 25, 50], 'world bosses beaten');
   tier('hr', (n) => n + ' Hours Alive', '⏳', [1, 5, 10, 25, 50], 'hours survived');
   tier('top10', (n) => 'Top 10 ×' + n, '🔟', [1, 5, 10, 25, 50, 100], 'top 10 finishes');
@@ -600,7 +600,7 @@ const FEAT = (() => {
   flag('noheal', 'Iron Pill', 'Win without healing', '🛡️'); flag('clutch', 'Survive with 1 HP', 'Win with 10 health or less', '❤️‍🩹');
   flag('nobuild', 'No Walls Needed', 'Win without building', '🧱'); flag('island', 'Dragon Rider', 'Win on Dragonspire Kingdom', '🐉'); flag('winter', 'Snow Champion', 'Win on Winter Wonderland', '❄️');
   flag('solo', 'Lone Pill', 'Win a solo match', '🙋'); flag('duo', 'Dynamic Duo', 'Win a duos match', '👯'); flag('vault', 'Vault Raider', 'Loot a treasure vault', '💰'); flag('meteor', 'Stargazer', 'Loot a meteor crater', '☄️');
-  flag('portal', 'Portal Hopper', 'Travel through a magic portal', '🌀'); flag('mythwin', 'Legend of the Match', 'Win while holding a mythic item', '🪄'); flag('pacifist', 'Pacifist', 'Win with no pops', '🕊️');
+  flag('portal', 'Portal Hopper', 'Travel through a magic portal', '🌀'); flag('mythwin', 'Legend of the Match', 'Win while holding a relic item', '🪄'); flag('pacifist', 'Pacifist', 'Win with no pops', '🕊️');
   flag('ace', 'Ace', 'Pop 10 in one match and win', '🎖️'); flag('first', 'Hot Drop', 'Pop someone in your first minute on the ground', '⚡'); flag('rich', 'Packrat', 'Open 30 boxes in one match', '🎒');
   F.ACH = ACH;
   let live = null, liveT = 0;
@@ -628,7 +628,7 @@ const FEAT = (() => {
   F.renderCareer = function () {
     const c = load(), rk = rankOf(c.rp), pk = rankOf(c.peak), fav = Object.entries(c.ups).sort((a, b) => b[1] - a[1])[0], acc = c.shots ? Math.round(100 * c.hits / c.shots) + '%' : '-', hrs = c.time >= 3600 ? (c.time / 3600).toFixed(1) + ' h' : Math.round(c.time / 60) + ' min';
     const nach = Object.keys(c.ach).length, next = RANKS.find(r => r[0] > c.rp);
-    const st = [['Wins', c.wins], ['Pops', c.kills], ['Matches', c.matches], ['Win rate', c.matches ? Math.round(100 * c.wins / c.matches) + '%' : '-'], ['Accuracy', acc], ['Damage', c.dmg.toLocaleString()], ['Distance', (c.dist / 1000).toFixed(1) + ' km'], ['Time survived', hrs], ['Best finish', c.best ? '#' + c.best : '-'], ['Top 10s', c.top10], ['Boxes opened', c.chests], ['Legendaries', c.leg], ['Mythics', c.myth], ['Bosses beaten', c.boss], ['Most pops', c.maxKills], ['Favourite upgrade', fav && UPI[fav[0]] ? UPI[fav[0]].n : '-']];
+    const st = [['Wins', c.wins], ['Pops', c.kills], ['Matches', c.matches], ['Win rate', c.matches ? Math.round(100 * c.wins / c.matches) + '%' : '-'], ['Accuracy', acc], ['Damage', c.dmg.toLocaleString()], ['Distance', (c.dist / 1000).toFixed(1) + ' km'], ['Time survived', hrs], ['Best finish', c.best ? '#' + c.best : '-'], ['Top 10s', c.top10], ['Boxes opened', c.chests], ['Prisms', c.leg], ['Relics', c.myth], ['Bosses beaten', c.boss], ['Most pops', c.maxKills], ['Favourite upgrade', fav && UPI[fav[0]] ? UPI[fav[0]].n : '-']];
     const seas = Object.values(c.seasons).reverse();
     $('carbody').innerHTML = `<h2>📊 Career</h2>
       <div class="crank"><b style="color:${rk[2]}">${rk[1]}</b><span>${c.rp.toLocaleString()} rank points${next ? ` · ${(next[0] - c.rp).toLocaleString()} to ${next[1]}` : ''}</span><small>Highest rank: <b style="color:${pk[2]}">${pk[1]}</b></small></div>
