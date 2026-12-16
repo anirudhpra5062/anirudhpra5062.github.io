@@ -101,6 +101,8 @@
       bridgeOk: true, bridge: null, spires: [], gh: [], fin: { ph: 0, t: 0 }, crown: -1, secrets: new Set(), skull: [0, 0, 0], kings: [], kingsSeq: 0, music: [0, 0, 0], coins: 0, raven: [], tgt: [], tgtT: 0,
       allies: [], zf: [], sp: [], ht: [], tel: [], phx: 0, kick: 0, shake: 0, bi: null, endc: null, lastHp: 100, bloodT: 0, ui: null, obSeen: {}, decals: [], dn: 0, boxLuck: .08, chQ: [], bride: null, lt: 0, soul: 0 };
   }
+  SG.st = () => S;
+  SG.minR = MINR;
   SG.costMul = k => S && S.ups.crafting ? .8 : 1;
   SG.forgeMax = () => S && S.ups.forge ? 2 : 1;
   SG.boxLuck = () => S ? S.boxLuck : .08;
