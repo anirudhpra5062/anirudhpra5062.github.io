@@ -569,7 +569,7 @@ function applyTex(){const an={low:1,med:4,high:R3.capabilities.getMaxAnisotropy(
 
 // ---------- world ----------
 const L=1800,HALF=900,GN=240,GS=L/GN,CG=30,CGN=Math.ceil(L/CG);
-let world=null,Hh=null,COL=null,BUSH=null,PLG=null,WLG=null,CR=[],MK=[],MT=[],SD=[],ZP=[],BLD=[],HZ={pools:[],vol:null,thorns:[],spikes:[],geys:[]},FALLS=[],crateIM=null,medIM=null,matIM=null,spikeIM=null,geyM=[],miniImg=null,MAP=MAPS[0],BIO=BIOMES[0],zoneMesh=null,poolMat=null,fallTex=null,BW=[];
+let world=null,Hh=null,COL=null,BUSH=null,PLG=null,WLG=null,CR=[],MK=[],MT=[],SD=[],ZP=[],ZEND=null,BLD=[],HZ={pools:[],vol:null,thorns:[],spikes:[],geys:[]},FALLS=[],crateIM=null,medIM=null,matIM=null,spikeIM=null,geyM=[],miniImg=null,MAP=MAPS[0],BIO=BIOMES[0],zoneMesh=null,poolMat=null,fallTex=null,BW=[];
 const mkGrid=()=>Array.from({length:CGN*CGN},()=>[]);
 const gidx=(x,z)=>cl(Math.floor((z+HALF)/CG),0,CGN-1)*CGN+cl(Math.floor((x+HALF)/CG),0,CGN-1);
 function near(grid,x,z,f){const i=cl(Math.floor((x+HALF)/CG),0,CGN-1),j=cl(Math.floor((z+HALF)/CG),0,CGN-1);for(let b=j-1;b<=j+1;b++)for(let a=i-1;a<=i+1;a++){if(a<0||b<0||a>=CGN||b>=CGN)continue;const c=grid[b*CGN+a];for(let k=0;k<c.length;k++)f(c[k])}}
@@ -739,7 +739,11 @@ function buildWorld(seed,mapId){
   if(!best||FALLS.some(f=>hyp(f.x-x,f.z-z)<120))continue;const fx=x+best.dx*4.5,fz=z+best.dz*4.5,fh=best.drop+2;const pl=new THREE.Mesh(new THREE.PlaneGeometry(5,fh),fallMat);pl.position.set(fx,best.h2+fh/2,fz);pl.rotation.y=Math.atan2(best.dx,best.dz);world.add(pl);
   const pool=new THREE.Mesh(new THREE.CircleGeometry(5,20).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:B.water,transparent:true,opacity:.9}));pool.position.set(x+best.dx*9,best.h2+.12,z+best.dz*9);world.add(pool);FALLS.push({x:x+best.dx*9,z:z+best.dz*9,y:best.h2})}
  const rz=rng(seed+7);ZP=[];let c={x:0,z:0,r:980},t=60;ZP.push({a:-1e9,b:60,f:c,to:c,hold:1});
- for(const nr of[560,330,190,100,45,0]){let nc=null;for(let k=0;k<25;k++){const an=rz()*TAU,off=Math.sqrt(rz())*(c.r-nr)*.85,x=c.x+Math.cos(an)*off,z=c.z+Math.sin(an)*off;nc={x,z,r:nr};if(hAt(x,z)>1&&hAt(x,z)<30)break}
+ // the final spot: anywhere on solid land, different every match; the circles then close in on it
+ const landOK=(x,z,m)=>{const h=hAt(x,z);if(h<1.2||h>30)return false;for(let a=0;a<8;a++)if(hAt(x+Math.cos(a*TAU/8)*m,z+Math.sin(a*TAU/8)*m)<.8)return false;return true};
+ let E=null;for(let k=0;k<400&&!E;k++){const an=rz()*TAU,d=Math.sqrt(rz())*720,x=Math.cos(an)*d,z=Math.sin(an)*d;if(landOK(x,z,k<300?40:18))E={x,z}}if(!E)E={x:0,z:0};ZEND=E;
+ for(const nr of[560,330,190,100,45,0]){let nc=null;if(!nr)nc={x:E.x,z:E.z,r:0};else{for(let k=0;k<40;k++){const an=rz()*TAU,off=Math.sqrt(rz())*(c.r-nr)*.95,x=c.x+Math.cos(an)*off,z=c.z+Math.sin(an)*off;if(hyp(x-E.x,z-E.z)>nr*.75)continue;nc={x,z,r:nr};if(hAt(x,z)>1)break}
+  if(!nc){const dx=E.x-c.x,dz=E.z-c.z,d=hyp(dx,dz)||1,m=Math.min(d,c.r-nr);nc={x:c.x+dx/d*m,z:c.z+dz/d*m,r:nr}}}
   ZP.push({a:t,b:t+30,f:c,to:nc});t+=30;ZP.push({a:t,b:t+35,f:nc,to:nc,hold:1});t+=35;c=nc}
  zoneMesh=new THREE.Mesh(new THREE.CylinderGeometry(1,1,200,96,1,true),new THREE.MeshBasicMaterial({color:0x3aa0ff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));zoneMesh.visible=false;world.add(zoneMesh);
  SD=[];for(const st of[80,165,250,335]){const z=zoneAt(st+40);for(let k=0;k<30;k++){const an=rz()*TAU,d=Math.sqrt(rz())*z.next.r*.8,x=z.next.x+Math.cos(an)*d,zz=z.next.z+Math.sin(an)*d;if((hAt(x,zz)>1&&!inSite(x,zz,3))||k==29){SD.push({i:SD.length,t:st,x,z:zz,y:Math.max(0,hAt(x,zz)),taken:0});break}}}
