@@ -32,7 +32,7 @@ const GAMES = [
   {
     title: "Capsule Undead",
     description:
-      "An epic 3D zombie survival game for 1 to 4 players. Hold the walled Eternal Kingdom through endless waves of the dead, open its 16 districts, beat a boss every 10 rounds, and wake the Undead Dragon to escape.",
+      "An epic 3D co-op zombie survival game for 1 to 4 players. Hold the last castle courtyard, rebuild it with Kingdom Points, push out chapter by chapter as the kingdom burns, beat five raid bosses for wonder weapons, and climb Dragon's Peak to escape.",
     tags: ["3D", "Survival", "Co-op 1-4", "Party + Voice"],
     thumbnail: "images/capsule-undead.jpg?v=2",
     folder: "capsule-undead",

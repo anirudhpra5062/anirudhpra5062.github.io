@@ -420,7 +420,9 @@ body.cine #hud{opacity:0}#hud{transition:opacity .8s}
 <div id="how" class="scr" hidden><div class="card big">
  <h2>How to play</h2>
  <div class="keys" id="howkeys"></div>
- <p class="note">The kingdom fell in a single night. You start in the Castle Courtyard with an old flintlock and 500 points. Every hit and every kill earns points. Spend them on <b style="color:#e6c8ff">gates</b> into new districts, <b style="color:#bfefff">weapons</b> chalked on the walls, <b style="color:#ffd23f">perk shrines</b>, the <b style="color:#b04aff">Mystery Chest</b> and the <b style="color:#8a5aff">Magic Forge</b>. Finish objectives for rewards, survive a boss every 10 rounds, then find the Dragon Key, wake the Undead Dragon at the Dragon Shrine and escape. If a friend goes down, hold E next to them to revive them.</p>
+ <p class="note">The kingdom fell in a single night. The castle courtyard is humanity's last haven: a bonfire, a chapel, a forge, a merchant and soldiers on the walls who won't last forever. You start with an old flintlock and 500 points. Every hit and kill earns points. Spend them on <b style="color:#e6c8ff">gates</b> (new districts unseal as the nights go on), <b style="color:#bfefff">weapons</b> chalked on the walls, <b style="color:#ffd23f">perk shrines</b>, the <b style="color:#b04aff">Mystery Chest</b> and the <b style="color:#8a5aff">Forge</b>.</p>
+ <p class="note">Surviving rounds, finishing objectives and killing bosses earns the whole party <b style="color:#ffd98a">👑 Kingdom Points</b>. Spend them at the <b>War Table</b> in the great hall to rebuild the castle: walls, gates, towers, barricades, fountains, beacons, a magic ward and more. The kingdom keeps falling apart around you: fires, collapses, a fallen bridge, demon portals. A raid boss comes every 7 rounds and each one leaves a wonder weapon behind.</p>
+ <p class="note">Survive round 30, bring the Dragon Key to the Dragon Shrine, climb to Dragon's Peak, slay the Undead Dragon King and escape through the portal before the mountain falls. Sixteen secrets are hidden around the kingdom. If a friend goes down, hold E next to them to revive them.</p>
  <div class="btns" style="margin-top:12px"><button id="howclose" class="btn">Got it</button></div>
 </div></div>
 
@@ -435,10 +437,12 @@ body.cine #hud{opacity:0}#hud{transition:opacity .8s}
 <script src="voice.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="kingdom.js?v=10"></script>
-<script src="zmap.js?v=1"></script>
+<script src="zmap.js?v=2"></script>
+<script src="court.js?v=1"></script>
 <script src="winter.js?v=5"></script>
 <script src="features.js?v=2"></script>
-<script src="zombies.js?v=1"></script>
+<script src="zombies.js?v=2"></script>
+<script src="siege.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2,hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
@@ -642,7 +646,7 @@ function near(grid,x,z,f){const i=cl(Math.floor((x+HALF)/CG),0,CGN-1),j=cl(Math.
 function gridAddBox(grid,o){const e=o.hl+o.hw;for(let z=o.cz-e;z<=o.cz+e+CG;z+=CG)for(let x=o.cx-e;x<=o.cx+e+CG;x+=CG){const i=gidx(Math.min(x,o.cx+e),Math.min(z,o.cz+e));if(!grid[i].includes(o))grid[i].push(o)}}
 function hAt(x,z){const fx=cl((x+HALF)/GS,0,GN-.001),fz=cl((z+HALF)/GS,0,GN-.001),ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,W=GN+1;return lerp(lerp(Hh[iz*W+ix],Hh[iz*W+ix+1],tx),lerp(Hh[(iz+1)*W+ix],Hh[(iz+1)*W+ix+1],tx),tz)}
 function toLocal(o,x,z){const dx=x-o.cx,dz=z-o.cz;return[dx*o.ax+dz*o.az,-dx*o.az+dz*o.ax]}
-function platH(o,x,z){const[u,v]=toLocal(o,x,z);if(Math.abs(u)>o.hl||Math.abs(v)>o.hw)return null;return o.ya+(o.yb-o.ya)*(u+o.hl)/(2*o.hl)}
+function platH(o,x,z){if(o.dead)return null;const[u,v]=toLocal(o,x,z);if(Math.abs(u)>o.hl||Math.abs(v)>o.hw)return null;return o.ya+(o.yb-o.ya)*(u+o.hl)/(2*o.hl)}
 function groundAt(x,z,y){let g=hAt(x,z);near(PLG,x,z,o=>{const h=platH(o,x,z);if(h!==null&&h>g&&(y===undefined||y>=h-(o.roof?.35:1.3)))g=h});return g}
 // exact height of the drawn (triangulated) ground, for things laid on top of it
 function hTri(x,z){const fx=cl((x+HALF)/GS,0,GN-.001),fz=cl((z+HALF)/GS,0,GN-.001),ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,W=GN+1,a=Hh[iz*W+ix],b=Hh[(iz+1)*W+ix],c=Hh[(iz+1)*W+ix+1],d=Hh[iz*W+ix+1];return tx+tz<=1?a+(d-a)*tx+(b-a)*tz:c+(b-c)*(1-tx)+(d-c)*(1-tz)}

@@ -56,10 +56,18 @@
     bplague: { n: 'The Plague King', boss: 1, hp: 1, sp: 3, dmg: 40, reach: 3.6, atk: 1.6, pts: 2000, s: 3.2, a: 0x3a3440, b: 0x2a1e2a, eye: 0x9aff5a },
     bnecro: { n: 'The Necromancer Lord', boss: 1, hp: .85, sp: 3.4, dmg: 35, reach: 3.4, atk: 1.5, pts: 2000, s: 3.2, a: 0x4a2a5a, b: 0x1a0e24, eye: 0xc86bff },
     bice: { n: 'The Ice Giant', boss: 1, hp: 1.2, sp: 2.6, dmg: 55, reach: 5, atk: 2, pts: 2500, s: 4.6, a: 0xbfe6ff, b: 0x7ab0d8, eye: 0x6affff },
-    bdragon: { n: 'The Undead Dragon', boss: 1, hp: 1.8, sp: 9, dmg: 50, reach: 6, atk: 2, pts: 5000, s: 1, a: 0xd8d0b8, b: 0x2a2228, eye: 0x7aff6a, dragon: 1 },
+    spider: { n: 'Spiderling', hp: .35, sp: 8.5, dmg: 8, reach: 1.3, atk: .6, pts: 30, s: .6, a: 0x2a2228, b: 0x1a1418, eye: 0xff3a2a, spider: 1 },
+    orb: { n: 'Phylactery', hp: 2, sp: 0, dmg: 0, reach: 0, atk: 9, pts: 200, s: .8, a: 0x6affff, b: 0x2a4a5a, eye: 0xffffff, orb: 1 },
+    golden: { n: 'Golden Zombie', hp: 6, sp: 6.5, dmg: 1, reach: 1.2, atk: 2, pts: 5000, s: 1.05, a: 0xffd23f, b: 0xc8901a, eye: 0xffffff, golden: 1 },
+    bexec: { n: 'The Executioner', boss: 1, hp: 1.1, sp: 4, dmg: 50, reach: 4.4, atk: 1.7, pts: 3000, s: 3.4, a: 0x4a4e5a, b: 0x1a1018, eye: 0xff2a3a, armor: 1 },
+    blich: { n: 'The Lich King', boss: 1, hp: .9, sp: 3.4, dmg: 35, reach: 3.4, atk: 1.5, pts: 3000, s: 3.2, a: 0x9ab0c0, b: 0x1a2434, eye: 0x6affff },
+    bgolem: { n: 'The Ancient Golem', boss: 1, hp: 1.5, sp: 2.4, dmg: 60, reach: 5.2, atk: 2.1, pts: 3000, s: 4.4, a: 0x6a6460, b: 0x3a3634, eye: 0x7affd8 },
+    bspider: { n: 'The Spider Queen', boss: 1, hp: 1, sp: 5.2, dmg: 40, reach: 4.6, atk: 1.3, pts: 3000, s: 1, a: 0x2a2228, b: 0x5a1a2a, eye: 0xff3a2a, spider: 1 },
+    bdragon: { n: 'The Undead Dragon King', boss: 1, hp: 1.8, sp: 9, dmg: 50, reach: 6, atk: 2, pts: 5000, s: 1, a: 0xd8d0b8, b: 0x2a2228, eye: 0x7aff6a, dragon: 1 },
   };
   const ZTK = Object.keys(ZT);
-  const BOSSES = ['bknight', 'bplague', 'bnecro', 'bice'];
+  const BOSSES = ['bexec', 'bplague', 'blich', 'bgolem', 'bspider'];
+  const SGo = () => window.SIEGE;
   const PWR = {
     ammo: { n: 'Quiver of Plenty', d: 'Full ammo for everyone', ic: '🏹', c: '#ffd23f' },
     insta: { n: 'Death\'s Touch', d: 'Every hit kills for 30 seconds', ic: '💀', c: '#ff5d73' },
@@ -77,7 +85,8 @@
   let power = false, dragonKey = false, relics = 0, escape = null, ended2 = false, insta = 0, dbl = 0, holdT = 0, holdId = null;
   let EVQ = [], evSeq = 0, evSeen = 0, inQ = [], hitQ = [], seqC = 0, lastIn = new Map(), down = null, rvQ = null, evRand = null;
   let ZG = null, ZSKY = null, lights = [], lantern = null, gateM = [], ORIG = null, blood = 0, fogK = 0, stormK = 0, thunderT = 0;
-  const pkts = new Map();   // remote players' zombie state (down flags)
+  const pkts = new Map(); let SR = Math.random;
+  const shuf = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };   // remote players' zombie state (down flags)
 
   // ================================================================== small helpers
   const isH = () => !!(typeof isHost === 'undefined' || isHost);
@@ -108,6 +117,7 @@
   }
   const lamZ = c => lam(new THREE.Color(c).multiplyScalar(.68).getHex());
   function zMesh(type) {
+    { const m = SGo() && SGo().mesh && SGo().mesh(type); if (m) return m; }
     const t = ZT[type], g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.userData.body = body;
     if (t.dragon) {
       const d = KG.dragonModel(0x3a3034); d.traverse(o => { if (o.isMesh) o.material = lamZ(o.material.color && o.material.color.getHex() > 0x888888 ? 0xd8d0b8 : 0x3a2e34); }); d.scale.setScalar(3); body.add(d);
@@ -171,15 +181,15 @@
     for (const u of U) { u.team = 0; u.max = 100; u.hp = 100; }
     if (ZG) scene.remove(ZG); ZG = new THREE.Group(); scene.add(ZG);
     for (const gt of G.gates) gt.open = false;
-    INT = []; OBJ = {}; buildGates(); buildStations(); buildObjectives(); theme(true); hudOn(true); darkenGround(); G._dark = 1; braziers();
-    $('boss').hidden = true;
+    INT = []; OBJ = {}; SR = rng(num(g.seed, 1) * 7 + 3); R.order = shuf(BOSSES.slice(), SR); buildGates(); buildStations(); buildObjectives(); theme(true); hudOn(true); darkenGround(); G._dark = 1; braziers();
+    $('boss').hidden = true; if (SGo()) SGo().start(g);
   };
   ZM.stop = function () {
     if (!ZM.on && !ORIG && !ZSKY) return; ZM.on = false; theme(false); hudOn(false); cineEnd(true);
     Zs.forEach(z => z.mesh && scene.remove(z.mesh)); Zs = []; zByid.clear();
     if (ZG) { scene.remove(ZG); ZG = null; } $('boss').hidden = true; $('zint').hidden = true;
     for (const l of lights) l.intensity = 0; if (lantern) lantern.intensity = 0;
-    if (me) { me.zsp = 0; }
+    if (me) { me.zsp = 0; } if (SGo()) SGo().stop();
   };
 
   // the ground: dark, damp and a little green, darker still the further from the castle
@@ -242,9 +252,10 @@
       let x, z, y;
       if (un) { const lx = (r0() - .5) * (un.hw * 2 - 3), lz = (r0() - .5) * (un.hd * 2 - 3); x = un.x + lx * un.c + lz * un.s; z = un.z - lx * un.s + lz * un.c; y = groundAt(x, z, un.floor + 1.5); if (Math.abs(y - un.floor) > .8) continue; }
       else {
-        const ring = s.ring, lo = ring === 0 ? 34 : ring === 1 ? G.R0 + 5 : G.R1 + 5, hi = ring === 0 ? G.R0 - 5 : ring === 1 ? G.R1 - 5 : G.R2 - 5;
+        const ring = s.ring, lo = ring === 0 ? 9 : ring === 1 ? G.R0 + 5 : G.R1 + 5, hi = ring === 0 ? G.R0 - 5 : ring === 1 ? G.R1 - 5 : G.R2 - 5;
         const a = (ring === 0 ? r0() * 360 : mix(s.a0 + 4, s.a1 - 4, r0())) * Math.PI / 180, d = Math.sqrt(mix(lo * lo, hi * hi, r0()));
-        x = Math.cos(a) * d; z = Math.sin(a) * d; y = groundAt(x, z, hAt(x, z) + 1.5); if (y - hAt(x, z) > .6) continue;
+        x = Math.cos(a) * d; z = Math.sin(a) * d; y = groundAt(x, z, hAt(x, z) + 1.5);
+        if (sid === 'peak') { const P = KG.zpeak, a2 = r0() * T2, d2 = Math.sqrt(r0()) * (P.r - 4); x = P.x + Math.cos(a2) * d2; z = P.z + Math.sin(a2) * d2; y = groundAt(x, z, P.y + 2); } if (y - hAt(x, z) > .6) continue;
         if (sec(x, z, y) !== sid) continue;
       }
       if (wallHit(x, z, y + 1) || wallHit(x + .8, z, y + 1) || wallHit(x - .8, z, y + 1) || wallHit(x, z + .8, y + 1) || wallHit(x, z - .8, y + 1)) continue;
@@ -259,15 +270,18 @@
   const BOXSP = ['market', 'cemetery', 'library', 'prison', 'catacombs', 'gardens'];
   function buildStations() {
     STN = []; PK = [];
-    const r0 = rng(424242);
-    for (const [w, s] of STLIST) { const p = spotIn(s, r0, 8); if (!p) continue; const o = stationModel(w); o.position.set(p.x, p.y, p.z); ZG.add(o); const it = { kind: 'wpn', w, x: p.x, y: p.y, z: p.z, r: 2.6, o }; INT.push(it); STN.push(it); }
-    for (const [k, s] of PKLIST) { const p = spotIn(s, r0, 8); if (!p) continue; const o = shrineModel(k); o.position.set(p.x, p.y, p.z); ZG.add(o); const it = { kind: 'perk', k, x: p.x, y: p.y, z: p.z, r: 2.6, o }; INT.push(it); PK.push(it); }
+    const r0 = SR, CY = KG.zcourt || {};
+    const wl = shuf(STLIST.map(q => q[0]), r0), pl = shuf(PKLIST.map(q => q[0]), r0);
+    const SL = STLIST.map((q, i) => [i === 0 ? 'crossbow' : wl[i] === 'crossbow' ? wl[0] : wl[i], q[1]]), PL = PKLIST.map((q, i) => [pl[i], q[1]]);
+    const at0 = (c, f) => c ? { x: c[0] + Math.sin(c[3] || 0) * -(f || 0), y: groundAt(c[0], c[2], c[1] + 1), z: c[2] + Math.cos(c[3] || 0) * -(f || 0) } : null;
+    for (const [w, s] of SL) { const p = w === 'crossbow' && s === 'castle' && CY.wall ? at0(CY.wall, 1.4) : spotIn(s, r0, 8); if (!p) continue; const o = stationModel(w); o.position.set(p.x, p.y, p.z); ZG.add(o); const it = { kind: 'wpn', w, x: p.x, y: p.y, z: p.z, r: 2.6, o }; INT.push(it); STN.push(it); }
+    for (const [k, s] of PL) { const p = spotIn(s, r0, 8); if (!p) continue; const o = shrineModel(k); o.position.set(p.x, p.y, p.z); ZG.add(o); const it = { kind: 'perk', k, x: p.x, y: p.y, z: p.z, r: 2.6, o }; INT.push(it); PK.push(it); }
     // the forge sits by the blacksmith's furnace
-    const fp = KG.zforge ? { x: KG.zforge[0], y: KG.zforge[1] - 1.8, z: KG.zforge[2] } : spotIn('smithy', r0, 6);
+    const fp = CY.forge ? at0(CY.forge, 1.5) : KG.zforge ? { x: KG.zforge[0], y: KG.zforge[1] - 1.8, z: KG.zforge[2] } : spotIn('smithy', r0, 6);
     if (fp) { const o = new THREE.Group(); o.add(glowS(0x8a5aff, 4, .8)); o.children[0].position.y = 2.2; const l = textS('Magic Forge', '#c8a8ff', 4); l.position.y = 3.6; o.add(l); o.position.set(fp.x, fp.y, fp.z); ZG.add(o); INT.push({ kind: 'forge', x: fp.x, y: fp.y, z: fp.z, r: 3, o }); }
     // the mystery chest: a few spots, it moves after a while
     OBJ.box = { spots: [], at: 0, uses: 0, busy: 0, roll: null };
-    for (const s of BOXSP) { const p = spotIn(s, r0, 6); if (p) OBJ.box.spots.push(p); }
+    if (CY.chest) OBJ.box.spots.push(at0(CY.chest, -1)); for (const s of shuf(BOXSP.slice(), r0)) { const p = spotIn(s, r0, 6); if (p) OBJ.box.spots.push(p); }
     const bo = chestModel(); ZG.add(bo); OBJ.box.o = bo; const bi = { kind: 'box', x: 0, y: 0, z: 0, r: 2.8, o: bo }; INT.push(bi); OBJ.box.it = bi; placeBox(0);
   }
   function placeBox(i) { const b = OBJ.box, p = b.spots[i % b.spots.length]; if (!p) return; b.at = i % b.spots.length; b.o.position.set(p.x, p.y, p.z); Object.assign(b.it, { x: p.x, y: p.y, z: p.z }); }
@@ -304,26 +318,26 @@
     villagers: { n: 'Defend the villagers', d: 'Keep the survivors in the Marketplace alive for 60 seconds', r: 'A free perk' },
     wagon: { n: 'Escort the supply wagon', d: 'Stay near the wagon so it rolls to the courtyard', r: 'Full ammo and 1,500 points each' },
     relics: { n: 'Collect the five relics', d: 'Hidden in the Crypts, Catacombs, Sewers, Library and Prison', r: 'Opens the Hidden Treasure Vault' },
-    shrine: { n: 'Open the Dragon Shrine', d: 'Bring the Dragon Key from the vault, with the power on', r: 'Wake the Undead Dragon. Beat it to escape' },
+    shrine: { n: 'Open the road to Dragon\'s Peak', d: 'After round 30, set the Dragon Key in the Dragon Shrine', r: 'The final battle' },
   };
   function buildObjectives() {
     OBJ = Object.assign(OBJ, { st: {} }); for (const k in OBJD) OBJ.st[k] = 0;
-    const r0 = rng(777);
+    const r0 = SR;
     // power lever, at the top of the wizard tower (or near it)
     const pw = KG.zpower ? { x: KG.zpower[0], y: KG.zpower[1], z: KG.zpower[2] } : spotIn('wizard', r0, 4);
     if (pw) { const o = leverModel(); o.position.set(pw.x, pw.y, pw.z); ZG.add(o); INT.push({ kind: 'obj', ob: 'power', x: pw.x, y: pw.y, z: pw.z, r: 2.6, hold: 2.5, o }); }
     // four broken ballistae in the courtyard
     OBJ.def = [];
-    for (let k = 0; k < 4; k++) { const a = k / 4 * T2 + .4, x = Math.cos(a) * 18, z = Math.sin(a) * 18, y = groundAt(x, z, hAt(x, z) + 6); const o = ballistaModel(); o.position.set(x, y, z); o.rotation.y = -a; ZG.add(o); const it = { kind: 'obj', ob: 'defense', i: k, x, y, z, r: 2.6, hold: 3, o, done: 0 }; INT.push(it); OBJ.def.push(it); }
+    for (let k = 0; k < 4; k++) { const bb = KG.zbal && KG.zbal[k], a = bb ? -bb[3] : k / 4 * T2 + .4, x = bb ? bb[0] : Math.cos(a) * 18, z = bb ? bb[2] : Math.sin(a) * 18, y = groundAt(x, z, (bb ? bb[1] : hAt(x, z)) + 3); const o = ballistaModel(); o.position.set(x, y, z); o.rotation.y = -a; ZG.add(o); const it = { kind: 'obj', ob: 'defense', i: k, x, y, z, r: 2.6, hold: 3, o, done: 0 }; INT.push(it); OBJ.def.push(it); }
     // the bell (rung from the cathedral's doorway)
     const cat = KG.pois.find(p => p.id === 'cathedral');
     if (cat) { const p = spotIn('cathedral', r0, 4) || { x: cat.x, y: cat.y, z: cat.z }; const o = new THREE.Group(); const bl = new THREE.Mesh(new THREE.CylinderGeometry(.4, .8, 1, 10, 1, true), lam(0xc8a040)); bl.position.y = 2.4; o.add(bl); const fr = new THREE.Mesh(new THREE.BoxGeometry(2, .2, .2), lam(0x3a2a20)); fr.position.y = 3; o.add(fr); for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.BoxGeometry(.2, 3, .2), lam(0x3a2a20)); q.position.set(s, 1.5, 0); o.add(q); } o.userData.bell = bl; o.position.set(p.x, p.y, p.z); ZG.add(o); INT.push({ kind: 'obj', ob: 'bell', x: p.x, y: p.y, z: p.z, r: 2.6, o }); OBJ.bell = o; }
     // crystals
     OBJ.cry = [];
-    for (const s of ['gardens', 'library', 'prison']) { const p = spotIn(s, r0, 6); if (!p) continue; const o = crystalModel(); o.position.set(p.x, p.y, p.z); ZG.add(o); const it = { kind: 'obj', ob: 'crystals', x: p.x, y: p.y, z: p.z, r: 2.6, hold: 2, o, done: 0 }; INT.push(it); OBJ.cry.push(it); }
+    for (const s of shuf(['gardens', 'library', 'prison', 'cemetery', 'wizard'], r0).slice(0, 3)) { const p = spotIn(s, r0, 6); if (!p) continue; const o = crystalModel(); o.position.set(p.x, p.y, p.z); ZG.add(o); const it = { kind: 'obj', ob: 'crystals', x: p.x, y: p.y, z: p.z, r: 2.6, hold: 2, o, done: 0 }; INT.push(it); OBJ.cry.push(it); }
     // relics
     OBJ.rel = [];
-    for (const s of ['crypts', 'catacombs', 'sewers', 'library', 'prison']) { const p = spotIn(s, r0, 5); if (!p) continue; const o = relicModel(OBJ.rel.length); o.position.set(p.x, p.y, p.z); ZG.add(o); const it = { kind: 'obj', ob: 'relics', i: OBJ.rel.length, x: p.x, y: p.y, z: p.z, r: 2.2, o, done: 0 }; INT.push(it); OBJ.rel.push(it); }
+    for (const s of ['crypts', 'catacombs', 'sewers', r0() < .5 ? 'library' : 'throne', r0() < .5 ? 'prison' : 'cathedral']) { const p = spotIn(s, r0, 5); if (!p) continue; const o = relicModel(OBJ.rel.length); o.position.set(p.x, p.y, p.z); ZG.add(o); const it = { kind: 'obj', ob: 'relics', i: OBJ.rel.length, x: p.x, y: p.y, z: p.z, r: 2.2, o, done: 0 }; INT.push(it); OBJ.rel.push(it); }
     // the dragon key in the vault, the altar at the shrine
     const vu = G.under.find(u => u.id === 'vault');
     if (vu) { const lx = 0, lz = 4, x = vu.x + lx * vu.c + lz * vu.s, z = vu.z - lx * vu.s + lz * vu.c; const it = { kind: 'obj', ob: 'key', x, y: vu.floor, z, r: 2.4 }; INT.push(it); OBJ.keyIt = it; }
@@ -428,11 +442,11 @@
     wb.classList.toggle('low', s.mag <= Math.ceil(magOf(s) * .25) && W.rl <= 0);
     $('zperks').innerHTML = Object.keys(perks).map(k => `<span title="${PERKS[k].n}: ${PERKS[k].d}" style="--c:${PERKS[k].c}">${PERKS[k].ic}</span>`).join('');
     $('zpw').innerHTML = (insta > 0 ? `<span>💀 ${Math.ceil(insta)}</span>` : '') + (dbl > 0 ? `<span>💰 ${Math.ceil(dbl)}</span>` : '');
-    const ob = []; let shown = 0; for (const k in OBJD) { if (k === 'shrine' && !OBJ.st.relics && !dragonKey) continue; const st = OBJ.st[k]; if (st >= 2 || ++shown > 4) continue; ob.push(`<div class="${st >= 2 ? 'done' : st === 1 ? 'on' : ''}"><b>${st >= 2 ? '✔' : st === 1 ? '◐' : '○'} ${OBJD[k].n}</b>${st >= 2 ? '' : `<span>${objProg(k)}</span>`}</div>`); }
-    const left = Object.keys(OBJD).filter(k => OBJ.st[k] < 2).length; $('zobj').innerHTML = `<h4>Objectives · ${Object.keys(OBJD).length - left} / ${Object.keys(OBJD).length}</h4>` + ob.join('');
+    const ob = []; let shown = 0; for (const k in OBJD) { if (k === 'shrine' && !OBJ.st.relics && !dragonKey) continue; const st = OBJ.st[k]; if (st >= 2 || (OBJD[k].hide && OBJD[k].hide()) || ++shown > 4) continue; ob.push(`<div class="${st >= 2 ? 'done' : st === 1 ? 'on' : ''}"><b>${st >= 2 ? '✔' : st === 1 ? '◐' : '○'} ${OBJD[k].n}</b>${st >= 2 ? '' : `<span>${objProg(k)}</span>`}</div>`); }
+    const left = Object.keys(OBJD).filter(k => OBJ.st[k] < 2 && !OBJD[k].opt).length, total = Object.keys(OBJD).filter(k => !OBJD[k].opt).length; $('zobj').innerHTML = `<h4>Objectives · ${total - left} / ${total}</h4>` + ob.join('');
     $('zmates').innerHTML = U.filter(u => u.human && !u.local).map(u => { const p = pkts.get(u.slot) || {}; return `<div>${esc(u.name)}<b>${p.dn ? '🆘 down' : !u.alive ? 'out' : fmtN(p.pt || 0)}</b></div>`; }).join('');
     const dn = $('zdown'); dn.hidden = !down; if (down) dn.innerHTML = `<b>You're down!</b><span>${humans().length > 1 ? `A teammate can revive you · bleeding out in ${Math.ceil(down.t)}s` : selfRev > 0 ? `Getting back up… (${selfRev} left)` : ''}</span>`;
-    $('obj').textContent = ''; $('prompt').textContent = '';
+    $('obj').textContent = ''; $('prompt').textContent = ''; if (SGo()) SGo().hud();
     { const k = me.alive ? clp(1 - me.hp / me.max / .4, 0, 1) : 0, el = $('lowhp'); if (el) el.style.boxShadow = `inset 0 0 ${160 + k * 80}px ${40 + k * 60}px rgba(160,0,20,${(k * .55 + (down ? .35 : 0)).toFixed(2)})`; }
     // floating point numbers
     const pp = $('zpops'); let html = ''; const v = new THREE.Vector3();
@@ -444,7 +458,8 @@
     if (k === 'crystals') return `${OBJ.cry.filter(d => d.done).length} / 3 awake`;
     if (k === 'relics') return `${relics} / 5 found`;
     if (k === 'villagers') return OBJ.st.villagers === 1 ? `Hold out: ${Math.ceil(OBJ.vt || 0)}s` : OBJD[k].d;
-    if (k === 'shrine') return dragonKey ? (power ? 'Take the Dragon Key to the shrine' : 'Restore the power first') : 'Find the Dragon Key in the vault';
+    if (k === 'shrine') return dragonKey ? (!power ? 'Restore the power first' : SGo() && !SGo().finalReady() ? SGo().finalWhy() : 'Take the Dragon Key to the Dragon Shrine') : 'Find the Dragon Key in the vault';
+    if (OBJD[k].prog) return OBJD[k].prog();
     return OBJD[k].d;
   }
   function feedMsg(t) { feed.unshift({ t, life: 6 }); feed = feed.slice(0, 6); }
@@ -464,11 +479,13 @@
     W.rl = 0; setUps(); sfx('pick');
   }
   ZM.canFire = function (u) {
-    if (!ZM.on) return true; if (down || ended2 || CI) return false; const s = W.slots[W.cur];
-    if (W.rl > 0) return false; if (s.mag <= 0) { reload(); return false; } return true;
+    if (!ZM.on) return true; if (down || ended2 || CI || (SGo() && SGo().busy())) return false; const s = W.slots[W.cur];
+    if (W.rl > 0) return false; if (s.mag <= 0) { reload(); return false; }
+    if (WEAP[s.id].fx && SGo()) { if (SGo().fire(s, WEAP[s.id])) { s.mag--; if (s.mag <= 0) reload(); } return false; }
+    return true;
   };
   ZM.cd = u => WEAP[W.slots[W.cur].id].cd;
-  ZM.fired = function () { const s = W.slots[W.cur]; s.mag--; if (s.mag <= 0) reload(); };
+  ZM.fired = function () { const s = W.slots[W.cur]; s.mag--; if (s.mag <= 0) reload(); if (SGo()) SGo().fired(s); };
   function reload() { const s = W.slots[W.cur]; if (W.rl > 0 || s.mag >= magOf(s) || s.res <= 0) return; W.rl = WEAP[s.id].rl * (perks.swift ? .5 : 1); sfx('build', .5); }
   function weaponTick(dt) {
     if (W.rl > 0) { W.rl -= dt; if (W.rl <= 0) { const s = W.slots[W.cur], n = Math.min(magOf(s) - s.mag, s.res); s.mag += n; s.res -= n; W.rl = 0; sfx('pick', .5); } }
@@ -509,11 +526,12 @@
     el.querySelector('b').style.width = need ? clp(holdT / need, 0, 1) * 100 + '%' : '0%';
   }
   function usable(it) {
+    if (it.kind === 'sg') return SGo() ? SGo().usable(it) : false;
     if (it.kind === 'obj') {
       const st = OBJ.st[it.ob];
       if (it.ob === 'defense' || it.ob === 'crystals' || it.ob === 'relics') return !it.done;
       if (it.ob === 'key') return OBJ.st.relics >= 2 && !dragonKey;
-      if (it.ob === 'shrine') return dragonKey && OBJ.st.shrine < 1;
+      if (it.ob === 'shrine') return dragonKey && OBJ.st.shrine < 1 && (!SGo() || SGo().finalReady());
       if (it.ob === 'wagon') return st === 0;
       if (it.ob === 'villagers') return st === 0;
       return st < 1;
@@ -524,10 +542,11 @@
   }
   function label(it) {
     const E = 'Press E';
-    if (it.kind === 'gate') { const g = it.g; if (g.lock) return [`🔒 Sealed by five relics (${relics} / 5)`, 0, false]; const to = G.sect.find(s => s.id === (opened(g.a) ? g.b : g.a)); return [`${E} to open the way to <b>${to ? to.n : 'beyond'}</b> · ${fmtN(g.cost)} points`, g.cost, pts >= g.cost]; }
+    if (it.kind === 'sg') return SGo().label(it);
+    if (it.kind === 'gate') { const g = it.g; { const sl = SGo() && SGo().gateLock(g); if (sl) return [sl, 0, false]; } if (g.lock) return [`🔒 Sealed by five relics (${relics} / 5)`, 0, false]; const to = G.sect.find(s => s.id === (opened(g.a) ? g.b : g.a)), gc = Math.round(g.cost * (SGo() ? SGo().costMul('gate') : 1)); return [`${E} to open the way to <b>${to ? to.n : 'beyond'}</b> · ${fmtN(gc)} points`, gc, pts >= gc]; }
     if (it.kind === 'wpn') { const w = WEAP[it.w], have = W.slots.some(s => s.id === it.w), c = have ? Math.round(w.cost / 2) : w.cost; return [have ? `${E} for ${w.n} ammo · ${fmtN(c)}` : `${E} to buy the <b>${w.n}</b> · ${fmtN(c)}`, c, pts >= c]; }
     if (it.kind === 'perk') { const p = PERKS[it.k]; if (perks[it.k]) return [`${p.ic} You have ${p.n}`, 0, false]; return [`${E} to drink <b>${p.ic} ${p.n}</b> · ${fmtN(p.cost)}<br><small>${p.d}</small>`, p.cost, pts >= p.cost]; }
-    if (it.kind === 'forge') { const s = W.slots[W.cur]; if (!power) return ['⚡ The forge is cold. Restore the power at the Wizard Tower.', 0, false]; if (s.up) return ['Your weapon is already forged', 0, false]; if (WEAP[s.id].wonder) return ['The Staff of Storms cannot be forged', 0, false]; return [`${E} to forge your <b>${WEAP[s.id].n}</b> · 5,000<br><small>Double damage, bigger magazine, an elemental curse</small>`, 5000, pts >= 5000]; }
+    if (it.kind === 'forge') { const s = W.slots[W.cur]; if (!power) return ['⚡ The forge is cold. Restore the power at the Wizard Tower.', 0, false]; const fm = SGo() ? SGo().forgeMax() : 1, fc = Math.round((s.up ? 9000 : 5000) * (SGo() ? SGo().costMul('forge') : 1)); if ((s.up || 0) >= fm) return [fm > 1 ? 'Your weapon is forged twice: it can take no more' : 'Your weapon is already forged. Upgrade the forge at the War Table to go further.', 0, false]; if (WEAP[s.id].wonder) return ['Wonder weapons cannot be forged', 0, false]; return [`${E} to ${s.up ? 'forge again' : 'forge'} your <b>${WEAP[s.id].n}</b> · ${fmtN(fc)}<br><small>${s.up ? 'Triple damage' : 'Double damage, bigger magazine, an elemental curse'}</small>`, fc, pts >= fc]; }
     if (it.kind === 'box') { const b = OBJ.box; if (b.roll && b.roll.ready) return [`${E} to take the <b>${WEAP[b.roll.w].n}</b>`, 0, b.roll.by === me.slot]; if (b.busy) return ['The chest is choosing…', 0, false]; return [`${E} for a random weapon · 950`, 950, pts >= 950]; }
     if (it.kind === 'obj') {
       const o = it.ob, hold = it.hold ? 'Hold E' : E;
@@ -537,7 +556,7 @@
       if (o === 'crystals') return [`${hold} to wake the crystal`, 0, true];
       if (o === 'relics') return [`${E} to take the relic`, 0, true];
       if (o === 'key') return [`${E} to take the <b>Dragon Key</b>`, 0, true];
-      if (o === 'shrine') return power ? [`${hold} to open the <b>Dragon Shrine</b>. The Undead Dragon will wake.`, 0, true] : ['⚡ The shrine needs the power on', 0, false];
+      if (o === 'shrine') return !power ? ['⚡ The shrine needs the power on', 0, false] : SGo() && !SGo().finalReady() ? [SGo().finalWhy(), 0, false] : [`${hold} to set the Dragon Key in the shrine. <b>The road to Dragon's Peak opens.</b>`, 0, true];
       if (o === 'villagers') return [`${hold} to tell the villagers to hide. Then defend them for 60s!`, 0, true];
       if (o === 'wagon') return [`${hold} to get the supply wagon rolling. Stay close to it.`, 0, true];
     }
@@ -545,10 +564,11 @@
   }
   function use(it, cost) {
     if (cost && pts < cost) return;
+    if (it.kind === 'sg') { SGo().use(it, cost); return; }
     if (it.kind === 'gate') { pts -= cost; act('gate', it.g.id); return; }
     if (it.kind === 'wpn') { pts -= cost; giveWeapon(it.w); toast(WEAP[it.w].n + '!'); return; }
     if (it.kind === 'perk') { pts -= cost; perks[it.k] = 1; if (it.k === 'heart') { me.max = 200; me.hp = 200; } if (it.k === 'angel') selfRev = 3; if (it.k === 'pockets') for (const s of W.slots) { s.res = resOf(s); } sfx('heal'); toast(PERKS[it.k].ic + ' ' + PERKS[it.k].n); return; }
-    if (it.kind === 'forge') { pts -= cost; const s = W.slots[W.cur]; s.up = 1; s.mag = magOf(s); s.res = resOf(s); setUps(); sfx('kill'); puff(it.x, it.y + 2, it.z, '#8a5aff', 40, 8, 1); ann('⚡ Forged!', WEAP[s.id].n + ' now hits twice as hard, with an elemental curse.'); return; }
+    if (it.kind === 'forge') { pts -= cost; const s = W.slots[W.cur]; s.up = (s.up || 0) + 1; s.mag = magOf(s); s.res = resOf(s); setUps(); sfx('kill'); puff(it.x, it.y + 2, it.z, '#8a5aff', 40, 8, 1); ann('⚡ Forged!', WEAP[s.id].n + ' now hits twice as hard, with an elemental curse.'); return; }
     if (it.kind === 'box') { const b = OBJ.box; if (b.roll && b.roll.ready) { if (b.roll.by === me.slot) { giveWeapon(b.roll.w); act('boxtake'); } return; } pts -= cost; act('box'); return; }
     if (it.kind === 'obj') act('obj', it.ob, it.i == null ? -1 : it.i);
   }
@@ -558,10 +578,11 @@
     const type = a[1];
     if (type === 'gate') { const g = G.gates.find(q => q.id === a[2]); if (g && !g.open) emit('g', g.id, slot); return; }
     if (type === 'rv') { emit('rv', num(a[2], -1), slot); return; }
-    if (type === 'box') { const b = OBJ.box; if (b.busy) return; const pool = Object.keys(WEAP).filter(k => k !== 'pistol' && k !== 'storm'); const w = pool[Math.random() * pool.length | 0]; b.uses++; const move = b.uses >= 5 && Math.random() < .35; emit('bx', w, slot, move ? 1 : 0); return; }
+    if (type === 'box') { const b = OBJ.box; if (b.busy) return; const pool = Object.keys(WEAP).filter(k => k !== 'pistol' && !WEAP[k].wonder), wp = Object.keys(WEAP).filter(k => WEAP[k].box); const w = wp.length && Math.random() < (SGo() ? SGo().boxLuck() : .08) ? wp[Math.random() * wp.length | 0] : pool[Math.random() * pool.length | 0]; b.uses++; const move = b.uses >= 5 && Math.random() < .35; emit('bx', w, slot, move ? 1 : 0); return; }
     if (type === 'boxtake') { emit('bt', slot); return; }
     if (type === 'pick') { const p = PWU.find(q => q.id === a[2]); if (p && !p.taken) emit('pa', p.id, p.k, slot); return; }
     if (type === 'obj') { objAct(a[2], num(a[3], -1), slot); return; }
+    if (SGo()) SGo().act(slot, a);
   }
   function objAct(ob, i, slot) {
     const st = OBJ.st;
@@ -571,7 +592,7 @@
     if (ob === 'crystals' && OBJ.cry[i] && !OBJ.cry[i].done) emit('o', 'crystals', i, slot);
     if (ob === 'relics' && OBJ.rel[i] && !OBJ.rel[i].done) emit('o', 'relics', i, slot);
     if (ob === 'key' && !dragonKey) emit('o', 'key', 0, slot);
-    if (ob === 'shrine' && dragonKey && power && !st.shrine) emit('o', 'shrine', 1, slot);
+    if (ob === 'shrine' && dragonKey && power && !st.shrine && (!SGo() || SGo().finalReady())) emit('o', 'shrine', 1, slot);
     if (ob === 'villagers' && !st.villagers) emit('o', 'villagers', 1, slot);
     if (ob === 'wagon' && !st.wagon) emit('o', 'wagon', 1, slot);
   }
@@ -597,17 +618,19 @@
     if (t === 'o') { objFx(a[0], a[1], a[2]); return; }
     if (t === 'ev') { dynFx(a[0], a[1]); return; }
     if (t === 'esc') { escape = { x: a[0], y: a[1], z: a[2], o: portalModel(a[0], a[1], a[2]) }; ann('🌀 The way out is open!', 'An escape portal glows in the Castle Courtyard. Get there!'); return; }
-    if (t === 'win') { finish(true); return; }
+    if (t === 'win') { finish(true, a[0]); return; }
     if (t === 'bxx') { bloatFx(a[0], a[1], a[2]); return; }
+    if (SGo()) SGo().ev(t, a);
   }
   // stage on the hud and the sky for each round
   function roundFx(n, hound, boss) {
     R.n = n; R.hound = !!hound; if (!isH()) { R.ph = 'wave'; }
     const el = hudEl.querySelector('#zround'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-    if (boss) ann(`☠ Round ${n}: ${ZT[boss].n}`, 'A boss rises. It has three phases. Stay together.');
+    if (boss) bigRound(n, ZT[boss].n + ' rises');
     else if (hound) ann(`🐺 Round ${n}: Hound Moon`, 'The wolves are coming. Back to a wall!');
     else bigRound(n, n === 1 ? 'Survive the night' : n % 3 === 0 ? 'They are getting faster' : DF().n);
     sfx('toll', .9); setTimeout(() => sfx('toll', .7), 900);
+    if (SGo()) SGo().roundFx(n, boss);
     if (me && me.alive && !down && n > 1) for (const s of W.slots) if (s.res < resOf(s) * .3) s.res = Math.round(resOf(s) * .3);   // a little ammo each round
   }
   function killFx(id, by, hs) {
@@ -615,7 +638,8 @@
     puff(z.x, z.y + 1, z.z, '#5a7a4a', 14, 6, .8); puff(z.x, z.y + 1.2, z.z, '#2a1a1a', 8, 4, .6);
     if (U[by] === me) { kills++; if (hs) heads++; addPts(ZT[z.type].pts + (hs ? 40 : 0), z.x, z.y, z.z); sfx('kill', .5); }
     if (z.type === 'bloater' && isH()) emit('bxx', z.x, z.y, z.z);
-    if (ZT[z.type].boss) { $('boss').hidden = true; if (z.type === 'bdragon' && isH()) { const p = { x: 0, y: groundAt(0, 8, 30), z: 8 }; emit('esc', p.x, p.y, p.z); } ann(`👑 ${ZT[z.type].n} has fallen!`, z.type === 'bdragon' ? 'The way out of the kingdom is open!' : 'Its treasure lies where it fell.'); }
+    if (SGo()) SGo().kill(z, by, hs);
+    if (ZT[z.type].boss) { $('boss').hidden = true;  ann(`👑 ${ZT[z.type].n} has fallen!`, z.type === 'bdragon' ? 'Wake the ancient portal on the summit!' : 'Its treasure lies where it fell.'); }
   }
   function bloatFx(x, y, z) {
     puff(x, y + 1, z, '#9aff3a', 40, 10, .9); puff(x, y + 1, z, '#5a6a2a', 24, 7, .9); sfx('hit', 1);
@@ -630,7 +654,7 @@
     if (ob === 'crystals') { const c = OBJ.cry[v]; if (c) { c.done = 1; c.o.userData.m.color.setHex(0xb08aff); c.o.userData.m.emissive.setHex(0x6a3aff); c.o.userData.gs.material.opacity = .9; } const n = OBJ.cry.filter(q => q.done).length; st.crystals = n >= 3 ? 2 : 1; toast(`Crystal awake (${n} / 3)`); if (n >= 3) { ann('⚡ The crystals sing!', 'The Staff of Storms waits for you in the Wizard Tower.'); stormStaff(); } }
     if (ob === 'relics') { const r = OBJ.rel[v]; if (r) { r.done = 1; r.o.visible = false; } relics = OBJ.rel.filter(q => q.done).length; st.relics = relics >= 5 ? 2 : 1; toast(`Relic found (${relics} / 5)`); sfx('pick'); if (relics >= 5) { ann('🗝 The five relics glow', 'The Hidden Treasure Vault under the Throne Room is open!'); const g = G.gates.find(q => q.id === 'g20'); if (g) openGate('g20'); } }
     if (ob === 'key') { dragonKey = true; ann('🐉 The Dragon Key', `${who} has it. Restore the power, then open the Dragon Shrine.`); if (U[slot] === me) addPts(2500); }
-    if (ob === 'shrine') { st.shrine = 1; ann('🐉 The shrine opens…', 'The Undead Dragon wakes. Kill it and the way out opens.'); if (isH()) spawnBoss('bdragon'); }
+    if (ob === 'shrine') { st.shrine = 2; if (SGo()) SGo().shrineOpen(slot); }
     if (ob === 'villagers') { st.villagers = 1; OBJ.vt = 60; ann('🛡 Defend the villagers!', 'Keep at least one of them alive for 60 seconds.'); }
     if (ob === 'vildone') { st.villagers = v ? 2 : 3; if (v) { ann('🛡 The villagers are safe!', 'They gave you a free perk.'); const free = Object.keys(PERKS).filter(k => !perks[k]); if (free.length && me.alive) { const k = free[Math.random() * free.length | 0]; perks[k] = 1; if (k === 'heart') { me.max = 200; me.hp = 200; } if (k === 'angel') selfRev = 3; toast(PERKS[k].ic + ' ' + PERKS[k].n); } } else ann('The villagers fell…', 'The plague took them.'); }
     if (ob === 'wagon') { st.wagon = 1; OBJ.wag.on = 1; ann('🛒 The wagon is rolling', 'Stay close to it or it stops. Get it to the castle.'); }
@@ -659,14 +683,14 @@
   const hpBase = n => n < 10 ? 60 + 42 * (n - 1) : 440 * Math.pow(1.1, n - 9);
   function nextRound() {
     R.n++; const n = R.n, np = Math.max(1, humans().length);
-    R.boss = n % 10 === 0 ? BOSSES[(n / 10 - 1) % BOSSES.length] : null;
+    R.boss = n % 7 === 0 && n <= 28 ? (R.order || BOSSES)[(n / 7 - 1) % BOSSES.length] : null;
     R.hound = !R.boss && n % 5 === 0;
     R.left = Math.round((6 + n * 3.2 + n * n * .12) * (1 + .55 * (np - 1)) * (R.boss ? .5 : 1) * (R.hound ? .7 : 1));
     R.maxA = Math.min(34, 20 + np * 4); R.ph = 'wave'; R.spawnT = 1.5;
     emit('rd', n, R.hound ? 1 : 0, R.boss || 0);
     if (R.boss) setTimeout(() => { if (ZM.on && R.n === n) spawnBoss(R.boss); }, 2500);
     // dynamic events, now and then
-    if (n >= 3 && evRand() < .38) { const ks = ['fog', 'blood', 'dragon', 'storm', 'rush', 'treasure', 'merchant', 'gate']; emit('ev', ks[evRand() * ks.length | 0], n); }
+    if (SGo()) SGo().round(n); else if (n >= 3 && evRand() < .38) { const ks = ['fog', 'blood', 'dragon', 'storm', 'rush', 'treasure', 'merchant', 'gate']; emit('ev', ks[evRand() * ks.length | 0], n); }
   }
   function pickType() {
     const n = R.n; if (R.hound) return 'wolf';
@@ -686,7 +710,7 @@
     for (const g of G.gates) if (g.open && (pref.has(g.a) || pref.has(g.b))) { pref.add(g.a); pref.add(g.b); }
     const list = open.filter(s => pref.has(s)); const cand = list.length ? list : open;
     for (let k = 0; k < 14; k++) {
-      const s = nearSec || cand[Math.random() * cand.length | 0], p = spotIn(s, null, 0); if (!p) continue;
+      const s = nearSec || cand[Math.random() * cand.length | 0], p = spotIn(s, null, 0); if (!p) continue; if (!nearSec && s === 'castle' && SGo() && Math.random() < SGo().courtBlock()) continue;
       const dmin = Math.min(...live.map(u => H(u.x - p.x, u.z - p.z)));
       if (dmin < 16 || dmin > 85) continue; return p;
     }
@@ -704,10 +728,10 @@
   }
   function spawnBoss(type) {
     const live = livingH(); if (!live.length) return;
-    let p = null; if (type === 'bdragon') { const s = KG.pois.find(q => q.id === 'shrine'); p = s ? { x: s.x, y: s.y + 30, z: s.z } : null; }
+    let p = null; if (type === 'bdragon') { const s = KG.zpeak; p = s ? { x: s.x, y: s.y + 30, z: s.z } : null; }
     if (!p) { const s0 = sec(live[0].x, live[0].z, live[0].y); for (let k = 0; k < 20 && !p; k++) { const q = spotIn(s0 || 'castle', null, 0); if (q && H(q.x - live[0].x, q.z - live[0].z) > 18) p = q; } }
     if (!p) p = { x: live[0].x + 20, y: live[0].y, z: live[0].z };
-    const z = spawnZ(type, p); R.bossZ = z; emit('bo', z.id); emit('an', `👑 ${ZT[type].n}`, type === 'bdragon' ? 'It flies. Watch the ground for its fire.' : 'Phase 1 of 3');
+    const z = spawnZ(type, p); R.bossZ = z; emit('bo', z.id); emit('bi', z.id, type);
   }
   function hostRound(dt) {
     if (R.ph === 'pre' || R.ph === 'break') { R.t -= dt; if (R.t <= 0) nextRound(); return; }
@@ -764,7 +788,7 @@
     if (z.type === 'wolf' && dist < 7 && dist > 2 && z.cd <= 0) { z.cd = 3; z.leap = .45; z.vy = 6; }
     if (z.leap > 0) { z.leap -= dt; sp = 16; }
     if (z.type === 'bloater' && dist < 1.8) { z.hp = 0; emit('k', z.id, -1, 0); return; }
-    if (t.boss) bossThink(z, tg, dist, dt);
+    if (t.boss && !(SGo() && SGo().boss(z, tg, dist, dt))) bossThink(z, tg, dist, dt);
     if (dist < t.reach * .8 && !z.wp.length && !(z.charge > 0)) sp = 0;
     if (z.charge > 0) { z.charge -= dt; ux = z.cx; uz = z.cz; sp = 22; }
     // steer around walls and trees
@@ -787,7 +811,7 @@
     z.lt -= dt; if (z.lt <= 0) { z.lt = 2.5; const moved = H(z.x - z.lx, z.z - z.lz); z.lx = z.x; z.lz = z.z; if (moved < 1.2 && dist > 4 && sp > 0) { z.stk++; z.vy = 7; z.side *= -1; if (z.stk >= 3 && !t.boss) { const near2 = livingH().some(u => H(u.x - z.x, u.z - z.z) < 20); if (!near2) { const p = spawnSpot(); if (p) { z.x = p.x; z.y = p.y; z.z = p.z; z.stk = 0; } } } } else z.stk = 0; }
     if (z.st.burn > 0 && Math.random() < dt * 3) puff(z.x, z.y + 1.3, z.z, '#ff8a2a', 2, 2, .4);
   }
-  const inK = (x, z) => Math.abs(x) < 29.5 && Math.abs(z) < 29.5;
+  const inK = (x, z) => false;   // the old keep is gone: the courtyard is open
   function pushCol(z) { near(COL, z.x, z.z, c => { const ex = z.x - c.x, ez = z.z - c.z, e = H(ex, ez), m = c.r + .5; if (e < m && z.y < c.top - .5 && e > 1e-4) { z.x = c.x + ex / e * m; z.z = c.z + ez / e * m; } }); }
   function los(z, tg) { const dx = tg.x - z.x, dz = tg.z - z.z, d = H(dx, dz), n = Math.ceil(d / 2); for (let i = 1; i < n; i++) { const k = i / n; if (wallHit(z.x + dx * k, z.z + dz * k, z.y + 1.4)) return false; } return true; }
   function shoot(z, tg, kind, sp, dmg) { const lead = H(tg.x - z.x, tg.z - z.z) / sp, tx = tg.x + (tg.vxs || 0) * lead * .6, tz = tg.z + (tg.vzs || 0) * lead * .6, ty = (tg.y || 0) + 1.1, y0 = z.y + 1.5 * ZT[z.type].s, dx = tx - z.x, dy = ty - y0, dz = tz - z.z, l = H(dx, dy, dz) || 1; emit('pj', kind, z.x, y0, z.z, dx / l * sp, dy / l * sp, dz / l * sp, dmg); }
@@ -887,6 +911,7 @@
   // you go down instead of out
   ZM.down = function (u) {
     if (!ZM.on || u !== me) return false; if (down) return true;
+    if (SGo() && SGo().down()) return true;
     down = { t: 35 }; downs++; u.hp = 1; mouse.down = false; sfx('hurt'); ann('🆘 You\'re down!', humans().length > 1 ? 'Hold on! A teammate can revive you.' : selfRev > 0 ? 'Angel\'s Touch will lift you up.' : '');
     return true;
   };
@@ -910,9 +935,10 @@
       if (t.ghost && z.fade) continue;   // ghosts can't be hurt while they fade
       puff(p.x, p.y, p.z, '#6a2a2a', 4, 3, .3);
       if (p.o === (me && me.slot)) {
-        const w = W.slots[W.cur], wd = WEAP[w.id]; let d = wd.dmg * (w.up ? 2 : 1);
+        const w = W.slots[W.cur], wd = WEAP[w.id]; let d = wd.dmg * (1 + (w.up || 0));
         const hs = !t.wolf && !t.dragon && p.y > cy + hh * .74; if (hs) d *= perks.deadeye ? 2.2 : 1.5; else if (perks.deadeye && Math.random() < .12) d *= 2;
         if (t.armor) { const vx = p.vx, vz = p.vz, l = H(vx, vz) || 1, fx = Math.sin(z.yaw), fz = Math.cos(z.yaw); if ((vx / l) * fx + (vz / l) * fz < -.35) { d *= .35; puff(p.x, p.y, p.z, '#dfe8ff', 5, 4, .2); } }
+        if (SGo()) d *= SGo().zmul(z, p, hs);
         if (insta > 0 && !t.boss) d = 1e9;
         if (p.m && p.m.fire) z.st.burn = 3; if (p.m && p.m.ice) z.st.slow = 1.5; if (p.m && p.m.shock) z.st.stun = .4;
         if (perks.fang) me.hp = Math.min(me.max, me.hp + Math.min(d, z.hp) * .04);
@@ -928,7 +954,7 @@
   };
   ZM.boom = function (p, skip) {
     if (!ZM.on || !(p.m && p.m.boom) || p._zb) return; p._zb = 1; puff(p.x, p.y, p.z, '#ff8a2a', 30, 9, .7); puff(p.x, p.y, p.z, '#3a2a22', 14, 5, .8);
-    if (p.o !== (me && me.slot)) return; const r = 2.5 + 1.5 * p.m.boom, w = W.slots[W.cur], dmg = WEAP[w.id].dmg * (w.up ? 2 : 1) * .7;
+    if (p.o !== (me && me.slot)) return; const r = 2.5 + 1.5 * p.m.boom, w = W.slots[W.cur], dmg = WEAP[w.id].dmg * (1 + (w.up || 0)) * .7;
     for (const z of Zs) { if (z === skip || z.dead || z.ldead) continue; const d = H(z.x - p.x, z.z - p.z); if (d > r) continue; const dd = dmg * (1 - d / r * .5); addPts(10, z.x, z.y, z.z); if (isH()) hurtZ(z, insta > 0 && !ZT[z.type].boss ? 1e9 : dd, me.slot, 0); else { z.hp -= dd; hitQ.push([++seqC, z.id, Math.round(dd), 0]); } }
   };
 
@@ -939,9 +965,10 @@
       adjT -= dt; if (adjT <= 0 || !ADJ) { ADJ = adj(); adjT = .5; }
       hostRound(dt);
       for (const z of Zs) { if (z.dead) continue; statusZ(z, dt); if (z.rise > 0) { z.rise -= dt; continue; } zThink(z, dt); }
-      objTick(dt);
+      objTick(dt); if (SGo()) SGo().host(dt);
     } else for (const z of Zs) { if (z.rise > 0) z.rise -= dt; const k = Math.min(1, dt * 10); z.x += (z.tx - z.x) * k; z.y += (z.ty - z.y) * k; z.z += (z.tz - z.z) * k; let da = z.tyaw - z.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); z.yaw += da * k; }
     for (let i = Zs.length; i--;) { const z = Zs[i]; if (z.dead) { z.dieT -= dt; if (z.dieT <= 0) { scene.remove(z.mesh); zByid.delete(z.id); Zs.splice(i, 1); } } }
+    if (SGo()) SGo().tick(dt);
     weaponTick(dt); meleeTick(dt); downTick(dt); regenTick(dt); fxTick(dt); interactTick(dt);
     for (const p of PWU) { if (p.taken) continue; p.t -= dt; p.o.visible = p.t > 5 || Math.sin(gameT * 12) > 0; if (p.t <= 0) { p.taken = 1; scene.remove(p.o); } else if (me.alive && !down && H(p.x - me.x, p.z - me.z) < 1.8 && Math.abs(p.y - me.y) < 3 && !p.asked) { p.asked = 1; act('pick', p.id); } }
     blood = Math.max(0, blood - dt); fogK = Math.max(0, fogK - dt); stormK = Math.max(0, stormK - dt);
@@ -1012,7 +1039,7 @@
     if (escape && escape.o) { escape.o.rotation.y = t; escape.o.children[0].scale.setScalar(1 + Math.sin(t * 3) * .05); }
     // power-ups bob
     for (const p of PWU) if (!p.taken) { p.o.position.y = p.y + 1.3 + Math.sin(t * 3 + p.id) * .2; }
-    skyTick(dt, t);
+    skyTick(dt, t); if (SGo()) SGo().render(dt, t);
     if (ZM._shake > 0) { ZM._shake -= dt; const s = ZM._shake * .5; cam.position.x += (Math.random() - .5) * s; cam.position.y += (Math.random() - .5) * s; }
     // remote players who are down lie on the ground
     for (const u of U) if (u.human && !u.local && u.mesh && isDown(u)) { u.mesh.userData.body.rotation.x = 1.4; }
@@ -1052,12 +1079,12 @@
   function crow() { if (!AC) return; try { const v = SET.sfx * SET.master; if (v <= 0) return; for (let k = 0; k < 2; k++) { const t = AC.currentTime + k * .28, o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(500, t + .18); g.gain.setValueAtTime(.025 * v, t); g.gain.exponentialRampToValueAtTime(.0005, t + .2); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .22); } } catch (e) { } }
 
   // ================================================================== the end
-  function finish(win) {
-    if (ended2) return; ended2 = true; ended = true; mouse.down = false; down = null;
+  function finish(win, how) {
+    if (ended2) return; ended2 = true; if (SGo()) SGo().ended(win, how); ended = true; mouse.down = false; down = null;
     const c = saveCareer(win); addHof(win);
-    $('et').textContent = win ? '🌀 You escaped The Eternal Kingdom!' : `☠ The kingdom claims you`;
+    $('et').textContent = how === 'crown' ? '👑 The curse is broken' : win ? '🌀 You escaped The Eternal Kingdom!' : `☠ The kingdom claims you`;
     $('end').classList.toggle('win', !!win);
-    $('es').textContent = win ? `You beat the Undead Dragon on round ${R.n}.` : `${DF().n}: you survived ${R.n ? R.n - (R.ph === 'wave' ? 1 : 0) : 0} rounds. Best ever: round ${c.best}.`;
+    $('es').textContent = how === 'crown' ? `The Crown of the Fallen King ended the plague. Dawn rises over the kingdom (round ${R.n}).` : win ? `You beat the Undead Dragon King and escaped on round ${R.n}.` : `${DF().n}: you survived ${R.n ? R.n - (R.ph === 'wave' ? 1 : 0) : 0} rounds. Best ever: round ${c.best}.`;
     $('est').innerHTML = [['Round', R.n], ['Kills', kills], ['Headshots', heads], ['Points earned', fmtN(totalPts())], ['Revives', revives], ['Downs', downs]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join('');
     $('eup').innerHTML = `<div class="zcard" style="--c:${CARDS[c.card] ? CARDS[c.card].c : '#3a2a4a'}"><b>${esc(SET.name || 'You')}</b><span>${esc(TITLES[c.title] ? TITLES[c.title].n : 'Survivor')}</span><i>${CARDS[c.card] ? CARDS[c.card].ic : '🧟'}</i></div>` + (c.newU.length ? `<p class="note">Unlocked: ${c.newU.map(esc).join(', ')}</p>` : '');
     $('again').textContent = PARTY && !isHost ? 'Waiting for host…' : 'Back to lobby'; $('again').disabled = !!PARTY && !isHost; $('watch').hidden = true;
@@ -1105,7 +1132,7 @@
   ZM.hostOut = function () {
     if (!ZM.on) return undefined;
     const zs = Zs.filter(z => !z.dead).slice(0, 40).map(z => [z.id, ZTK.indexOf(z.type), Math.round(z.x * 2), Math.round(z.z * 2), Math.round(z.y * 2), Math.round(z.yaw * 100), Math.round(z.hp / z.max * 1000), (z.rise > 0 ? 1 : 0) | (z.fade ? 2 : 0)]);
-    return { r: [R.n, R.ph === 'wave' ? 1 : R.ph === 'break' ? 2 : 0, Math.round(R.t), R.left + Zs.filter(z => !z.dead).length], zs, ev: EVQ.slice(-24), wg: OBJ.wag ? [Math.round(OBJ.wag.x * 2), Math.round(OBJ.wag.z * 2)] : 0, vt: OBJ.vt ? Math.round(OBJ.vt) : 0 };
+    return { r: [R.n, R.ph === 'wave' ? 1 : R.ph === 'break' ? 2 : 0, Math.round(R.t), R.left + Zs.filter(z => !z.dead).length], zs, ev: EVQ.slice(-24), wg: OBJ.wag ? [Math.round(OBJ.wag.x * 2), Math.round(OBJ.wag.z * 2)] : 0, sg: SGo() ? SGo().out() : 0, vt: OBJ.vt ? Math.round(OBJ.vt) : 0 };
   };
   ZM.hostIn = function (w) {
     if (!ZM.on || !w || isH()) return;
@@ -1122,6 +1149,7 @@
     }
     if (Array.isArray(w.wg) && OBJ.wag) { OBJ.wag.x = w.wg[0] / 2; OBJ.wag.z = w.wg[1] / 2; }
     if (w.vt) OBJ.vt = w.vt;
+    if (w.sg && SGo()) SGo().in(w.sg);
   };
 
 
@@ -1209,16 +1237,16 @@
   ZM.music = function (dt) {
     if (!AC) return; muInit(); if (!MU) return;
     const vol = (SET.music || 0) * (SET.master || 0), t0 = AC.currentTime;
-    const boss = ZM.on && Zs.some(z => !z.dead && ZT[z.type].boss), meU = gMe(), low = ZM.on && meU && meU.alive && (meU.hp / meU.max < .35 || down);
+    const bz0 = ZM.on && Zs.find(z => !z.dead && ZT[z.type].boss), boss = !!bz0, bm = bz0 && SGo() ? SGo().bossMus(bz0.type) : null, meU = gMe(), low = ZM.on && meU && meU.alive && (meU.hp / meU.max < .35 || down);
     MU.mg.gain.setTargetAtTime(vol * (ZM.on ? (R.ph === 'wave' ? .9 : .7) : .85), t0, .5);
     MU.dg.gain.setTargetAtTime(boss ? .22 : .14, t0, .8);
     if (vol <= 0) return;
     // slow chords, one every 6 seconds (3 in a boss fight)
-    MU.chT -= dt; if (MU.chT <= 0) { MU.chT = boss ? 3 : 6; const c = CHORDS[MU.ch++ % CHORDS.length]; MU.oscs[0].frequency.setTargetAtTime(NOTE(c[0] - 12), t0, .6); MU.oscs[1].frequency.setTargetAtTime(NOTE(c[0] - 12) * 1.006, t0, .6); MU.oscs[2].frequency.setTargetAtTime(NOTE(c[0] - 24), t0, .6); for (const n of c) tone(NOTE(n), 'sine', t0, boss ? 3.2 : 6.2, .035, 1.6); }
+    MU.chT -= dt; if (MU.chT <= 0) { MU.chT = boss ? (bm ? bm.ch : 3) : 6; const CS = bm ? bm.chords : CHORDS, c = CS[MU.ch++ % CS.length]; MU.oscs[0].frequency.setTargetAtTime(NOTE(c[0] - 12), t0, .6); MU.oscs[1].frequency.setTargetAtTime(NOTE(c[0] - 12) * 1.006, t0, .6); MU.oscs[2].frequency.setTargetAtTime(NOTE(c[0] - 24), t0, .6); for (const n of c) tone(NOTE(n), 'sine', t0, boss ? 3.2 : 6.2, .035, 1.6); }
     // a music-box tune on the title screen and between rounds
     if (!ZM.on || R.ph !== 'wave') { MU.ntT -= dt; if (MU.ntT <= 0) { MU.ntT = .62; const n = TUNE[MU.nt++ % TUNE.length]; if (n) tone(NOTE(n), 'triangle', t0, 1.6, .045, .005); } }
     // war drums in boss fights, a heartbeat when you are nearly dead
-    if (boss) { MU.beat -= dt; if (MU.beat <= 0) { MU.beat = .5; MU.bi = (MU.bi || 0) + 1; drum(t0, MU.bi % 4 === 0 ? 40 : 55, MU.bi % 4 === 0 ? .55 : .3); } }
+    if (boss) { MU.beat -= dt; if (MU.beat <= 0) { MU.beat = bm ? bm.beat : .5; MU.bi = (MU.bi || 0) + 1; const pat = bm ? bm.pat : [1, 0, 0, 0]; drum(t0, pat[MU.bi % pat.length] ? 40 : 55, pat[MU.bi % pat.length] ? .55 : .3); if (bm && bm.lead && MU.bi % 2 === 0) tone(NOTE(bm.lead[(MU.bi / 2 | 0) % bm.lead.length]), bm.wave || 'sawtooth', t0, .45, .03, .01); } }
     if (low) { MU.hb -= dt; if (MU.hb <= 0) { MU.hb = .9; drum(t0, 38, .35); drum(t0 + .2, 34, .25); } }
   };
 
@@ -1246,6 +1274,19 @@
   };
   ZM.nearZ = function (p, bd) { let b = null; for (const z of Zs) { if (z.dead || z.ldead || (p.zh && p.zh.has(z.id))) continue; const d = H(z.x - p.x, z.z - p.z); if (d < bd) { bd = d; b = z; } } return b ? { x: b.x, y: b.y + (ZT[b.type].dragon ? -2 : .2), z: b.z } : null; };
   ZM.mapView = () => ZM.on ? { cx: 0, cz: 0, span: 520 } : null;
+
+  // ================================================================== the inside view for siege.js
+  ZM.X = {
+    get pts() { return pts; }, set pts(v) { pts = v; }, get Zs() { return Zs; }, get R() { return R; }, get OBJ() { return OBJ; }, get INT() { return INT; }, set INT(v) { INT = v; },
+    get G() { return G; }, get ZG() { return ZG; }, get W() { return W; }, get perks() { return perks; }, get down() { return down; }, set down(v) { down = v; }, get power() { return power; },
+    get relics() { return relics; }, get dragonKey() { return dragonKey; }, get blood() { return blood; }, set blood(v) { blood = v; }, get fogK() { return fogK; }, set fogK(v) { fogK = v; },
+    get stormK() { return stormK; }, set stormK(v) { stormK = v; }, get dbl() { return dbl; }, set dbl(v) { dbl = v; }, get insta() { return insta; }, get ZSKY() { return ZSKY; }, get CI() { return CI; },
+    get diff() { return diff; }, get kills() { return kills; }, get SR() { return SR; }, get evRand() { return evRand; }, get gateM() { return gateM; }, get selfRev() { return selfRev; }, set selfRev(v) { selfRev = v; },
+    WEAP, ZT, PERKS, PWR, OBJD, DIFF, emit, act, spawnZ, spawnBoss, hurtZ, spotIn, sec, openSecs, opened, addPts, popPts, feedMsg, glowS, textS, lam, isH, livingH, humans, isDown,
+    hitZ(z, d, hs) { if (z.dead || z.ldead) return; addPts(10, z.x, z.y + 1.4, z.z); if (perks.fang) me.hp = Math.min(me.max, me.hp + Math.min(d, z.hp) * .04); if (isH()) hurtZ(z, d, me.slot, hs); else { z.hp -= d; hitQ.push([++seqC, z.id, Math.round(Math.min(d, 1e7)), hs ? 1 : 0]); if (z.hp <= 0) z.ldead = 1; } },
+    giveWeapon, setUps, magOf, resOf, shakeCam, bigRound, openGate, DF, musicSting, finish, dynFx, shuf, stationModel, projMesh, hazMesh, ringMesh, lob, shoot, blocked, spawnSpot,
+    get HZ2() { return HZ2; }, get EP() { return EP; }, get SW() { return SW; }, get lights() { return lights; }, nextPw: () => ++pwSeq, tone: (...a) => MU && tone(...a), drum: (...a) => MU && drum(...a), get MU() { return MU; }, NOTE,
+  };
 
   // ================================================================== lobby helpers
   ZM.lobbyText = n => n == 1 ? 'You alone against the endless dead. Up to 4 players can team up.' : `Your party of ${n} against the endless dead.`;

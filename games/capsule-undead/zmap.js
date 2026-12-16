@@ -22,11 +22,11 @@
   const R0 = 62, R1 = 145, R2 = 232;
   // districts: id, name, ring, angle from, angle to (degrees, atan2(z, x))
   const SECT = [
-    ['castle', 'Castle Courtyard', 0, -180, 180],
-    ['gardens', 'Royal Gardens', 1, -45, 45], ['market', 'Marketplace', 1, 45, 135], ['smithy', 'Blacksmith', 1, 135, 225], ['barracks', 'Barracks', 1, 225, 315],
-    ['cathedral', 'Cathedral', 2, -25, 30], ['cemetery', 'Cemetery', 2, 30, 80], ['library', 'Library', 2, 80, 130], ['wizard', 'Wizard Tower', 2, 130, 180],
-    ['prison', 'Prison', 2, 180, 232], ['throne', 'Throne Room', 2, 232, 285], ['shrine', 'Dragon Shrine', 2, 285, 335],
-    ['crypts', 'Underground Crypts', 3], ['catacombs', 'Ancient Catacombs', 3], ['sewers', 'The Sewers', 3], ['vault', 'Hidden Treasure Vault', 3],
+    ['castle', 'The Courtyard', 0, -180, 180],
+    ['gardens', 'Royal Gardens', 1, -45, 45], ['market', 'Marketplace', 1, 45, 135], ['smithy', 'Blacksmith', 1, 135, 225], ['barracks', 'Outer Courtyard', 1, 225, 315],
+    ['cathedral', 'Cathedral', 2, -25, 30], ['cemetery', 'Cemetery', 2, 30, 80], ['library', 'Library', 2, 80, 130], ['wizard', 'Wizard District', 2, 130, 180],
+    ['prison', 'Prison', 2, 180, 232], ['throne', 'Royal Palace', 2, 232, 285], ['shrine', 'Dragon Shrine', 2, 285, 335],
+    ['crypts', 'Underground Crypts', 3], ['catacombs', 'Ancient Catacombs', 3], ['sewers', 'The Sewers', 3], ['vault', 'Hidden Treasure Vault', 3], ['peak', "Dragon's Peak", 4],
   ];
   // gates: id, from, to, kind ('r' ring wall at radius/angle, 'q' radial wall at angle/radius, 'u' underground door), angle, radius, cost
   const GATES = [
@@ -35,23 +35,24 @@
     ['g9', 'smithy', 'wizard', 'r', 158, R1, 1500], ['g10', 'smithy', 'prison', 'r', 205, R1, 1250], ['g11', 'barracks', 'throne', 'r', 258, R1, 1500],
     ['g12', 'gardens', 'market', 'q', 45, 103, 1000], ['g13', 'smithy', 'barracks', 'q', 225, 103, 1000], ['g14', 'cathedral', 'cemetery', 'q', 30, 188, 1000],
     ['g15', 'prison', 'throne', 'q', 232, 188, 1000], ['g16', 'library', 'wizard', 'q', 130, 188, 1000],
+    ['g21', 'shrine', 'peak', 'r', 310, R2, 0, 'peak'],
   ];
   // landmarks: id, name, subtitle, pad radius, district, builder, underground depth
   const ZDEFS = [
-    ['castle', 'Castle Courtyard', 'The last place the living hold', 44, 'castle', 'castle'],
+    ['castle', 'The Courtyard', "Humanity's last haven", 44, 'castle', 'zcourt'],
     ['cathedral', 'Cathedral', 'Its bell still rings at midnight', 36, 'cathedral', 'cathedral'],
     ['cemetery', 'Cemetery', 'The crypt below is wide awake', 34, 'cemetery', 'cemetery'],
     ['market', 'Marketplace', 'Empty stalls and overturned carts', 28, 'market', 'zmarket'],
     ['gardens', 'Royal Gardens', 'Hedges, fountains and things in the hedges', 28, 'gardens', 'zgardens'],
     ['prison', 'Prison', 'The cells are not empty', 26, 'prison', 'prison'],
     ['shrine', 'Dragon Shrine', 'Where the undead dragon sleeps', 26, 'shrine', 'temple'],
-    ['throne', 'Throne Room', 'The Plague King held court here', 24, 'throne', 'zthrone'],
+    ['throne', 'Royal Palace', 'The Plague King held court here', 24, 'throne', 'zthrone'],
     ['library', 'Library', 'Two floors of forbidden books', 20, 'library', 'zlibrary'],
     ['catacombs', 'Ancient Catacombs', 'Bones older than the kingdom', 18, 'cathedral', 'zcatacomb', 7],
     ['sewers', 'The Sewers', 'Something moves in the dark water', 19, 'market', 'zsewer', 6],
     ['vault', 'Hidden Treasure Vault', 'Sealed by five relics', 14, 'throne', 'zvault', 6],
-    ['wizard', 'Wizard Tower', 'The power runes are at the top', 14, 'wizard', 'wizard'],
-    ['barracks', 'Barracks', 'Where the royal guard fell', 14, 'barracks', 'barracks'],
+    ['wizard', 'Wizard District', 'The power runes are at the top of the tower', 14, 'wizard', 'wizard'],
+    ['barracks', 'Outer Courtyard', 'Where the royal guard fell', 14, 'barracks', 'barracks'],
     ['smithy', 'Blacksmith', 'The magic forge still burns', 12, 'smithy', 'smithy'],
   ];
   // houses and halls that fill each district (kingdom.js's small buildings), so nothing feels empty
@@ -131,12 +132,12 @@
   function makeGeo() {
     const G = K.zgeo = { R0, R1, R2, sect: SECT.map(s => ({ id: s[0], n: s[1], ring: s[2], a0: s[3], a1: s[4] })), gates: [], under: [] };
     for (const g of GATES) {
-      const [id, a, b, kind, an, rad, cost] = g, ar = an * D2R, x = Math.cos(ar) * rad, z = Math.sin(ar) * rad;
+      const [id, a, b, kind, an, rad, cost, lock] = g, ar = an * D2R, x = Math.cos(ar) * rad, z = Math.sin(ar) * rad;
       // ring gates face the centre; radial gates face around the ring
       const nx = kind === 'r' ? Math.cos(ar) : -Math.sin(ar), nz = kind === 'r' ? Math.sin(ar) : Math.cos(ar);
       const sa = kind === 'r' ? -1 : -1;   // side of 'a': inner for ring gates, lower angle for radial gates
       const pts = {}; pts[a] = [x + nx * sa * 5, z + nz * sa * 5]; pts[b] = [x - nx * sa * 5, z - nz * sa * 5];
-      G.gates.push({ id, a, b, kind, x, z, nx, nz, w: 6, cost, pts, open: false });
+      G.gates.push({ id, a, b, kind, x, z, nx, nz, w: 6, cost, pts, open: false, lock });
     }
   }
   K.zsector = function (x, z, y) {
@@ -146,6 +147,7 @@
       if (Math.abs(lx) < u.hw + .5 && Math.abs(lz) < u.hd + .5 && y < u.top - 1.6) return u.id;
     }
     const d = hyp(x, z); if (d < R0) return 'castle';
+    if (K.inPeak && K.inPeak(x, z)) return 'peak';
     const a = ang(x, z), ring = d < R1 ? 1 : d < R2 + 4 ? 2 : -1; if (ring < 0) return null;
     for (const s of SECT) if (s[2] === ring && inArc(a, s[3], s[4])) return s[0];
     return null;
@@ -347,6 +349,7 @@
   ZB._extra = function (c) {
     const hA = c.hAt;
     for (const p of K.pads) if (!p.minor) extrasFor(p);
+    if (ZB.zpeakRoad) ZB.zpeakRoad(c);
     at(0, 0, 0, 0);
     const G = K.zgeo, gateAt = (x, z) => G.gates.some(g => g.kind !== 'u' && hyp(g.x - x, g.z - z) < g.w / 2 + .5);
     const seg = (x0, z0, x1, z1, H, th, c1, cren) => {
@@ -368,7 +371,7 @@
         if (tc++ % 7 === 3) { const a = (a0 + a1) / 2, x = Math.cos(a) * (R - th), z = Math.sin(a) * (R - th); ztorch(x, z, 0); K.ztorch[K.ztorch.length - 1][1] = hA(x, z) + 4; box(x, hA(x, z), z, .2, 3.4, .2, C.dark); }
       });
     };
-    ring(R0, 7, 1.4, STONE); ring(R1, 8, 1.4, STONE); ring(R2, 12, 2.2, STONE2);
+    ring(R0, 10, 2.2, STONE); ring(R1, 8, 1.4, STONE); ring(R2, 12, 2.2, STONE2);
     for (const s of SECT) if (s[2] === 1 || s[2] === 2) {
       const lo = s[2] === 1 ? R0 : R1, hi = s[2] === 1 ? R1 : R2, a = s[3] * D2R, ca = Math.cos(a), sa = Math.sin(a);
       const gaps = G.gates.filter(g => g.kind === 'q' && Math.abs(Math.atan2(g.z, g.x) - Math.atan2(sa, ca)) < .01).map(g => [hyp(g.x, g.z) - lo, g.w / 2]);

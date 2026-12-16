@@ -7,14 +7,17 @@ Open `index.html` in a web browser (Chrome, Edge, Firefox or Safari). An interne
 
 ## How it works
 - Pick a difficulty: Normal, Hard (+25% points) or Nightmare (+50% points).
-- Kill zombies for points. Spend them on gates into new districts, weapons chalked on the walls, perk shrines, the Mystery Chest and the Magic Forge.
-- 16 areas: Castle Courtyard, Marketplace, Cathedral, Blacksmith, Prison, Barracks, Wizard Tower, Library, Cemetery, the Crypts, Sewers, Royal Gardens, Throne Room, Dragon Shrine, Hidden Treasure Vault and the Ancient Catacombs.
-- 10 zombie types (Walker, Runner, Armored Knight, Skeleton Archer, Plague Doctor, Necromancer, Giant Brute, Exploding Zombie, Ghost, Zombie Wolf). Every 5th round is a Hound Moon.
-- A boss every 10 rounds, each with three phases: the Cursed Knight, the Plague King, the Necromancer Lord and the Ice Giant.
-- Objectives: restore the power, repair the ballistae, ring the cathedral bell, wake the crystals for the Staff of Storms, defend the villagers, escort the supply wagon and collect five relics to open the vault.
-- Take the Dragon Key from the vault to the Dragon Shrine to wake the Undead Dragon. Beat it and the escape portal opens.
-- Random events: fog, Blood Moon, dragon flyover, lightning storm, horde rush, treasure, a merchant and gates that open by themselves.
-- Earn titles, calling cards, weapon skins and three Undead capsule skins by playing. Nothing is for sale. Your best nights go in the Hall of Survivors.
+- You start in the castle courtyard, the last safe haven: a bonfire, chapel, barracks, great hall, forge, merchant, fortune well, training yard, ballista bastions and soldiers on the walls (who fall one by one as the nights go on).
+- Kill zombies for points. Spend them on gates, weapons chalked on the walls, perk shrines, the Mystery Chest and the Forge.
+- Chapters: districts stay sealed by the dark until a set round, from the Outer Courtyard and the Castle Gate (lower it with two winches) out to the Royal Palace and Dragon's Peak.
+- Kingdom Points: surviving rounds, objectives, new chapters, bosses and secrets earn the party Kingdom Points. Spend them at the War Table on 12 upgrades you can see in the castle: walls, gates, barricades, fountains, merchant, faster crafting, beacons, watch tower archers, armoury, bridges, a stronger forge and a magic ward.
+- The kingdom falls apart: a gatehouse collapses, the market burns, the cemetery rises, lightning brings down towers, the bridge to Dragon's Peak falls, demon portals open, plus fog, heavy rain, Blood Moons, dragon flyovers and more. Each run picks when.
+- Eight wonder weapons: Dragonfire Greatbow, Phoenix Staff, Storm Hammer, Holy Crossbow, Frost Cannon, Soul Lantern, Sunblade and Necromancer's Tome.
+- Raid bosses every 7 rounds, in a random order: the Executioner, the Plague King, the Lich King, the Ancient Golem and the Spider Queen. Each has a cinematic intro, three phases, a weak spot, arena attacks, summons and its own music.
+- Objectives: restore the power, repair the ballistae, ring the bell, wake the crystals, lower the great gate, light the beacons, defend the cathedral, seal the demon portals, and more.
+- The ending: survive round 30, take the Dragon Key to the Dragon Shrine, climb to Dragon's Peak, slay the Undead Dragon King, wake the portal, hold the summit and escape before the mountain falls.
+- Sixteen secrets, saved in your browser: hidden rooms, puzzles, a golden zombie, a hooded peddler, a developer's loft and a secret ending.
+- Earn titles, calling cards, weapon skins and Undead capsule skins by playing. Nothing is for sale. Your best nights go in the Hall of Survivors.
 
 ## Controls
 - WASD: move · Mouse: look and aim (click the game first) · Click: shoot
@@ -22,4 +25,4 @@ Open `index.html` in a web browser (Chrome, Edge, Firefox or Safari). An interne
 - Space: jump · Shift: dash · M: big map · Z: ping · Esc: pause and settings
 
 ## Files
-`index.html` is the engine (shared roots with Capsule Royale), `kingdom.js` the building kit, `zmap.js` the Eternal Kingdom map, `zombies.js` the survival game, `party.js` and `voice.js` the party and voice chat.
+`index.html` is the engine (shared roots with Capsule Royale), `kingdom.js` the building kit, `zmap.js` the Eternal Kingdom map, `court.js` the courtyard and Dragon's Peak, `zombies.js` the survival game, `siege.js` chapters, upgrades, events, wonder weapons, raid bosses, secrets and the ending, `party.js` and `voice.js` the party and voice chat.
