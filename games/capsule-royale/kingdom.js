@@ -1279,7 +1279,8 @@
           const sx = x - prev.x, sz = z - prev.z, sl = hyp(sx, sz) || 1, px = -sz / sl * w, pz = sx / sl * w;
           const v = [[prev.x - px, prev.z - pz], [prev.x + px, prev.z + pz], [x + px, z + pz], [x - px, z - pz]].map(([vx, vz]) => [vx, H(vx, vz) + .14, vz]);
           for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(v[k][0], v[k][1], v[k][2]); cc.copy(c1).lerp(c2, (Math.sin(v[k][0] * 1.7) * Math.cos(v[k][2] * 1.3) + 1) * .35); colr.push(cc.r, cc.g, cc.b); }
-          if (i % 20 === 10) { const lx = x + px * 1.8, lz = z + pz * 1.8; at(lx, lz, H(lx, lz) - .1, 0); lantern(0, 0, 2.6); }
+          if (i % 20 === 10) { const lx = x + px * 1.8, lz = z + pz * 1.8; at(lx, lz, H(lx, lz) - .1, Math.atan2(sx, sz)); if (K.roadLamp) K.roadLamp(); else lantern(0, 0, 2.6); }
+          else if (K.roadPost && i % 5 === 0) for (const q of [-1.6, 1.6]) { const lx = x + px * q, lz = z + pz * q; at(lx, lz, H(lx, lz) - .1, 0); K.roadPost(i); }
         }
         prev = { x, z };
       }
@@ -1519,7 +1520,8 @@
   }
 
   // the building kit, for other maps (winter.js)
-  K.kit = { at, sub, put, box, wall, plat, floor, col, cyl, cone, sph, prism, gable, hip, room, platC, wallC, stairs, boulder, ruinWall, polyRoom, roomBox, coneRoofC, crate, med, mats,
+  function into(list, fn) { const o = OUT; OUT = list; try { fn(); } finally { OUT = o; } }   // build walls/floors into another list (glowing ice)
+  K.kit = { into, at, sub, put, box, wall, plat, floor, col, cyl, cone, sph, prism, gable, hip, room, platC, wallC, stairs, boulder, ruinWall, polyRoom, roomBox, coneRoofC, crate, med, mats,
     lantern, torch, banner, flag, tree, crystal, table, chair, bench, bed, bunk, shelf, fireplace, barrel, crateD, rack, armor, carpet, chandelier, candles, counter, pew, chest, cauldron, anvil,
     sarco, horse, tent, campfire, brazier, deadTree, fence, rail, sign, model, mulberry, merge, C, PAL, B, MB, ICON, TINT, BULB,
     get F() { return F; }, get GLOW() { return GLOW; }, get GEMS() { return GEMS; }, get ROOFS() { return ROOFS; }, get TWINK() { return TWINK; }, get ctx() { return ctx; },

@@ -1,56 +1,55 @@
 /*
   Capsule Royale: Winter Wonderland, the limited-time Christmas map.
 
-  Builds on kingdom.js (its building kit, K.kit). When the map is Winter Wonderland:
-    WDEFS / WCAT   the winter landmarks and the small buildings scattered between them
-    WB.*           builders for each landmark (some are frozen/gingerbread/dark versions of kingdom ones)
-    setTheme()     swaps the sky to a moonlit night with aurora, snow, shooting stars, and back again
+  Builds on kingdom.js's building kit (K.kit), but none of the kingdom's buildings: everything here is
+  North Pole architecture. Log cabins, alpine lodges, gingerbread houses, giant presents, elf homes,
+  igloos, an ice castle, an ice hotel, a crystal palace, a toy store, a station with a frozen train,
+  a funfair, giant snowmen and a Christmas tree as tall as a mountain.
+    WDEFS / WCAT   the landmarks and the small buildings scattered between them
+    WB.*           a builder for each of them
+    setTheme()     swaps the sky to a moonlit night with aurora, snow and shooting stars, and back
     winterTick()   Santa's sleigh (it flies over every present drop), snowfall, reindeer and rabbits
 */
 (function () {
   const K = window.KINGDOM, T = K.kit, TAU = Math.PI * 2, hyp = Math.hypot;
-  const { at, sub, put, box, wall, plat, floor, col, cyl, cone, sph, gable, room, platC, stairs, boulder, crate, med, mats, lantern, torch, banner, flag, crystal,
-    table, chair, bench, bed, shelf, fireplace, barrel, crateD, carpet, chandelier, candles, counter, chest, cauldron, anvil, fence, rail, sign, brazier, campfire, polyRoom,
-    model, mulberry, C, B, MB, ICON, TINT, BULB } = T;
+  const { into, at, sub, put, box, wall, plat, floor, col, cyl, cone, sph, gable, room, platC, stairs, crate, med, mats, crystal,
+    table, chair, bench, bed, bunk, lantern, candles, shelf, fireplace, barrel, crateD, carpet, counter, chest, fence, rail, sign, brazier, polyRoom, roomBox, coneRoofC,
+    model, mulberry, C, ICON, TINT, BULB } = T;
   const cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
   const WX = (x, z) => T.WX(x, z), WZ = (x, z) => T.WZ(x, z);
 
   // ---------------------------------------------------------------- the winter landmarks
   K.WDEFS = [
     // id, name, subtitle, radius, anchor angle (deg), anchor distance, ground shape (dy, blend)
-    ['castle', 'Frostbite Castle', 'A colossal frozen fortress', 44, 0, 0, 12, 60],
-    ['workshop', 'Santa\'s Workshop', 'Toy machines, conveyor belts and presents', 40, 205, 330, 0, 24],
-    ['ginger', 'Gingerbread Village', 'Candy roofs and icing walls', 50, 125, 440, 0, 24],
-    ['icecath', 'The Frozen Cathedral', 'Carved from glowing ice', 36, 40, 280, 0, 26],
-    ['krampus', 'Krampus Keep', 'Dark, abandoned, and not quite empty', 32, 300, 560, 0, 24],
-    ['canes', 'Candy Cane Forest', 'Giant candy canes among the pines', 34, 160, 250, 0, 22],
-    ['toys', 'Toymaker\'s District', 'Nutcrackers, trains and toy shops', 40, 95, 250, 0, 24],
-    ['glacier', 'Glacier Caverns', 'Ice caves lit by blue crystals', 24, 270, 640, 0, 20],
-    ['ranch', 'Reindeer Ranch', 'Where Santa\'s reindeer rest', 46, 340, 460, 0, 24],
-    ['market', 'Winter Marketplace', 'Stalls, lanterns and roaring fires', 38, 280, 190, 1, 22],
-    ['harbor', 'Frostwind Harbor', 'Ships trapped in the ice', 30, 190, 640, 0, 20],
-    ['crystal', 'Crystal Fields', 'A frozen hollow full of crystals', 34, 0, 420, -5, 26],
-    ['statues', 'The Buried Kings', 'Stone giants deep in the snow', 26, 60, 580, 0, 22],
+    ['workshop', 'Santa\'s Workshop', 'The toy factory at the heart of it all', 50, 0, 0, 6, 60],
+    ['bigtree', 'The Great Tree', 'A village under a tree as tall as a mountain', 36, 205, 320, 0, 26],
+    ['icecastle', 'Frostpeak Ice Castle', 'A castle of packed snow and glowing ice', 40, 300, 540, 9, 40],
+    ['ginger', 'Gingerbread Village', 'Cookie walls, icing and candy roofs', 42, 125, 430, 0, 24],
+    ['toystore', 'Jingle\'s Giant Toy Store', 'Teddy bears bigger than you', 26, 95, 250, 0, 22],
+    ['elves', 'Elf Village', 'Little homes on stilts and rope bridges', 36, 160, 250, 0, 22],
+    ['icehotel', 'Aurora Ice Hotel', 'Every wall is glowing ice', 24, 40, 280, 0, 22],
+    ['crystal', 'Crystal Palace', 'A palace grown from frozen crystal', 28, 0, 430, 0, 24],
+    ['station', 'Frostline Station', 'A holiday train frozen at the platform', 40, 250, 470, 0, 24],
+    ['park', 'Frozen Funland', 'A ferris wheel, a carousel and a frozen coaster', 40, 110, 600, 0, 24],
+    ['snowmen', 'Snowman Hill', 'Snowmen taller than houses', 30, 230, 600, 0, 24],
+    ['stables', 'Reindeer Stables', 'Where Santa\'s reindeer rest', 32, 340, 450, 0, 22],
+    ['market', 'Christmas Market', 'Stalls, giant ornaments and roaring fires', 38, 320, 260, 1, 22],
+    ['greenhouse', 'Frostbloom Greenhouse', 'Magic winter flowers under glass', 22, 280, 190, 0, 20],
+    ['presents', 'Present Plaza', 'Giant presents you can walk into', 30, 60, 560, 0, 22],
+    ['snowfort', 'Snowball Fort', 'Walls of packed snow', 28, 20, 620, 0, 22],
+    ['harbor', 'Frostwind Harbor', 'Ships trapped in the ice', 30, 190, 650, 0, 20],
+    ['canes', 'Candy Cane Forest', 'Giant candy canes among the pines', 30, 160, 560, 0, 22],
   ];
-  K.WCAT = [['cottage', 9, 14], ['farmhouse', 10, 5], ['inn', 11, 3], ['smithy', 11, 3], ['chapel', 13, 3], ['watchtower', 7, 6], ['stable', 12, 2], ['barracks', 13, 2], ['ruin', 10, 5], ['manor', 14, 2], ['windmill', 7, 2], ['camp', 11, 3]];
-  Object.assign(ICON, { workshop: '🎅', ginger: '🍪', icecath: '❄️', krampus: '👹', canes: '🍭', toys: '🧸', glacier: '🧊', ranch: '🦌', market: '🏮', harbor: '⚓', statues: '🗿', observe: '🔭' });
-  Object.assign(TINT, { workshop: [0xd6c4bc, 30], ginger: [0xe8c9a8, 40], icecath: [0xbfe6ff, 34], krampus: [0x4a4552, 34], glacier: [0x9fd8f4, 22], market: [0xcfc0b0, 26], harbor: [0xbfc8d4, 22], toys: [0xd8ccc8, 26], ranch: [0xe6ddd0, 30] });
+  K.WCAT = [['cabin', 9, 14], ['lodge', 13, 5], ['gingerhouse', 9, 5], ['giftbox', 8, 6], ['elfhome', 7, 6], ['igloo', 7, 6], ['chalet', 10, 4], ['cocoa', 6, 4]];
+  Object.assign(ICON, { workshop: '🎅', bigtree: '🎄', icecastle: '🏰', ginger: '🍪', toystore: '🧸', elves: '🧝', icehotel: '🧊', crystal: '💎', station: '🚂', park: '🎡', snowmen: '⛄', stables: '🦌', market: '🏮', greenhouse: '🌸', presents: '🎁', snowfort: '❄️', harbor: '⚓', canes: '🍭', observe: '🔭' });
+  Object.assign(TINT, { workshop: [0xd8c8c0, 40], ginger: [0xe8c9a8, 36], icecastle: [0xbfe6ff, 40], icehotel: [0xa8dcff, 24], crystal: [0xc8b8ff, 28], market: [0xcfc0b0, 26], station: [0xc0c4cc, 30], park: [0xd8d0e0, 30], stables: [0xe6ddd0, 26], presents: [0xe8d8e8, 26] });
   K.WHOR = 0x26365e;
 
-  // ---------------------------------------------------------------- colour filters for themed versions of kingdom landmarks
-  const hc = new THREE.Color(), hsl = {};
-  const frozen = c => { hc.setHex(c).getHSL(hsl); if (hsl.s > .6 && (hsl.h < .05 || hsl.h > .93 || (hsl.h > .1 && hsl.h < .17))) return c; hc.setHSL(.54 + hsl.h * .05, .22 + hsl.s * .3, .58 + hsl.l * .36); return hc.getHex(); };
-  const darkF = c => { hc.setHex(c).getHSL(hsl); if (hsl.s > .5 && (hsl.h < .04 || hsl.h > .95)) return c; hc.setHSL(.75 + hsl.h * .08, hsl.s * .35, hsl.l * .42 + .04); return hc.getHex(); };
-  const gingerF = c => {
-    hc.setHex(c).getHSL(hsl);
-    if (hsl.l > .78) return [0xb46a34, 0xc07a40, 0xa85f2e][Math.round(c / 97) % 3];   // walls: gingerbread
-    if (hsl.l < .36) return 0xfff3f6;                                                 // beams and frames: icing
-    if (hsl.s > .45) return [0xff6fae, 0x7fe6c3, 0xffffff, 0xff4f6f][Math.round(c / 131) % 4];  // roofs: candy
-    return hsl.l > .55 ? 0xe9b886 : 0xd28a52;                                          // stone: cookie
-  };
-  function themed(f, fn) { const o = K.remap; K.remap = f; try { fn(); } finally { K.remap = o; } }
   const snowC = new THREE.Color(), snowW = new THREE.Color(0xf7fbff);
   const snowy = c => K._noSnow ? c : snowC.setHex(c).lerp(snowW, .74).getHex();
+  const nosnow = fn => { const o = K._noSnow; K._noSnow = 1; try { fn(); } finally { K._noSnow = o; } };
+  const ice = fn => into(T.GEMS, fn);   // walls and floors built inside this glow like ice
+  const SNOW = 0xf4f8fd, ICE = 0xbfe6ff, ICE2 = 0x8fd0f5, LOG = 0x8a5634, LOG2 = 0x6a3f24, COOKIE = 0xb46a34, ICING = 0xfff4f6, CHOC = 0x4a2a1a;
 
   // ---------------------------------------------------------------- holiday props (local coordinates, like the kit)
   function present(lx, ly, lz, w, h, d, c, rc, ry) {
@@ -130,92 +129,633 @@
     }
   }
 
-  // ---------------------------------------------------------------- landmark builders
   const WB = K.WB = {};
-  WB.castle = function () {
-    themed(frozen, () => B.castle());
-    xtree(0, -16, 2.4);
-    for (const s of [-1, 1]) { xtree(s * 8, -36, .9); snowman(s * 12, -38, 1.2, 0); }
-    for (const [x, z] of [[-14, -8], [14, -8], [-14, -24], [14, -24]]) lampWreath(x, z);
-  };
-  WB.icecath = function () {
-    themed(frozen, () => B.cathedral());
-    const r = mulberry(3);
-    for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, d = 30 + r() * 6; crystal(Math.cos(a) * d, Math.sin(a) * d, 3 + r() * 6, .7 + r() * .8, [0x9ee7ff, 0xbfefff, 0x7ad3ff][k % 3], (r() - .5) * .5, r() * 3); }
-    xtree(0, -26, 1.2);
-  };
-  WB.krampus = function () {
-    themed(darkF, () => B.fort());
-    const r = mulberry(11);
-    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, d = 26; brazier(Math.cos(a) * d, Math.sin(a) * d, 0); }
-    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + .3, d = 22 + r() * 6; cone(Math.cos(a) * d, Math.sin(a) * d, .6, 3.4, 0, 0x2a2026, 6); }
-    K.ravens.push({ x: WX(0, 0), y: T.F.y + 26, z: WZ(0, 0), r: 18 });
-    K.smoke.push({ x: WX(0, 0), y: T.F.y + 12, z: WZ(0, 0) });
-  };
-  WB.glacier = function () {
-    themed(frozen, () => B.cave());
-    const r = mulberry(17);
-    for (let k = 0; k < 24; k++) { const a = r() * TAU, d = 6 + r() * 20; crystal(Math.cos(a) * d, Math.sin(a) * d, 1.5 + r() * 4, .4 + r() * .6, [0x4fd0ff, 0x7ad3ff, 0x2fa8ff][k % 3], (r() - .5) * .8, r() * 3); }
-  };
-  WB.crystal = function () { themed(frozen, () => B.crystal()); };
-  WB.statues = function () {
-    themed(frozen, () => B.vigil());
-    const r = mulberry(23);
-    for (let k = 0; k < 22; k++) { const a = r() * TAU, d = 4 + r() * 22; sph(Math.cos(a) * d, -.4, Math.sin(a) * d, 1.5 + r() * 2.5, 0xf2f7fc, 1.4, .45, 1.1, 1); }
-  };
-  WB.ranch = function () {
-    themed(c => { hc.setHex(c).getHSL(hsl); return hsl.s > .5 && hsl.h > .1 && hsl.h < .2 ? 0xe6e0d0 : c; }, () => B.farm());   // hay fields become snowfields
-    xtree(0, -38, 1.1);
-    K.herds.push({ x: WX(0, 0), z: WZ(0, 0), r: 36, n: 9, rudolph: true });
-  };
-  WB.ginger = function () {
-    K._noSnow = 1; themed(gingerF, () => B.village()); K._noSnow = 0;
-    const r = mulberry(29);
-    for (let k = 0; k < 26; k++) {
-      const a = r() * TAU, d = 12 + r() * 36, x = Math.cos(a) * d, z = Math.sin(a) * d, kind = k % 3;
-      if (Math.abs(x) < 10 && Math.abs(z) < 10) continue;
-      if (kind === 0) gumdrop(x, z, .8 + r() * .9, [0xff4f6f, 0x7fe6c3, 0xffd23f, 0xb48cff, 0xff9ed0][k % 5]);
-      else if (kind === 1) lolly(x, z, 2 + r() * 2, [0xff6fae, 0x7fe6c3, 0xffd23f][k % 3]); else cane(x, z, 3 + r() * 3, .9);
+
+  // ---------------------------------------------------------------- Christmas furniture
+  // a fireplace with stockings on the mantel and garland with lights along it
+  function hearth(lx, lz, ly, ry, top) {
+    fireplace(lx, lz, ly, ry, top);
+    sub(lx, lz, ry, () => {
+      for (let k = 0; k < 4; k++) { const x = -1 + k * .66, c = [0xd8283c, 0x2a8a4a, 0xd8283c, 0xffffff][k]; box(x, 1.35, -.56, .3, .7, .1, c); box(x + .08, 1.35, -.56, .34, .2, .1, c); box(x, 1.95, -.56, .32, .16, .11, 0xffffff); }
+      { const g = new THREE.CylinderGeometry(.12, .12, 3, 6); g.rotateZ(Math.PI / 2); put(g, 0, 2.42, -.55, 0, 0x1f6a3a); }
+      for (let k = 0; k < 9; k++) box(-1.4 + k * .35, 2.32, -.62, .1, .1, .1, BULB[k % BULB.length], 0, T.TWINK);
+    }, ly);
+  }
+  // round table with mugs of cocoa and a plate of cookies
+  function cocoa(lx, lz, ly, n) {
+    ly = ly || 0; cyl(lx, lz, .12, .12, .75, ly, LOG2, 6); cyl(lx, lz, .75, .75, .08, ly + .75, 0x9a6a40, 12); col(lx, lz, .7, ly + .85);
+    for (let k = 0; k < (n || 3); k++) { const a = k * 2.1 + .4, x = lx + Math.cos(a) * .45, z = lz + Math.sin(a) * .45; cyl(x, z, .1, .1, .2, ly + .83, [0xd8283c, 0xffffff, 0x2a8a4a][k % 3], 8); cyl(x, z, .08, .08, .02, ly + 1.02, 0x5a3020, 8); }
+    cyl(lx, lz, .3, .3, .03, ly + .83, 0xffffff, 10); for (let k = 0; k < 5; k++) cyl(lx + Math.cos(k * 1.3) * .15, lz + Math.sin(k * 1.3) * .15, .08, .08, .04, ly + .86, 0xc07a40, 8);
+  }
+  function sofa(lx, lz, ly, ry, c) {
+    sub(lx, lz, ry, () => { box(0, 0, 0, 2.4, .5, .9, c); box(0, .5, .35, 2.4, .6, .25, c); for (const s of [-1, 1]) box(s * 1.15, .5, 0, .2, .35, .9, c); box(-.4, .52, -.05, .9, .08, .75, [0xffffff, 0xd8283c, 0x2a8a4a][Math.abs(Math.round(lx)) % 3]); col(0, 0, 1, .9); }, ly);
+  }
+  function globe(lx, ly, lz, s) {
+    s = s || 1; cyl(lx, lz, .3 * s, .35 * s, .22 * s, ly, 0x5a3020, 10);
+    sph(lx, ly + .55 * s, lz, .38 * s, 0xd8f4ff, 1, 1, 1, 1, T.GEMS); cone(lx, lz, .14 * s, .35 * s, ly + .3 * s, 0x1f6a3a, 6); sph(lx, ly + .3 * s, lz, .2 * s, 0xffffff, 1, .3, 1, 0);
+  }
+  // shelves of toys: blocks, balls, teddies
+  function toyShelf(lx, lz, ly, ry, w) {
+    w = w || 2.4;
+    sub(lx, lz, ry, () => {
+      box(0, 0, 0, w, 2.4, .12, 0xd8b890); for (const s of [-1, 1]) box(s * (w / 2 - .05), 0, .25, .1, 2.4, .5, 0xd8b890);
+      for (let r = 0; r < 3; r++) {
+        const y = .1 + r * .78; box(0, y, .25, w, .06, .5, 0xe8c8a0);
+        for (let k = 0, x = -w / 2 + .3; x < w / 2 - .25; k++, x += .45) { const c = BULB[(k + r * 2) % 6]; if (k % 3 === 0) sph(x, y + .22, .28, .17, c, 1, 1, 1, 1); else if (k % 3 === 1) box(x, y + .06, .28, .3, .3, .3, c, .3); else { sph(x, y + .2, .28, .15, 0x9a6a40); sph(x, y + .43, .28, .11, 0x9a6a40); } }
+      }
+      col(0, .25, Math.min(.6, w / 2), 2.4);
+    }, ly);
+  }
+  function teddy(lx, lz, s, ry, ly) {
+    ly = ly || 0; const b = 0xa8703c, l = 0xe0b888;
+    sph(lx, ly + 1.1 * s, lz, 1.1 * s, b, 1, 1.05, .9, 1); sph(lx, ly + .9 * s, lz - .55 * s, .6 * s, l, 1, 1, .5, 1); sph(lx, ly + 2.55 * s, lz, .8 * s, b, 1, 1, 1, 1);
+    sph(lx, ly + 2.4 * s, lz - .62 * s, .32 * s, l, 1, .8, .7, 1); sph(lx, ly + 2.5 * s, lz - .9 * s, .1 * s, 0x1a1a1a);
+    for (const q of [-1, 1]) { sph(lx + q * .6 * s, ly + 3.2 * s, lz, .3 * s, b); sph(lx + q * .9 * s, ly + 1.4 * s, lz - .3 * s, .38 * s, b, 1, 1.4, 1); sph(lx + q * .55 * s, ly + .35 * s, lz - .5 * s, .4 * s, b, 1, .8, 1.3); box(lx + q * .3 * s, ly + 2.7 * s, lz - .7 * s, .12 * s, .12 * s, .06 * s, 0x1a1a1a); }
+    box(lx, ly + 1.95 * s, lz - .55 * s, .9 * s, .25 * s, .3 * s, 0xd8283c);
+    col(lx, lz, 1.1 * s, ly + 3.4 * s);
+  }
+  function rockingHorse(lx, lz, s, ry, ly) {
+    sub(lx, lz, ry, () => {
+      for (const q of [-1, 1]) { const g = new THREE.TorusGeometry(1.6 * s, .08 * s, 4, 14, Math.PI * .5); g.rotateZ(Math.PI * 1.25); g.translate(0, 1.7 * s, 0); put(g, q * .45 * s, 0, 0, Math.PI / 2, 0xd8283c); }
+      box(0, .6 * s, 0, .7 * s, .7 * s, 1.7 * s, 0xf2e8d8); box(0, 1.1 * s, .75 * s, .45 * s, .9 * s, .5 * s, 0xf2e8d8, 0); box(0, 1.8 * s, 1 * s, .4 * s, .45 * s, .8 * s, 0xf2e8d8);
+      box(0, 1.3 * s, .55 * s, .14 * s, .9 * s, .3 * s, 0x6a3a1e); box(0, 1.25 * s, -.1 * s, .75 * s, .12 * s, .7 * s, 0x3a6ad8);
+      for (const [x, z] of [[-.3, -.6], [.3, -.6], [-.3, .6], [.3, .6]]) box(x * s, .25 * s, z * s, .14 * s, .4 * s, .14 * s, 0xf2e8d8);
+      col(0, 0, 1 * s, 2.2 * s);
+    }, ly);
+  }
+  function doll(lx, lz, s, c, ly) { ly = ly || 0; cone(lx, lz, .7 * s, 1.6 * s, ly, c, 10); sph(lx, ly + 1.9 * s, lz, .38 * s, 0xf6d6c0); sph(lx, ly + 2.05 * s, lz + .05 * s, .42 * s, 0xc07a40, 1, .8, 1); col(lx, lz, .6 * s, ly + 2.3 * s); }
+  function wreath(lx, ly, lz, ry) {
+    const g = new THREE.TorusGeometry(.42, .14, 5, 12); put(g, lx, ly, lz, ry || 0, 0x1f6a3a);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; sph(lx + Math.cos(a) * .42 * Math.cos(ry || 0), ly + Math.sin(a) * .42, lz - Math.cos(a) * .42 * Math.sin(ry || 0), .07, 0xd8283c, 1, 1, 1, 0, T.GLOW); }
+    box(lx, ly - .5, lz, .3, .25, .08, 0xd8283c, ry);
+  }
+  // garland with lights along the top of a wall run (local start/end, height y)
+  function garland(x0, z0, x1, z1, y) {
+    const L = hyp(x1 - x0, z1 - z0), n = Math.max(2, Math.round(L / .7));
+    for (let k = 0; k <= n; k++) { const t = k / n, sag = Math.sin(t * Math.PI * Math.max(1, Math.round(L / 3))) ** 2 * .25, x = lerp(x0, x1, t), z = lerp(z0, z1, t); sph(x, y - sag, z, .14, 0x1f6a3a, 1, .8, 1, 0); if (k % 2) box(x, y - sag - .15, z, .1, .1, .1, BULB[k % 6], 0, T.TWINK); }
+  }
+  // a room fully decorated for Christmas: garland round the top and a wreath on the back wall
+  function deck(w, d, y, h, lx, lz) { lx = lx || 0; lz = lz || 0; const gy = y + h - .3, a = w / 2 - .3, b = d / 2 - .3; garland(lx - a, lz - b, lx + a, lz - b, gy); garland(lx - a, lz + b, lx + a, lz + b, gy); garland(lx - a, lz - b, lx - a, lz + b, gy); garland(lx + a, lz - b, lx + a, lz + b, gy); }
+  function bigCane(lx, lz, h) { cane(lx, lz, h, 1.4); }
+  function skis(lx, lz, ly, ry) { sub(lx, lz, ry, () => { for (let k = 0; k < 4; k++) box(-.6 + k * .4, 0, 0, .12, 1.9, .05, BULB[k], .1); box(0, 1.2, .05, 1.8, .1, .1, LOG2); }, ly); }
+  function sleigh(lx, lz, s, ry, ly, c) {
+    sub(lx, lz, ry, () => {
+      box(0, .45 * s, 0, 1.8 * s, .9 * s, 2.8 * s, c || 0xc8202c); box(0, 1.35 * s, -1.2 * s, 1.8 * s, 1 * s, .3 * s, c || 0xc8202c); box(0, 1.33 * s, 0, 1.9 * s, .12 * s, 3 * s, 0xffd23f);
+      for (const q of [-1, 1]) { box(q * .8 * s, 0, .2 * s, .12 * s, .12 * s, 3.6 * s, 0xffd23f); const g = new THREE.TorusGeometry(.45 * s, .06 * s, 4, 8, Math.PI); g.rotateY(Math.PI / 2); put(g, q * .8 * s, .45 * s, 2 * s, 0, 0xffd23f); }
+      presents(0, -.2 * s, 3, .7 * s, .9 * s, 5); col(0, 0, 1.4 * s, 1.6 * s);
+    }, ly);
+  }
+  // a cosy room: rug, sofa, cocoa, hearth, tree, presents, a snow globe and loot (lw x ld room at height y; fireplace on the +z wall)
+  function cosy(lw, ld, y, h, top, seed) {
+    seed = seed || 0;
+    hearth(0, ld / 2 - .5, y, 0, top); carpet(0, 0, lw * .5, ld * .45, y, [0x8a1f2a, 0x1f5a3a, 0x2f4a8a][seed % 3], 0xffd23f);
+    sofa(0, -ld * .1, y, Math.PI, [0x2f6a4a, 0x8a2a2a, 0x3a5a9a][seed % 3]); cocoa(lw * .22, ld * .05, y);
+    xtree(-lw / 2 + 1.7, ld / 2 - 1.7, .5, y); globe(lw / 2 - .7, y + .8, -ld / 2 + .7, .9); box(lw / 2 - .7, y, -ld / 2 + .7, .8, .8, .8, 0x9a6a40); col(lw / 2 - .7, -ld / 2 + .7, .5, y + .8);
+    deck(lw, ld, y, h);
+  }
+
+  // ---------------------------------------------------------------- small buildings (also used inside the landmarks)
+  // log cabin: crossed log ends at the corners, a porch, a steep snowy roof and a stone chimney
+  function logRoom(lx, lz, w, d, bot, h, o) {
+    room(lx, lz, w, d, bot, h, LOG, Object.assign({ base: 0x7a7a80, winC: o && o.dark ? null : undefined }, o));
+    // log courses on the outside (not over the windows: they run below and above the window band)
+    for (let y = bot + .25; y < bot + h; y += .5) {
+      if (y > bot + 1.05 && y < bot + 2.6) continue;
+      for (const [cx, cz, ax, az, len, nx, nz] of [[lx, lz - d / 2, 1, 0, w, 0, -1], [lx, lz + d / 2, 1, 0, w, 0, 1], [lx - w / 2, lz, 0, 1, d, -1, 0], [lx + w / 2, lz, 0, 1, d, 1, 0]]) {
+        const g = new THREE.CylinderGeometry(.2, .2, len + .9, 6); g.rotateZ(Math.PI / 2); put(g, cx + nx * .22, y, cz + nz * .22, ax ? 0 : Math.PI / 2, (Math.round(y * 2) % 2) ? LOG : 0x7a4a2c);
+      }
     }
-    xtree(0, 0, 1.6);
+  }
+  WB.cabin = function (i) {
+    i = i || 0; const W = 9, D = 7, H = 4.2;
+    logRoom(0, 0, W, D, 0, H, { doors: { 0: 1.8 }, shutters: [0x2a6a4a, 0x8a2a2a, 0x2f4a8a][i % 3] });
+    floor(0, 0, W, D, .1, 0x9a6a40, .15); gable(0, 0, W, D, H, 3.6, [0x7a3a32, 0x3a4a5a, 0x4a3a2a][i % 3], 0, .9);
+    cosy(W - 1, D - 1, .1, H, H + 4.5, i); bed(-3.1, -1.6, .1, Math.PI / 2, [0xd8283c, 0x2a8a4a, 0x3a6ad8][i % 3]);
+    // porch
+    floor(0, -D / 2 - 1.3, 5, 2.6, .1, 0x9a6a40, .3); for (const s of [-1, 1]) { box(s * 2.3, 0, -D / 2 - 2.4, .25, H, .25, LOG2); col(s * 2.3, -D / 2 - 2.4, .2, H); }
+    gable(0, -D / 2 - 1.3, 5.4, 2.8, H - .3, .8, 0x7a3a32, 0, .1); wreath(0, 2.4, -D / 2 - .3, 0); barrel(-3.6, -D / 2 - 1.6, 0, .8);
+    crate(2, .25, -1.5); if (i % 2) med(-2, .25, 2); else mats(-2, .25, 2, 10);
   };
-  // Santa's Workshop: a big toy factory with a mezzanine, conveyor belts, machines and a sleigh hangar
+  // Swiss alpine lodge: stone ground floor, wooden upper floor with a wrap-around balcony, big chimney
+  WB.lodge = function (i) {
+    i = i || 0; const W = 12, D = 9, H = 4.4, H2 = 4;
+    room(0, 0, W, D, 0, H, 0xf2ece0, { doors: { 0: 2.2 }, base: 0x8a8a90, shutters: 0x2a6a4a, wh: 1.5 });
+    floor(0, 0, W, D, .1, 0x9a6a40, .15); stairs(4.6, .4, 0, 1, 6, 1.6, .1, H, 0x9a6a40);
+    floor(-1, 0, W - 2, D, H, 0x9a6a40, .3); floor(4.75, -3.7, 1.7, 1.6, H, 0x9a6a40, .3);
+    room(0, 0, W, D, H, H2, 0xb07a48, { doors: { 0: 1.8 }, shutters: 0xd8283c, wh: 1.5 });
+    for (let y = H + .3; y < H + H2; y += .45) for (const s of [-1, 1]) box(s * (W / 2 + .22), y, 0, .1, .08, D, 0x8a5a34);
+    gable(0, 0, W, D, H + H2, 5.2, 0x5a3a2a, 0, 1.4);
+    // balcony all along the front with carved railing and flower boxes of holly
+    floor(0, -D / 2 - 1.4, W + 1, 2.8, H, 0x9a6a40, .3); rail(0, -D / 2 - 2.75, 1, 0, W + 1, H); rail(-W / 2 - .45, -D / 2 - 1.4, 0, 1, 2.6, H); rail(W / 2 + .45, -D / 2 - 1.4, 0, 1, 2.6, H);
+    for (const x of [-W / 2, W / 2]) { box(x, 0, -D / 2 - 2.7, .35, H, .35, LOG2); col(x, -D / 2 - 2.7, .25, H); }
+    for (let x = -4; x <= 4; x += 2.5) { box(x, H + 1, -D / 2 - 2.85, 1.4, .35, .35, 0x6a3f24); for (let k = 0; k < 3; k++) sph(x - .4 + k * .4, H + 1.4, -D / 2 - 2.85, .14, 0xd8283c); }
+    // the oversized chimney
+    box(-3, 0, D / 2 + .7, 2.4, H + H2 + 7, 1.6, 0x8a8a90); col(-3, D / 2 + .7, 1.4, H + H2 + 7); K.smoke.push({ x: WX(-3, D / 2 + .7), y: T.F.y + H + H2 + 7.5, z: WZ(-3, D / 2 + .7) });
+    // lounge downstairs, bunk room upstairs
+    hearth(-3, D / 2 - .5, .1, 0); carpet(-2, 0, 5, 3.5, .1, 0x8a1f2a, 0xffd23f); sofa(-2, -1.2, .1, Math.PI, 0x2f6a4a); sofa(-4.8, .6, .1, Math.PI / 2, 0x8a2a2a); cocoa(0, .5, .1, 4);
+    skis(1.5, -D / 2 + .3, .1, 0); xtree(3.5, -2.8, .5, .1); deck(W, D, .1, H);
+    bunk(-4.6, 2.6, H + .1, Math.PI / 2, 0xd8283c); bunk(-4.6, -1.6, H + .1, Math.PI / 2, 0x2a8a4a); globe(0, H + .9, 3.6, 1); box(0, H + .1, 3.6, .8, .8, .8, 0x9a6a40); col(0, 3.6, .5, H + .9);
+    crate(-1, .25, 2.5); crate(2, H + .25, 1); med(-1, H + .25, -2); mats(1, .25, -3, 15);
+  };
+  // gingerbread house: cookie walls, icing trim, candy roof, peppermint door, chocolate base
+  function ginger(lx, lz, W, D, H, i, ry) {
+    sub(lx, lz, ry || 0, () => {
+      nosnow(() => {
+        room(0, 0, W, D, 0, H, COOKIE, { doors: { 0: 1.8 }, base: CHOC, winC: [0xff6fae, 0x7fe6c3, 0xffd23f][i % 3], ww: 1.1, wh: 1.1, frame: false });
+        gable(0, 0, W, D, H, 3, [0xfff4f6, 0xff9ed0, 0xffffff][i % 3], 0, .8);
+      });
+      floor(0, 0, W, D, .1, 0xe9b886, .15);
+      for (const [x, z] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]]) box(x, 0, z, .45, H, .45, ICING);
+      for (const s of [-1, 1]) { box(0, H - .2, s * (D / 2 + .22), W + .4, .25, .12, ICING); for (let x = -W / 2; x <= W / 2; x += .8) sph(x, H - .35, s * (D / 2 + .25), .16, ICING, 1, 1.4, 1, 0); }
+      for (let k = 0; k < 10; k++) sph(-W / 2 + .5 + k * (W - 1) / 9, H + 1.2 + (k % 2) * .6, -D / 4 - .9, .24, BULB[k % 6], 1, 1, .6, 0, T.GLOW);
+      for (const s of [-1, 1]) cane(s * 1.4, -D / 2 - .7, 2.4, .7);
+      for (let k = 0; k < 5; k++) gumdrop(-W / 2 + 1 + k * (W - 2) / 4, -D / 2 - 1.4, .4, [0xff4f6f, 0x7fe6c3, 0xffd23f, 0xb48cff, 0xff9ed0][k]);
+      box(0, 2.3, -D / 2 - .25, 2.2, .3, .1, 0xffffff); { const g = new THREE.CylinderGeometry(.7, .7, .1, 16); g.rotateX(Math.PI / 2); put(g, 0, 3, -D / 2 - .25, 0, 0xd8283c); }
+      carpet(0, 0, W * .5, D * .4, .1, 0xff9ed0, 0xffffff); cocoa(W * .2, 0, .1); toyShelf(-W / 2 + .4, 0, .1, Math.PI / 2, 2.2);
+      hearth(1, D / 2 - .5, .1, 0, H + 3.2); xtree(-W / 2 + 1.5, D / 2 - 1.4, .45, .1);
+      crate(-1, .25, -1); if (i % 2) med(2, .25, -1.5); else mats(2, .25, -1.5, 10);
+    });
+  }
+  WB.gingerhouse = function (i) { ginger(0, 0, 9, 7, 4, i || 0); };
+  // a giant wrapped present you can walk into (and up onto its lid)
+  function giftHouse(lx, lz, S, H, c, rc, ry, i) {
+    sub(lx, lz, ry || 0, () => {
+      room(0, 0, S, S, 0, H, c, { doors: { 0: 2.2, 2: 2 }, win: false, th: .45 });
+      floor(0, 0, S, S, .1, 0xe8d8c0, .15); floor(0, 0, S + .5, S + .5, H, c, .4);
+      for (const s of [-1, 1]) { box(0, 0, s * (S / 2 + .26), S * .18, H + .45, .1, rc); box(s * (S / 2 + .26), 0, 0, .1, H + .45, S * .18, rc); }
+      box(0, H + .4, 0, S * .18, .08, S + .6, rc); box(0, H + .4, 0, S + .6, .08, S * .18, rc);
+      for (const s of [-1, 1]) { const g = new THREE.TorusGeometry(S * .14, S * .05, 6, 12); g.rotateY(Math.PI / 2); g.rotateX(s * .6); put(g, s * S * .1, H + .4 + S * .13, 0, 0, rc); }
+      if (H > 6) { floor(1.5, 0, S - 3, S, H / 2, 0xe8d8c0, .3); stairs(-S / 2 + 1.2, -.5, 0, 1, S - 3, 1.8, .1, H / 2); }
+      stairs(S / 2 - 1.2, 0, 0, -1, S - 2.5, 1.6, H > 6 ? H / 2 : .1, H);
+      for (let k = 0; k < 6; k++) present(-S / 2 + 1 + (k % 3) * 1.2, .1 + Math.floor(k / 3) * .9, S / 2 - 1.2, .9, .85, .9, GIFT[(k + i) % 6][0], GIFT[(k + i) % 6][1], k * .4);
+      toyShelf(-S / 2 + .4, -S / 4, .1, Math.PI / 2, 2.4); deck(S, S, .1, H > 6 ? H / 2 : H);
+      crate(0, .25, 0); crate(1.5, H + .25, -1.5); if (H > 6) { crate(2, H / 2 + .25, 1); med(-1, H / 2 + .25, -2); }
+    });
+  }
+  WB.giftbox = function (i) { i = i || 0; giftHouse(0, 0, 8, 5, GIFT[i % 6][0], GIFT[i % 6][1], 0, i); };
+  // bright little elf home with a tall pointy roof and a round door
+  function elfHome(lx, lz, ry, i, ly) {
+    sub(lx, lz, ry || 0, () => {
+      const W = 6, D = 5, H = 3.4, c = [0xff6f8a, 0x7fe6c3, 0xffd23f, 0x7ab8ff, 0xc39bff][i % 5];
+      room(0, 0, W, D, 0, H, c, { doors: { 0: 1.4 }, base: 0xffffff, ww: .9, wh: .9, doorH: 2.2 });
+      floor(0, 0, W, D, .1, 0xd8b890, .15); gable(0, 0, W, D, H, 4, [0x2a8a4a, 0xd8283c, 0x3a6ad8][i % 3], 0, .5);
+      { const g = new THREE.CylinderGeometry(.8, .8, .1, 14); g.rotateX(Math.PI / 2); put(g, 0, 1.6, -D / 2 - .23, 0, 0x6a3a1e); }
+      table(1, .6, 2, .9, .1, 0); for (let k = 0; k < 3; k++) box(.4 + k * .5, .92, .6, .3, .3, .3, BULB[k + i % 3]); chair(1, -.1, .1, 0);
+      bed(-1.9, .9, .1, Math.PI, [0xd8283c, 0x2a8a4a][i % 2]); globe(2.4, .1, 1.8, .8); deck(W, D, .1, H);
+      crate(-1, .25, -1.2); if (i % 2) mats(1.2, .25, -1.4, 10);
+    }, ly);
+  }
+  WB.elfhome = function (i) { elfHome(0, 0, 0, i || 0); };
+  // igloo of snow blocks with an entrance tunnel
+  WB.igloo = function (i) {
+    const r = 3.8; polyRoom(r, 12, 0, 1.8, SNOW, 0, .5);
+    { const g = new THREE.SphereGeometry(r + .2, 14, 8, 0, TAU, 0, Math.PI / 2); g.scale(1, .85, 1); put(g, 0, 1.6, 0, 0, SNOW, T.ROOFS); }
+    for (let k = 0; k < 3; k++) { const g = new THREE.TorusGeometry(r + .25 - k * .6, .04, 3, 24); g.rotateX(Math.PI / 2); put(g, 0, 2.2 + k * .8, 0, 0, 0xd8e6f2); }
+    coneRoofC(0, 0, r, 1.6, 3.4);
+    for (const s of [-1, 1]) wall(s * 1.1, -r - 1, 0, 1, 2.2, .4, 0, 1.9, SNOW); box(0, 1.9, -r - 1, 2.6, .4, 2.2, SNOW);
+    carpet(0, .3, 3, 2.4, .05, 0xe8e0d0, 0x9a8a78); box(0, 0, 2, 1.6, .5, 1, 0xe8e0d0); col(0, 2, .9, .5); brazier(1.8, -.8, 0); crate(-1.5, .25, -.5); if ((i || 0) % 2) med(1, .25, 1.6);
+    void i;
+  };
+  // tall narrow chalet with a steep roof
+  WB.chalet = function (i) {
+    i = i || 0; const W = 8, D = 8, H = 4, H2 = 3.6;
+    logRoom(0, 0, W, D, 0, H, { doors: { 0: 1.8 }, shutters: 0xd8283c });
+    floor(0, 0, W, D, .1, 0x9a6a40, .15); stairs(3, 0, 0, 1, 6, 1.4, .1, H, 0x9a6a40); floor(-.8, 0, W - 1.6, D, H, 0x9a6a40, .3);
+    room(0, 0, W, D, H, H2, 0xf2ece0, { shutters: 0x2a6a4a });
+    gable(0, 0, W, D, H + H2, 6, 0x4a3a2a, Math.PI / 2, 1);
+    floor(0, -D / 2 - 1, 4, 2, H, 0x9a6a40, .3); rail(0, -D / 2 - 1.95, 1, 0, 4, H);
+    cosy(W - 1, D - 1, .1, H, H + H2 + 5, i + 1); bed(-2, -1, H + .1, 0, 0x3a6ad8); bed(-2, 2, H + .1, Math.PI, 0xd8283c); xtree(1, -2.5, .45, H + .1, false);
+    crate(1, .25, -2); crate(-1, H + .25, 0); mats(1.5, H + .25, 2, 10);
+  };
+  // a cocoa hut: tiny stall with a counter, cocoa pots and a fire
+  WB.cocoa = function (i) {
+    for (const [x, z] of [[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]]) { box(x, 0, z, .25, 2.8, .25, LOG2); col(x, z, .2, 2.8); }
+    nosnow(() => gable(0, 0, 4.6, 3.6, 2.8, 1.3, [0xd8283c, 0x2a8a4a][(i || 0) % 2], 0, .3));
+    counter(0, -1.2, 3.6, 0, 0); for (let k = 0; k < 4; k++) cyl(-1.2 + k * .8, -1.2, .12, .12, .22, 1.05, [0xd8283c, 0xffffff][k % 2], 8);
+    cyl(1.2, .6, .4, .45, .6, 0, 0x3a3a44, 8, true); sign(0, 2.3, -1.85, 0, 0x6a3a1e); cocoa(-2.6, -2.6, 0); crate(0, .25, .6);
+  };
+
+  // ---------------------------------------------------------------- landmarks
+  // Santa's Workshop, the centre of the island. The plaza in front (local z -28..-2) is where everyone warms up.
   WB.workshop = function () {
-    const W = 30, D = 22, H = 5, H2 = 4.4, zc = 4, brick = 0xb0473c, cream = 0xf3e6cf;
-    room(0, zc, W, D, 0, H, brick, { doors: { 0: 4, 1: 3, 3: 3 }, base: 0x7a3a32, shutters: 0x1f6a3a, wh: 1.6, wy: 1.3 });
+    const W = 46, D = 26, zc = 16, H = 7, H2 = 5.5, brick = 0xb0473c, cream = 0xf6ead2;
+    // the plaza
+    floor(0, -15, 50, 28, .05, 0xc8ccd6, .1);
+    for (const x of [-24, 24]) for (const z of [-26, -16, -6]) { box(x, 0, z, .4, 1.3, .4, 0xffffff); }
+    for (const x of [-24, 24]) fence(x, -16, 0, 1, 20, 0xd8283c);
+    xtree(0, -16, 2.6);
+    for (const [x, z] of [[-18, -27], [18, -27], [-18, -4], [18, -4]]) lampWreath(x, z);
+    for (const s of [-1, 1]) { globe(s * 9, 0, -29, 4); col(s * 9, -29, 1.6, 4); bigCane(s * 4, -30, 7); }
+    // the factory: brick ground floor, cream upper floor with a gallery, huge snowy roof, candy-striped chimneys
+    room(0, zc, W, D, 0, H, brick, { doors: { 0: 6, 1: 4, 3: 4, 2: 3 }, base: 0x7a3a32, shutters: 0x1f6a3a, wh: 2.2, wy: 1.6, ww: 1.4, doorH: 4.5 });
     floor(0, zc, W, D, .1, 0x8a5a38, .15);
-    // mezzanine along the back with two staircases
-    floor(0, zc + 6.5, W, 9, H, 0x9a6a40, .3); rail(0, zc + 2, 1, 0, W - 8, H);
-    for (const s of [-1, 1]) stairs(s * (W / 2 - 2.2), zc - 1.5, 0, 1, 5.6, 2.2, .1, H, 0x9a6a40);
-    room(0, zc, W, D, H, H2, cream, { th: .4, shutters: 0x1f6a3a, beams: true });
-    gable(0, zc, W, D, H + H2, 5, 0xc83a3a);
-    for (const x of [-9, 0, 9]) { box(x, H + H2 + 1.5, zc + 9, 1.6, 5, 1.6, brick); col(x, zc + 9, 1, H + H2 + 6.5); K.smoke.push({ x: WX(x, zc + 9), y: T.F.y + H + H2 + 7, z: WZ(x, zc + 9), white: 1 }); }
-    // conveyor belts carrying presents
-    for (const z of [zc - 5, zc - .5]) {
-      box(-2, .1, z, 20, .85, 1.6, 0x3a3a44); box(-2, .95, z, 20.2, .08, 1.4, 0x22222a);
-      for (let x = -11; x <= 7; x += 1.2) cyl(x, z - .85, .12, .12, .1, .5, 0xffd23f, 6);
-      for (let x = -10; x <= 7; x += 2.6) present(x, 1.03, z, .8, .7, .8, GIFT[(x + 20 | 0) % 6][0], GIFT[(x + 20 | 0) % 6][1], 0);
-      wall(-2, z, 1, 0, 20, 1.6, .1, 1, 0x3a3a44);
+    floor(0, zc + 8, W, 10, H, 0x9a6a40, .3); floor(-W / 2 + 2, zc - 3, 4, 12, H, 0x9a6a40, .3); floor(W / 2 - 2, zc - 3, 4, 12, H, 0x9a6a40, .3);
+    rail(0, zc + 3, 1, 0, W - 8, H); for (const s of [-1, 1]) rail(s * (W / 2 - 4), zc - 3, 0, 1, 10, H);
+    for (const s of [-1, 1]) stairs(s * (W / 2 - 6.5), zc + 1, 1 * -s, 0, 8, 2.2, .1, H, 0x9a6a40);
+    room(0, zc, W, D, H, H2, cream, { shutters: 0x1f6a3a, beams: true, wh: 1.8 });
+    gable(0, zc, W, D, H + H2, 8, 0xc83a3a, 0, 1.2);
+    for (const x of [-15, 0, 15]) { for (let k = 0; k < 6; k++) box(x, H + H2 + 2 + k * 1.2, zc + 10, 1.8, 1.2, 1.8, k % 2 ? 0xffffff : 0xd8283c); col(x, zc + 10, 1.1, H + H2 + 9.2); K.smoke.push({ x: WX(x, zc + 10), y: T.F.y + H + H2 + 9.6, z: WZ(x, zc + 10), white: 1 }); }
+    // a big clock and sign over the door
+    { const g = new THREE.CylinderGeometry(2.2, 2.2, .3, 24); g.rotateX(Math.PI / 2); put(g, 0, H + 2.6, zc - D / 2 - .3, 0, 0xfff3d6, T.GLOW); box(0, H + 2.6, zc - D / 2 - .5, .15, 1.6, .1, 0x1a1a1a); box(.5, H + 2.6, zc - D / 2 - .5, 1.1, .15, .1, 0x1a1a1a); }
+    box(0, 5, zc - D / 2 - .4, 9, 1.4, .2, 0xffd23f); box(0, 5.15, zc - D / 2 - .52, 8.4, 1.1, .1, 0xd8283c);
+    // assembly lines with toys and presents riding along
+    for (const [z, k0] of [[zc - 6, 0], [zc - 1, 3]]) {
+      box(-4, .1, z, 26, .85, 1.8, 0x3a3a44); box(-4, .95, z, 26.2, .08, 1.6, 0x22222a); wall(-4, z, 1, 0, 26, 1.8, .1, 1, 0x3a3a44);
+      for (let x = -16; x <= 8; x += 1.3) cyl(x, z - .95, .12, .12, .1, .5, 0xffd23f, 6);
+      for (let x = -15, k = k0; x <= 8; x += 2.4, k++) { if (k % 3 === 2) { sph(x, 1.3, z, .32, 0x9a6a40); sph(x, 1.75, z, .24, 0x9a6a40); } else if (k % 3) box(x, 1.03, z, .6, .6, .6, BULB[k % 6], .3); else present(x, 1.03, z, .8, .7, .8, GIFT[k % 6][0], GIFT[k % 6][1], 0); }
+      // the machines at the end of each line
+      box(12, .1, z, 4, 4.2, 3.2, k0 ? 0x2a8a4a : 0x3a6ad8); col(12, z, 2.2, 4.3); cyl(12, z, .8, 1.1, 1.6, 4.3, 0xc8c8d0, 8);
+      for (const q of [-1, 1]) { const g = new THREE.TorusGeometry(.8, .22, 4, 8); put(g, 12 + q * 1, 2.4, z - 1.65, 0, 0xffd23f); }
+      for (let k = 0; k < 6; k++) box(9.9, .6 + k * .55, z - 1 + (k % 2) * 2, .12, .2, .2, BULB[k], 0, T.GLOW);
+      sph(12, 6.4, z, .5, 0xff3b3b, 1, 1, 1, 0, T.GLOW);
     }
-    // toy machines with blinking lights
-    for (const [x, z, c] of [[11, zc - 5, 0x3a6ad8], [11, zc - .5, 0x2a8a4a]]) {
-      box(x, .1, z, 3.2, 3.2, 2.6, c); col(x, z, 1.8, 3.3); cyl(x, z, .6, .9, 1.4, 3.3, 0xc8c8d0, 8); box(x - 1.65, 1.2, z, .1, 1.4, 1.6, 0x101018);
-      for (let k = 0; k < 5; k++) box(x - 1.7, .5 + k * .5, z - .9 + (k % 2) * 1.8, .12, .18, .18, BULB[k], 0, T.GLOW);
-      sph(x + .6, 3.3 + 1.6, z, .5, 0xffd23f, 1, 1, 1, 0, T.GLOW);
+    // wrapping stations: tables with paper rolls, ribbon spools and half-wrapped presents
+    for (const x of [-16, -9, -2]) {
+      table(x, zc + 5, 3.4, 1.6, .1, 0); for (let k = 0; k < 3; k++) { const g = new THREE.CylinderGeometry(.18, .18, 1.4, 8); g.rotateZ(Math.PI / 2); put(g, x - .8 + k * .3, 1.1, zc + 5.3 - k * .2, .3, BULB[(k + x + 30) % 6]); }
+      present(x + 1, .92, zc + 5, .7, .6, .7, GIFT[(x + 20) % 6][0], GIFT[(x + 20) % 6][1], .2); chair(x, zc + 5.9, .1, 0);
     }
-    xtree(-10, zc + 6.5, 1.25, H + .1); presents(9, zc + 7, 7, 1.8, H + .1, 3);
-    for (const x of [-12, 12]) for (const z of [zc + 8.5]) { shelf(x, z, .1, Math.PI, 2.4); }
-    table(-2, zc + 8, 5, 1.4, H + .1, 0); for (const x of [-4, -2, 0]) chair(x, zc + 8.8, H + .1, 0); candles(-1.5, zc + 8, H + .92, 3);
-    fireplace(-14.6, zc + 1, .1, -Math.PI / 2, H + H2 + 2); chandelier(0, zc - 3, H - 1.2, 1.4); carpet(0, zc - 8, 6, 3, .1, 0x7a1f2a);
-    crate(-5, .25, zc - 8); crate(5, .25, zc - 8); crate(0, H + .25, zc + 6); crate(8, H + .25, zc + 9); med(-12, .25, zc - 6); mats(12, .25, zc + 8, 15); crate(-8, H + .25, zc + 9);
-    // sleigh hangar out front (open on one side) with a parked spare sleigh
-    for (const [x, z] of [[-14, -20], [-4, -20], [-14, -12], [-4, -12]]) { box(x, 0, z, .4, 4.5, .4, 0x6f4a2a); col(x, z, .3, 4.5); }
-    gable(-9, -16, 11, 9, 4.5, 2.2, 0xc83a3a);
-    box(-9, .3, -16, 2.2, 1.1, 4, 0xc8202c); box(-9, 1.4, -14.6, 2.2, 1.3, .3, 0xc8202c); box(-9, .1, -16, 2.4, .15, 4.6, 0xffd23f); crate(-9, 1.45, -16.5);
-    presents(6, -16, 9, 2.6, 0, 7); xtree(8, -26, 1.3); cane(-2, -24, 6, 1.1); cane(2, -24, 6, 1.1, 0, Math.PI);
-    for (const x of [-14, 14]) lampWreath(x, -12);
-    banner(-3, 3.4, zc - 11.3, 0, 0x1f6a3a); banner(3, 3.4, zc - 11.3, 0, 0xc8202c);
+    presents(14, zc + 7, 10, 3.2, .1, 4); xtree(-19, zc + 8, 1.4, .1); for (const [x, z] of [[-21, zc - 10], [21, zc - 10]]) bigCane(x, z, 6);
+    deck(W, D, .1, H, 0, zc);
+    // Santa's office upstairs: desk, the naughty-or-nice list, a hearth and his armchair
+    table(0, zc + 9, 4, 1.8, H + .1, 0); box(0, H + .92, zc + 8.6, 1.4, .05, .9, 0xfff3d6); { const g = new THREE.CylinderGeometry(.12, .12, 1.6, 8); g.rotateZ(Math.PI / 2); put(g, 0, H + 1, zc + 8.1, 0, 0xfff3d6); }
+    sofa(0, zc + 10.8, H + .1, 0, 0xc8202c); hearth(-8, zc + 12.4, H + .1, 0); carpet(0, zc + 8, 10, 6, H + .1, 0x8a1f2a, 0xffd23f); globe(3, H + .95, zc + 9.2, .8);
+    toyShelf(8, zc + 12.4, H + .1, Math.PI, 3); toyShelf(12, zc + 12.4, H + .1, Math.PI, 3); xtree(17, zc + 9, 1, H + .1);
+    crate(-6, .25, zc - 10); crate(6, .25, zc - 10); crate(0, .25, zc + 2); crate(-12, .25, zc + 9); crate(0, H + .25, zc + 6); crate(15, H + .25, zc + 6); crate(-W / 2 + 2, H + .25, zc - 7);
+    med(-18, .25, zc - 4); med(10, H + .25, zc + 10); mats(18, .25, zc + 9, 15); mats(-15, H + .25, zc + 10, 15);
+    // elf cottages either side of the plaza
+    for (const s of [-1, 1]) sub(s * 38, -12, s * -Math.PI / 2, () => elfHome(0, 0, 0, s > 0 ? 1 : 3));
+    for (const s of [-1, 1]) sub(s * 38, 4, s * -Math.PI / 2, () => elfHome(0, 0, 0, s > 0 ? 2 : 4));
   };
+
+  // The Great Tree: a pine as tall as a mountain with a village of tree houses in its branches
+  WB.bigtree = function () {
+    cyl(0, 0, 5.5, 3.6, 34, 0, 0x5a3a26, 12, true);
+    const tiers = [[18, 32, 26], [36, 25, 22], [52, 18, 20], [66, 12, 18], [78, 7, 14]];
+    tiers.forEach(([base, r, h], i) => {
+      const g = new THREE.ConeGeometry(r, h, 14, 1, true); g.translate(0, h / 2, 0); put(g, 0, base, 0, i * .3, [0x1d5a38, 0x22663f, 0x1a5233, 0x206040, 0x1d5a38][i], T.ROOFS);
+      const s = new THREE.ConeGeometry(r * .45, h * .3, 14, 1, true); s.translate(0, h * .85, 0); put(s, 0, base, 0, i * .3, 0xf4f9ff, T.ROOFS);
+      for (let k = 0; k < 10 - i; k++) { const a = k / (10 - i) * TAU + i, f = .3 + (k % 3) * .2, rr = r * (1 - f) + .8; sph(Math.cos(a) * rr, base + h * f, Math.sin(a) * rr, 1.6 - i * .15, BULB[(k + i) % 6], 1, 1, 1, 1, T.GLOW); }
+      for (let k = 0; k < 60 - i * 8; k++) { const f = k / (60 - i * 8), a = f * TAU * 3 + i, y = base + h * (.15 + f * .6), rr = r * (1 - (.15 + f * .6)) + .4; box(Math.cos(a) * rr, y, Math.sin(a) * rr, .5, .5, .5, BULB[k % 6], 0, T.TWINK); }
+    });
+    { const g = new THREE.OctahedronGeometry(4, 0); g.scale(1, 1.3, .45); put(g, 0, 94, 0, 0, 0xffe066, T.GLOW); }
+    const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffe08a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); st.position.set(WX(0, 0), T.F.y + 94, WZ(0, 0)); st.scale.setScalar(60); T.ctx.world.add(st);
+    // a spiral ramp round the trunk up to two rings of tree houses
+    const ramp = (a0, a1, y0, y1, r) => { const n = 6; for (let k = 0; k < n; k++) { const a = lerp(a0, a1, (k + .5) / n), da = (a1 - a0) / n, x = Math.cos(a) * r, z = Math.sin(a) * r; plat(x, z, -Math.sin(a), Math.cos(a), r * Math.abs(da) + .3, 2.4, lerp(y0, y1, k / n), lerp(y0, y1, (k + 1) / n), 0x9a6a40, .3); } };
+    ramp(0, Math.PI * 1.5, .1, 7, 7.2); ramp(Math.PI * 1.5, Math.PI * 3, 7, 13, 7.2);
+    for (const [y, r0] of [[7, 0], [13, Math.PI / 4]]) {
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, x = Math.cos(a) * 9.4, z = Math.sin(a) * 9.4; plat(x, z, -Math.sin(a), Math.cos(a), 7.6, 2.4, y, y, 0x9a6a40, .3); }
+      for (let k = 0; k < 4; k++) {
+        const a = r0 + k / 4 * TAU, x = Math.cos(a) * 16, z = Math.sin(a) * 16;
+        plat(Math.cos(a) * 12.2, Math.sin(a) * 12.2, Math.cos(a), Math.sin(a), 4, 1.6, y, y, 0x9a6a40, .3); rail(Math.cos(a) * 12.2 + Math.sin(a) * .85, Math.sin(a) * 12.2 - Math.cos(a) * .85, Math.cos(a), Math.sin(a), 4, y);
+        sub(x, z, Math.PI / 2 - a, () => {
+          floor(0, 0, 6.4, 5.4, y, 0x9a6a40, .35); room(0, 0, 5.6, 4.6, y, 3, [0xd8283c, 0x2a8a4a, 0xffd23f, 0x3a6ad8][k], { doors: { 0: 1.4 }, ww: .8, wh: .9, th: .3 });
+          gable(0, 0, 5.6, 4.6, y + 3, 2.2, 0x5a3a2a, 0, .4); carpet(0, .5, 3, 2, y + .1, 0x8a1f2a); cocoa(1.3, .9, y + .1, 2); globe(-1.8, y + .1, 1.4, .7);
+          crate(-1, y + .35, -.6); if ((k + y) % 2) med(1.2, y + .35, -1); else mats(1.2, y + .35, -1, 10);
+          for (const [px, pz] of [[-3, -2.5], [3, -2.5], [-3, 2.5], [3, 2.5]]) box(px, 0, pz, .35, y, .35, 0x5a3a26);
+        });
+      }
+    }
+    // log cabins round the foot of the tree
+    for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + Math.PI / 4; sub(Math.cos(a) * 26, Math.sin(a) * 26, -a - Math.PI / 2, () => WB.cabin(k)); }
+    presents(0, -8, 10, 3, 0, 2);
+  };
+
+  // Frostpeak Ice Castle: packed-snow walls, ice towers and a glowing ice keep with a slide
+  WB.icecastle = function () {
+    const S = 30, H = 9;
+    // packed snow walls with rounded snowball crenellations and a gate
+    room(0, 0, S * 2, S * 2, 0, H, SNOW, { th: 2, doors: { 0: 7, 2: 5 }, doorH: 6, win: false });
+    for (const [cx, cz, ax, az] of [[0, -S, 1, 0], [S, 0, 0, 1], [0, S, 1, 0], [-S, 0, 0, 1]]) {
+      const nx = cx === 0 ? 0 : -Math.sign(cx), nz = cz === 0 ? 0 : -Math.sign(cz);
+      plat(cx + nx * .6, cz + nz * .6, ax, az, S * 2, 3, H + .05, H + .05, 0xe6eef6, .3);
+      for (let t = -S + 1.5; t <= S - 1.5; t += 3) sph(cx + ax * t - nx * .7, H + .6, cz + az * t - nz * .7, .85, SNOW, 1, .9, 1, 1);
+      for (let t = -S + 2; t <= S - 2; t += 4) box(cx + ax * t - nx * 1.05, 2, cz + az * t - nz * 1.05, ax ? 3.6 : .1, .1, az ? 3.6 : .1, 0xd6e2ee);
+    }
+    for (const s of [-1, 1]) plat(s * (S - 3.5), 4, 0, 1, 20, 2.8, 0, H + .05, 0xe6eef6, .35);
+    // ice towers at the corners
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const tx = sx * S, tz = sz * S;
+      ice(() => { cyl(tx, tz, 5.5, 4.6, 22, 0, ICE, 10, false, T.GEMS); col(tx, tz, 5.5, 22); });
+      cone(tx, tz, 5.8, 12, 22, ICE2, 10, T.GEMS); floor(tx, tz, 8, 8, H + .05, 0xe6eef6, .2); crate(tx, H + .25, tz);
+      for (let k = 0; k < 6; k++) box(tx + Math.cos(k) * 4.7, 13 + (k % 3) * 2.5, tz + Math.sin(k) * 4.7, .8, 1.2, .8, 0x7ad3ff, k, T.GLOW);
+    }
+    // the ice keep: two floors of glowing ice, a throne, and a spire you can see across the island
+    ice(() => {
+      room(0, 10, 24, 18, 0, 7, ICE, { doors: { 0: 4, 1: 2.5, 3: 2.5 }, th: .6, winC: 0x4fd0ff });
+      floor(0, 10, 24, 18, .1, 0xd8eef8, .2); floor(0, 14.5, 24, 9, 7, 0xd8eef8, .3); stairs(-9, 6, 0, 1, 8, 2.2, .1, 7, 0xd8eef8);
+      room(0, 10, 24, 18, 7, 6, ICE2, { th: .5, winC: 0x4fd0ff });
+    });
+    floor(0, 10, 24.6, 18.6, 13, 0xe6eef6, .4);
+    cone(0, 10, 9, 30, 13, ICE, 8, T.GEMS); for (const [x, z] of [[-10, 2], [10, 2], [-10, 18], [10, 18]]) cone(x, z, 2.2, 12, 13, ICE2, 6, T.GEMS);
+    stairs(10, 14, 0, -1, 8, 2.2, 7, 13, 0xd8eef8);
+    // the throne room
+    box(0, .1, 16.5, 3.6, 1, 2.4, ICE2, 0, T.GEMS); box(0, 1.1, 17.4, 3.6, 4, .6, ICE2, 0, T.GEMS); col(0, 16.8, 2, 5); for (let k = -1; k <= 1; k++) crystal(k * 1.3, 17.6, 2.5, .4, 0x9ee7ff, 0, 0, 5);
+    carpet(0, 8, 4, 12, .1, 0x2f4a8a, 0xbfe6ff); chest(3, 16, .1, Math.PI, true); chest(-3, 16, .1, Math.PI, true);
+    for (let k = 0; k < 4; k++) { const x = -9 + k * 6; box(x, .1, 3, 1, 3, 1, ICE2, .3, T.GEMS); col(x, 3, .7, 3); sph(x, 3.8, 3, .7, 0x7ad3ff, 1, 1, 1, 1, T.GLOW); }
+    // an ice slide from the wall-walk down into the courtyard
+    plat(S - 10, -14, -1, 0, 16, 2.4, H, .1, 0xbfe6ff, .3); for (const s of [-1, 1]) wall(S - 10, -14 + s * 1.25, 1, 0, 16, .2, .1, H + .8, 0xd8eef8);
+    for (const [x, z] of [[-15, -18], [15, 22], [-18, 20]]) { snowman(x, z, 1.6, 0); }
+    for (let k = 0; k < 8; k++) sph(-20 + (k % 4) * 1.1, .45, -20 + Math.floor(k / 4) * 1.1, .5, SNOW);
+    crate(-12, .25, 10); crate(12, .25, 10); crate(0, 7.25, 14); crate(-6, 7.25, 16); med(6, 7.25, 12); crate(0, .25, -15); mats(-20, .25, -10, 15); crate(20, .25, 15);
+    xtree(0, -12, 1.8);
+  };
+
+  // Aurora Ice Hotel: two floors carved from glowing ice, with ice beds, an ice bar and sculptures
+  WB.icehotel = function () {
+    const W = 22, D = 14, H = 4.6, H2 = 4.2;
+    ice(() => {
+      room(0, 0, W, D, 0, H, ICE, { doors: { 0: 3, 2: 2 }, th: .7, winC: 0x4fd0ff, wh: 1.6 });
+      floor(0, 0, W, D, .1, 0xe0f2fb, .2); floor(-2, 0, W - 4, D, H, 0xe0f2fb, .3); stairs(9.2, 0, 0, 1, 7, 2, .1, H, 0xe0f2fb);
+      room(0, 0, W, D, H, H2, ICE2, { th: .6, winC: 0x4fd0ff });
+      floor(0, 0, W + .8, D + .8, H + H2, 0xe0f2fb, .5);
+    });
+    for (let x = -W / 2; x <= W / 2; x += 2.2) for (const s of [-1, 1]) box(x, 0, s * (D / 2 + .38), .3, H + H2, .1, 0x7ad3ff, 0, T.GLOW);
+    for (const s of [-1, 1]) cone(s * (W / 2 - 1), -D / 2 - .5, 1, 5, H + H2, ICE, 6, T.GEMS);
+    sign(0, 3.6, -D / 2 - .45, 0, 0x4fd0ff);
+    // ice bar and lounge downstairs
+    box(-6, .1, 3, 6, 1.1, 1, ICE2, 0, T.GEMS); col(-6, 3, 1, 1.2); for (let k = 0; k < 5; k++) cyl(-8 + k, 3, .1, .1, .22, 1.2, [0xd8283c, 0x9ee7ff][k % 2], 8);
+    for (const x of [-7, -4.5]) { cyl(x, 1.3, .35, .35, .7, .1, ICE2, 8, true, T.GEMS); }
+    for (const [x, z] of [[2, -3], [5, -3]]) { box(x, .1, z, 1.6, .5, 1.6, ICE2, 0, T.GEMS); box(x, .6, z, 1.6, .1, 1.6, 0xe8e0d0); col(x, z, .9, .7); }
+    // ice swan sculpture
+    sph(3, 1.1, 2.5, .9, ICE, 1.3, .8, 1, 1, T.GEMS); { const g = new THREE.TorusGeometry(.6, .18, 5, 10, Math.PI); g.rotateY(Math.PI / 2); put(g, 3, 1.6, 3.1, 0, ICE, T.GEMS); } box(3, 0, 2.5, 1.4, .6, 1.4, ICE2, 0, T.GEMS); col(3, 2.5, 1, 2);
+    xtree(-9, -4.5, .7, .1); deck(W, D, .1, H);
+    // ice beds with fur blankets upstairs
+    for (const x of [-8, -4, 0, 4]) { box(x, H + .1, 3.5, 2, .6, 3, ICE2, 0, T.GEMS); box(x, H + .7, 3.6, 1.9, .2, 2.6, 0xe8e0d0); box(x, H + .9, 4.6, 1.4, .2, .6, 0xffffff); col(x, 3.5, 1.1, H + 1); }
+    carpet(-2, -2, 8, 3, H + .1, 0x2f4a8a, 0xbfe6ff); globe(6, H + .1, -4, 1.1);
+    crate(-2, .25, -3); crate(7, .25, 4); crate(-6, H + .35, -3); crate(2, H + .35, -4); med(-8, H + .35, -1); mats(6, .25, -5, 15);
+  };
+
+  // Crystal Palace: a ring of crystal walls under a dome of crystal spires
+  WB.crystal = function () {
+    const r = 12, h = 8;
+    ice(() => { polyRoom(r, 10, 0, h, 0xc8b8ff, 0, .6); floor(0, 0, r * 2, r * 2, .1, 0xe8e0ff, .2); });
+    const rn = mulberry(51);
+    for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * TAU; crystal(Math.cos(a) * (r + 1.2), Math.sin(a) * (r + 1.2), 12 + rn() * 8, 1.4, [0xc9b8ff, 0x9ee7ff, 0xffb8e8][k % 3], -Math.cos(a) * .2, a, 0); }
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; crystal(Math.cos(a) * 5, Math.sin(a) * 5, 16, 1.6, 0xd8c8ff, -Math.cos(a) * .35, a, h - 2); }
+    crystal(0, 0, 22, 2.4, 0xe8dcff, 0, 0, h);
+    floor(0, 0, r * 1.7, r * 1.7, h, 0xe8e0ff, .3); stairs(-6, 3, 0, -1, 10, 2, .1, h, 0xe8e0ff);
+    box(0, .1, 6, 3, 1, 2, 0xc8b8ff, 0, T.GEMS); box(0, 1.1, 7, 3, 3.6, .5, 0xc8b8ff, 0, T.GEMS); col(0, 6.4, 1.8, 4.5);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; crystal(Math.cos(a) * 8.5, Math.sin(a) * 8.5, 2 + (k % 3), .5, [0xff8fd8, 0x9ee7ff, 0xc39bff][k % 3], 0, a); }
+    for (let k = 0; k < 5; k++) sph(Math.cos(k * 1.26) * 4, h - 1.5, Math.sin(k * 1.26) * 4, .5, 0xe8dcff, 1, 1.4, 1, 0, T.GLOW);
+    crate(3, .25, -3); crate(-3, .25, -4); crate(0, h + .25, -3); chest(3, 5, .1, Math.PI, true); med(5, h + .25, 2); mats(-4, .25, 5, 15);
+  };
+
+  // Jingle's Giant Toy Store: an open toy hall with a gallery, teddies, rocking horses, soldiers, dolls and a train
+  WB.toystore = function () {
+    const W = 28, D = 20, H = 9;
+    room(0, 0, W, D, 0, H, 0xffe8f0, { doors: { 0: 5, 1: 3, 3: 3 }, base: 0xd8283c, wh: 2.6, wy: 1.4, ww: 2.2, doorH: 4.2, winC: 0xfff3d6 });
+    floor(0, 0, W, D, .1, 0xe8d8c0, .15); floor(0, 6.5, W, 7, 4.5, 0xd8b890, .3); rail(0, 3, 1, 0, W - 6, 4.5); stairs(-11.5, -1, 0, 1, 7, 2, .1, 4.5, 0xd8b890);
+    floor(0, 0, W + 1, D + 1, H, 0xffe8f0, .4); for (let x = -W / 2; x <= W / 2; x += 2) box(x, H - .2, 0, 1, .3, D + 1.2, x % 4 ? 0xd8283c : 0xffffff);
+    // striped awnings and a giant sign
+    for (let k = 0; k < 14; k++) box(-W / 2 + 1 + k * 2, 4.4, -D / 2 - 1, 2, .2, 2, k % 2 ? 0xd8283c : 0xffffff, 0);
+    box(0, H + .4, -D / 2 - .2, 16, 2.6, .4, 0x3a6ad8); for (let k = 0; k < 7; k++) sph(-6 + k * 2, H + 1.7, -D / 2 - .5, .7, BULB[k % 6], 1, 1, .4, 0, T.GLOW);
+    teddy(-11, 7, 1.6, 0); teddy(10, -6, 1.2, 0); teddy(11, 7, 1, 0, 4.5);
+    rockingHorse(-6, -5, 1.4, .4); rockingHorse(4, 7, 1, -.3, 4.5); rockingHorse(-3, 6, 1, .5, 4.5);
+    for (const x of [-8, -4, 4, 8]) nutcracker(x, -8, .9, 0);
+    for (let k = 0; k < 4; k++) doll(-9 + k * 1.3, 6.5, .8, [0xff6fae, 0x7ab8ff, 0xffd23f, 0xc39bff][k], 4.5);
+    for (const x of [-12.6, 12.6]) toyShelf(x, -2, .1, x < 0 ? Math.PI / 2 : -Math.PI / 2, 4);
+    toyShelf(-6, D / 2 - .4, 4.5, Math.PI, 4); toyShelf(6, D / 2 - .4, 4.5, Math.PI, 4);
+    // a toy train circling a tree in the middle of the shop floor
+    { const g = new THREE.TorusGeometry(4.5, .12, 4, 36); g.rotateX(Math.PI / 2); put(g, 2, .15, -.5, 0, 0x5a3a26); }
+    xtree(2, -.5, 1);
+    const train = model(() => { for (let k = 0; k < 4; k++) { const a = -k * .5, x = Math.cos(a) * 4.5, z = Math.sin(a) * 4.5; box(x, .2, z, .7, .7, 1.1, [0xc8202c, 0x2a8a4a, 0x3a6ad8, 0xffd23f][k], -a); } });
+    train.position.set(WX(2, -.5), T.F.y + .1, WZ(2, -.5)); T.ctx.world.add(train); K.anim.push({ t: 'spin', o: train, sp: .6 });
+    for (const [x, z, s, c] of [[9, 1, 1.6, 0xd8283c], [10.5, 3, 1.2, 0xffd23f], [9.5, 3.2, 1, 0x2a8a4a]]) { box(x, .1, z, s, s, s, c, .3); col(x, z, s * .7, s + .1); }
+    deck(W, D, .1, H);
+    crate(-4, .25, -2); crate(6, .25, 3); crate(0, 4.75, 8); crate(-8, 4.75, 8); med(8, 4.75, 8); mats(-10, .25, -7, 15);
+  };
+
+  // Elf Village: colourful homes on stilts joined by rope bridges, with a workshop in the middle
+  WB.elves = function () {
+    const Y = 4, homes = [];
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, x = Math.cos(a) * 20, z = Math.sin(a) * 20; homes.push([x, z, a]); }
+    homes.forEach(([x, z, a], k) => {
+      floor(x, z, 8, 7, Y, 0x9a6a40, .35); for (const [px, pz] of [[-3.6, -3.1], [3.6, -3.1], [-3.6, 3.1], [3.6, 3.1]]) { const wx = x + px, wz = z + pz; box(wx, 0, wz, .35, Y, .35, 0x6a3f24); col(wx, wz, .25, Y); }
+      elfHome(x, z, -a - Math.PI / 2, k, Y);
+      plat(x - Math.cos(a) * 6, z - Math.sin(a) * 6, Math.cos(a), Math.sin(a), 5, 1.4, .1, Y, 0x9a6a40, .25);
+    });
+    // rope bridges between neighbours (planks, rope rails, sagging slightly)
+    homes.forEach(([x, z], k) => {
+      const [x2, z2] = homes[(k + 1) % 6], mx = (x + x2) / 2, mz = (z + z2) / 2, L = hyp(x2 - x, z2 - z) - 7.4, ax = (x2 - x) / hyp(x2 - x, z2 - z), az = (z2 - z) / hyp(x2 - x, z2 - z);
+      plat(mx, mz, ax, az, L, 1.3, Y, Y, 0xb08050, .15);
+      for (let t = -L / 2; t <= L / 2; t += .6) box(mx + ax * t, Y - .05, mz + az * t, .1, .05, 1.4, 0x6a3f24, Math.atan2(-az, ax));
+      for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(.04, .04, L, 4); g.rotateZ(Math.PI / 2); put(g, mx - az * s * .7, Y + .9, mz + ax * s * .7, Math.atan2(-az, ax), 0xd8c8a8); wall(mx - az * s * .7, mz + ax * s * .7, ax, az, L, .1, Y, Y + 1, 0xd8c8a8); }
+    });
+    // the elves' toy workshop in the middle
+    room(0, 0, 10, 8, 0, 4, 0xffd23f, { doors: { 0: 2, 2: 2 }, base: 0xd8283c, shutters: 0x2a8a4a });
+    floor(0, 0, 10, 8, .1, 0xd8b890, .15); gable(0, 0, 10, 8, 4, 4, 0x2a8a4a, 0, .6);
+    for (const x of [-2.5, 2.5]) { table(x, 1.5, 2.6, 1.2, .1, 0); for (let k = 0; k < 3; k++) box(x - .8 + k * .8, .92, 1.5, .4, .4, .4, BULB[k + 2], k); }
+    toyShelf(-4.6, -1, .1, Math.PI / 2, 3); xtree(3.5, -2.5, .6, .1); deck(10, 8, .1, 4);
+    crate(0, .25, -1.5); crate(-1, .25, 3); med(3, .25, 0);
+    for (let k = 0; k < 6; k++) { const a = (k + .5) / 6 * TAU; lampWreath(Math.cos(a) * 12, Math.sin(a) * 12); }
+  };
+
+  // Frostline Station: a station hall, a long platform and a holiday train frozen in the ice
+  WB.station = function () {
+    // tracks
+    for (const z of [5, 12]) { for (const s of [-.7, .7]) box(0, .1, z + s, 80, .15, .15, 0x6a6a72); for (let x = -39; x <= 39; x += 1.4) box(x, 0, z, .3, .1, 2.2, 0x5a3a26); }
+    // platform and canopy
+    plat(0, 0, 1, 0, 50, 5, .9, .9, 0xb8b8c0, .9); for (const s of [-1, 1]) stairs(s * 26.5, 0, s, 0, 3, 4, 0, .9, 0xb8b8c0);
+    for (let x = -22; x <= 22; x += 6) { box(x, .9, -1.6, .3, 4, .3, 0x2a4a3a); col(x, -1.6, .25, 4.9); }
+    nosnow(() => {}); gable(0, -.5, 48, 5, 4.9, 1.4, 0x2a4a3a, 0, .4);
+    for (let x = -20; x <= 20; x += 8) { box(x, 3.9, -.2, .9, .9, .2, 0xfff3d6, 0, T.GLOW); }
+    // the station hall with a clock tower
+    room(0, -8, 18, 8, 0, 5, 0xe8d8c0, { doors: { 0: 2.4, 2: 2.4 }, base: 0x7a7a80, shutters: 0x2a4a3a, wh: 1.8 });
+    floor(0, -8, 18, 8, .1, 0x9a948a, .15); gable(0, -8, 18, 8, 5, 3.4, 0x2a4a3a, 0, .8);
+    box(0, 0, -12.6, 3, 13, 3, 0xe8d8c0); col(0, -12.6, 1.8, 13); cone(0, -12.6, 2.4, 3, 13, 0x2a4a3a, 4, null, Math.PI / 4);
+    { const g = new THREE.CylinderGeometry(1, 1, .2, 20); g.rotateX(Math.PI / 2); put(g, 0, 10.6, -14.15, 0, 0xfff3d6, T.GLOW); }
+    for (let k = 0; k < 3; k++) bench(-6 + k * 4, -9, 2.4, .1, 0); counter(6, -6, 3.6, .1, 0); hearth(-7.5, -4.5, .1, 0, 9); xtree(7, -10.5, .7, .1); deck(18, 8, .1, 5);
+    crate(-4, .25, -6); crate(4, .25, -10); med(2, .25, -6);
+    // the train: a red steam engine and three carriages you can walk through
+    const engine = () => {
+      { const g = new THREE.CylinderGeometry(1.4, 1.4, 7, 14); g.rotateZ(Math.PI / 2); put(g, -2, 2.2, 0, 0, 0xc8202c); col(-4, 0, 1.6, 3.6); col(-1, 0, 1.6, 3.6); }
+      box(3, .6, 0, 4, 3.6, 3.2, 0x1f4a32); col(3, 0, 2, 4.2); cyl(-4.6, 0, .6, .8, 2, 3.4, 0x1a1a22, 8); box(-5.8, .4, 0, .6, 1.6, 3, 0x1a1a22);
+      for (let k = 0; k < 4; k++) { const g = new THREE.CylinderGeometry(.8, .8, .3, 12); g.rotateX(Math.PI / 2); for (const s of [-1, 1]) put(g.clone(), -4 + k * 2.2, .8, s * 1.55, 0, 0xd8283c); }
+      box(-2, 3.55, 0, 7, .3, 2.6, SNOW); wreath(-5.95, 2.2, 0, Math.PI / 2); sph(-5.95, 2.2, 0, .3, 0xfff3d6, 1, 1, .5, 0, T.GLOW);
+    };
+    sub(-30, 5, 0, engine);
+    for (let k = 0; k < 3; k++) sub(-18 + k * 13, 5, 0, () => {
+      const L = 11.6, Wd = 3.4, c = [0x2a6a4a, 0xc8202c, 0x2f4a8a][k];
+      room(0, 0, L, Wd, .9, 3, c, { doors: { 0: 1.6, 1: 1.2, 3: 1.2 }, th: .25, ww: .9, wh: 1, winC: 0xfff3d6 });
+      floor(0, 0, L, Wd, 1, 0x9a6a40, .2); floor(0, 0, L + .4, Wd + .4, 3.9, c, .25); box(0, 4.15, 0, L, .3, Wd, SNOW);
+      box(0, .3, 0, L - 1, .6, Wd - .6, 0x1a1a22);
+      for (let x = -4; x <= 4; x += 2.6) { bench(x, .9, 1.4, 1, Math.PI / 2); }
+      for (let q = 0; q < 10; q++) { const g = new THREE.ConeGeometry(.08, .5, 4); g.rotateX(Math.PI); put(g, -L / 2 + .6 + q * 1.15, 3.75, -Wd / 2 - .15, 0, 0xd8f4ff, T.GEMS); }
+      presents(3.5, -.6, 4, .9, 1, k); crate(-3, 1.25, -.5); if (k === 1) med(0, 1.25, 1); if (k === 2) mats(-1, 1.25, 1, 15);
+      garland(-L / 2 + .3, -Wd / 2 + .3, L / 2 - .3, -Wd / 2 + .3, 3.4);
+    });
+    // a second, abandoned train on the far track, half buried in snow
+    for (let k = 0; k < 2; k++) sub(10 + k * 13, 12, .03, () => { room(0, 0, 11.6, 3.4, .9, 3, [0x6a3a3a, 0x3a4a5a][k], { doors: { 2: 1.6 }, th: .25, winC: 0x2c3d70 }); floor(0, 0, 11.6, 3.4, 1, 0x7a5a3a, .2); floor(0, 0, 12, 3.8, 3.9, 0x5a5a62, .25); box(0, 4.1, 0, 11.6, .7, 3.4, SNOW); sph(0, 0, 2.5, 3, SNOW, 2.4, .5, 1); crate(0, 1.25, 0); });
+    lampWreath(-24, -3); lampWreath(24, -3);
+  };
+
+  // Frozen Funland: ferris wheel, carousel, a frozen roller coaster you can run along, stalls and giant ornaments
+  WB.park = function () {
+    // ferris wheel
+    const wy = 16, wr = 13;
+    for (const s of [-1, 1]) for (const q of [-1, 1]) { const g = new THREE.BoxGeometry(.6, 17.5, .6); g.rotateZ(q * .42); g.translate(0, 8.4, 0); put(g, 14 + q * 3.5, 0, -6 + s * 2, 0, 0xffffff); }
+    col(10.5, -6, 1, 3); col(17.5, -6, 1, 3);
+    const wheel = model(() => {
+      for (const s of [-1, 1]) { const g = new THREE.TorusGeometry(wr, .25, 6, 40); put(g, 0, 0, s * 1.6, 0, 0xd8283c); }
+      for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, g = new THREE.BoxGeometry(.18, wr * 2, .18); g.rotateZ(a); for (const s of [-1, 1]) put(g.clone(), 0, 0, s * 1.6, 0, 0xffffff); }
+      for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, x = Math.cos(a) * wr, y = Math.sin(a) * wr; box(x, y - 2.4, 0, 1.8, 1.8, 2.4, BULB[k % 6]); box(x, y - .6, 0, 2, .2, 2.6, 0xffffff); }
+      for (let k = 0; k < 40; k++) { const a = k / 40 * TAU; box(Math.cos(a) * wr, Math.sin(a) * wr, -1.9, .3, .3, .3, BULB[k % 6]); }
+    }, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x222222 }));
+    wheel.position.set(WX(14, -6), T.F.y + wy, WZ(14, -6)); wheel.rotation.y = T.F.rot; T.ctx.world.add(wheel); K.anim.push({ t: 'sail', o: wheel, sp: .12 });
+    // carousel
+    const carousel = model(() => {
+      cyl(0, 0, 6, 6, .5, 0, 0xffd23f, 20); cyl(0, 0, 1, 1, 5, .5, 0xd8283c, 10);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, x = Math.cos(a) * 4.5, z = Math.sin(a) * 4.5; cyl(x, z, .08, .08, 4.5, .5, 0xffd23f, 6); box(x, 1.6, z, .5, .8, 1.4, [0xffffff, 0xf2c8a0, 0xc39bff, 0x7fe6c3][k % 4], -a); box(x, 2.3, z + Math.cos(a) * .5, .3, .6, .4, 0xffffff, -a); }
+    });
+    carousel.position.set(WX(-14, -8), T.F.y, WZ(-14, -8)); T.ctx.world.add(carousel); K.anim.push({ t: 'spin', o: carousel, sp: .5 });
+    col(-14, -8, 6.2, 5.6); nosnow(() => cone(-14, -8, 7, 3.6, 5.6, 0xd8283c, 16)); cone(-14, -8, 1, 2, 9, 0xffd23f, 8);
+    for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; box(-14 + Math.cos(a) * 6.8, 5.5, -8 + Math.sin(a) * 6.8, .25, .25, .25, BULB[k % 6], 0, T.TWINK); }
+    // the frozen roller coaster: a loop of ramps on posts that rises and falls
+    const N = 28, R0 = 15, cx = 0, cz = 14;
+    for (let k = 0; k < N; k++) {
+      const a0 = k / N * TAU, a1 = (k + 1) / N * TAU, hy = a => 1.5 + 5.5 * (Math.sin(a * 2) * .5 + .5) + 2 * Math.max(0, Math.sin(a)), x0 = cx + Math.cos(a0) * R0 * 1.4, z0 = cz + Math.sin(a0) * R0 * .7, x1 = cx + Math.cos(a1) * R0 * 1.4, z1 = cz + Math.sin(a1) * R0 * .7, L = hyp(x1 - x0, z1 - z0);
+      plat((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / L, (z1 - z0) / L, L + .2, 2, hy(a0), hy(a1), 0xbfe6ff, .3);
+      for (const s of [-1, 1]) box(x0 + s * .9 * -(z1 - z0) / L, 0, z0 + s * .9 * (x1 - x0) / L, .2, hy(a0), .2, 0xffffff);
+      box(x0, hy(a0) + .3, z0, .2, .2, .2, BULB[k % 6], 0, T.TWINK);
+    }
+    plat(cx + R0 * 1.4 + 2.5, cz, -1, 0, 5, 2, 0, 1.6, 0x9a6a40, .3);
+    sub(cx, cz, 0, () => { const car = 0xd8283c; box(-R0 * 1.4 + .3, 1.8, 0, 1.4, 1, 2.2, car); });
+    // stalls and giant ornaments
+    for (const [x, z, c] of [[-22, 6, 0xd8283c], [-22, 14, 0x2a8a4a], [22, -18, 0x3a6ad8]]) sub(x, z, x < 0 ? Math.PI / 2 : -Math.PI / 2, () => WB.cocoa(c === 0xd8283c ? 0 : 1));
+    for (const [x, z, c] of [[-4, -20, 0xd8283c], [4, -20, 0xffd23f], [0, -26, 0x3a6ad8], [26, 2, 0x2a8a4a]]) { sph(x, 2.4, z, 2.4, c, 1, 1, 1, 1, T.GEMS); cyl(x, z, .5, .5, .6, 4.7, 0xffd23f, 8); col(x, z, 2.3, 4.8); }
+    room(0, -12, 5, 4, 0, 3, 0xffe8f0, { doors: { 0: 1.4 }, ww: .9, wh: .9 }); nosnow(() => gable(0, -12, 5, 4, 3, 1.4, 0xd8283c)); crate(0, .25, -12);
+    xtree(-6, 0, 1.3); crate(-10, .25, 4); crate(10, .25, 20); crate(cx - R0 * 1.4, 8.3, cz); med(6, .25, -2); mats(20, .25, 8, 15);
+  };
+
+  // Snowman Hill: three snowmen taller than houses; the biggest has a room in its belly
+  WB.snowmen = function () {
+    const giant = (x, z, s, ry, inside) => sub(x, z, ry, () => {
+      const r1 = 7 * s, r2 = 5 * s, r3 = 3.6 * s, y2 = r1 * 1.6 + r2 * .8, y3 = y2 + r2 * .9 + r3 * .8;
+      { const g = new THREE.SphereGeometry(r1, 18, 12); g.scale(1, .9, 1); put(g, 0, r1 * .8, 0, 0, SNOW, T.ROOFS); }
+      { const g = new THREE.SphereGeometry(r2, 16, 10); put(g, 0, y2, 0, 0, SNOW, T.ROOFS); } { const g = new THREE.SphereGeometry(r3, 14, 10); put(g, 0, y3, 0, 0, SNOW, T.ROOFS); }
+      cyl(0, 0, r3 * .75, r3 * .75, r3 * 1.1, y3 + r3 * .6, 0x222228, 12); cyl(0, 0, r3 * 1.1, r3 * 1.1, .4 * s, y3 + r3 * .6, 0x222228, 14); box(0, y3 + r3 * .6 + .4 * s, 0, r3 * 1.5, .5 * s, r3 * 1.5, 0xd8283c);
+      { const g = new THREE.ConeGeometry(.6 * s, 3 * s, 6); g.rotateX(-Math.PI / 2); put(g, 0, y3, -r3 - 1.2 * s, 0, 0xff8a2a); }
+      for (const q of [-1, 1]) { sph(q * 1.2 * s, y3 + 1 * s, -r3 * .88, .4 * s, 0x1a1a1a); const g = new THREE.CylinderGeometry(.25 * s, .15 * s, 7 * s, 5); g.rotateZ(q * 1.1); put(g, q * (r2 + 2.4 * s), y2 + 1.6 * s, 0, 0, 0x5a3a26); }
+      for (let k = 0; k < 3; k++) sph(0, y2 + 2 * s - k * 1.8 * s, -r2 * .97, .45 * s, 0x1a1a1a);
+      { const g = new THREE.TorusGeometry(r2 * .78, .9 * s, 6, 16); g.rotateX(Math.PI / 2); put(g, 0, y2 + r2 * .6, 0, 0, 0xd8283c); }
+      col(0, 0, r1 * .9, y3 + r3 * 1.7);
+      if (inside) {   // a cosy den in the bottom snowball with a door in front
+        polyRoom(r1 * .78, 12, 0, 5, SNOW, 0, .5); floor(0, 0, r1 * 1.4, r1 * 1.4, .1, 0x9a6a40, .15); platC(0, 0, 1, 0, r1 * 1.5, r1 * 1.5, 5.1, 5.1, true);
+        T.ctx.COL[T.ctx.gidx(WX(0, 0), WZ(0, 0))].pop();   // you can walk into this one
+        cosy(r1 * 1.1, r1 * 1.1, .1, 5, 0, 2); crate(-2, .25, -1); crate(2, .25, 2); med(0, .25, 2.5);
+      }
+    });
+    giant(0, 4, 1.3, 0, true); giant(-17, -6, .9, .5); giant(16, -8, .75, -.4);
+    for (let k = 0; k < 14; k++) { const a = k * 1.7, d = 14 + (k % 4) * 3; sph(Math.cos(a) * d, .5, Math.sin(a) * d, .6 + (k % 3) * .3, SNOW); }
+    for (const [x, z] of [[-6, -16], [6, -16]]) { snowman(x, z, 1.4, 0); } crate(-10, .25, -14); crate(12, .25, 6); mats(0, .25, -14, 15);
+  };
+
+  // Reindeer Stables: a long stable with stalls, decorated sleighs, and a herd outside
+  WB.stables = function () {
+    const W = 28, D = 10, H = 5;
+    logRoom(0, 4, W, D, 0, H, { doors: { 0: 3, 1: 2.4, 3: 2.4 }, shutters: 0xd8283c });
+    floor(0, 4, W, D, .1, 0xd8c8a8, .15); gable(0, 4, W, D, H, 4, 0x7a3a32, 0, 1);
+    for (let k = 0; k < 6; k++) { const x = -11.5 + k * 4.6; wall(x + 2.3, 6.5, 0, 1, 5, .2, 0, 1.6, LOG2); sub(x, 7, Math.PI, () => deer(k === 2, 1)); box(x, 2.6, 8.95, 1.6, .5, .1, 0xffd23f); }
+    for (let k = 0; k < 4; k++) wreath(-10 + k * 6.6, 3.4, -1.3, 0);
+    sleigh(-6, 1.5, 1.2, Math.PI / 2); sleigh(6, 1.5, 1.2, -Math.PI / 2, 0, 0x2a6a4a);
+    for (let k = 0; k < 5; k++) { box(-12 + k * .6, .1, 1, .1, 1.8, .1, 0x6a3f24); } box(-11, 1.8, 1, 3, .1, .2, 0x6a3f24);
+    deck(W, D, .1, H, 0, 4); hearth(12, 8.5, .1, 0, H + 5);
+    crate(-3, .25, 1); crate(10, .25, 2); med(0, .25, 3); crate(-13, .25, 7);
+    // paddock fence (candy striped) and the herd
+    for (const [cx, cz, ax, az, l] of [[0, -18, 1, 0, 30], [-15, -9, 0, 1, 18], [15, -9, 0, 1, 18]]) fence(cx, cz, ax, az, l, 0xd8283c);
+    sleigh(0, -10, 1.6, 0, 0); xtree(-20, 0, 1);
+    K.herds.push({ x: WX(0, -9), z: WZ(0, -9), r: 12, n: 7, rudolph: true });
+  };
+
+  // Christmas Market: rows of stalls, giant ornaments, fires and an alpine lodge at the end
+  WB.market = function () {
+    floor(0, -2, 12, 50, .05, 0xc8ccd6, .1);
+    let k = 0;
+    for (const s of [-1, 1]) for (let z = -24; z <= 12; z += 6) {
+      const x = s * 7.5, ry = s > 0 ? -Math.PI / 2 : Math.PI / 2, cc = [0xd8283c, 0x1f6a3a, 0x3a6ad8, 0xffd23f][k % 4];
+      sub(x, z, ry, () => {
+        for (const [px, pz] of [[-2.2, -1.5], [2.2, -1.5], [-2.2, 1.5], [2.2, 1.5]]) { box(px, 0, pz, .2, 2.8, .2, 0x6f4a2a); col(px, pz, .2, 2.8); }
+        nosnow(() => gable(0, 0, 4.6, 3.4, 2.8, 1.1, cc, 0, .3));
+        counter(0, -1.2, 4, 0, 0); for (let q = 0; q < 3; q++) present(-1.3 + q * 1.3, 1.05, -1.2, .5, .45, .5, GIFT[(q + k) % 6][0], GIFT[(q + k) % 6][1], 0);
+        if (k % 3 === 0) globe(1.6, 1.05, -.2, .8); else if (k % 3 === 1) cocoa(1.6, 0, 0, 2); else toyShelf(1.6, .9, 0, Math.PI, 1.4);
+        garland(-2.2, -1.6, 2.2, -1.6, 2.7); lampWreath(0, -2.4);
+      });
+      if (k % 3 === 0) crate(x - s * 3.4, .25, z); k++;
+    }
+    for (const z of [-18, -6, 6]) brazier(0, z, 0);
+    for (const [x, z, c] of [[-3, -12, 0xd8283c], [3, 0, 0xffd23f], [-3, 10, 0x3a6ad8]]) { sph(x, 1.6, z, 1.5, c, 1, 1, 1, 1, T.GEMS); cyl(x, z, .3, .3, .4, 3.1, 0xffd23f, 8); col(x, z, 1.4, 3.2); }
+    xtree(0, -30, 1.7);
+    sub(0, 25, Math.PI, () => WB.lodge(1));
+    med(0, .25, -3); mats(2, .25, -14, 15);
+  };
+
+  // Frostbloom Greenhouse: glass domes over beds of glowing winter flowers
+  WB.greenhouse = function () {
+    const dome = (x, z, r, i) => sub(x, z, 0, () => {
+      ice(() => polyRoom(r, 14, 0, 2.6, 0xd8f4ff, 0, .25));
+      { const g = new THREE.SphereGeometry(r + .1, 16, 8, 0, TAU, 0, Math.PI / 2); put(g, 0, 2.6, 0, 0, 0xcff4ff, T.GEMS); }
+      { const g = new THREE.SphereGeometry(r + .1, 16, 8, 0, TAU, 0, Math.PI / 2); put(g, 0, 2.6, 0, 0, 0xcff4ff, T.ROOFS); }
+      for (let k = 0; k < 6; k++) { const g = new THREE.TorusGeometry(r + .15, .1, 4, 20, Math.PI); g.rotateY(k / 6 * Math.PI); put(g, 0, 2.6, 0, 0, 0xffffff); }
+      coneRoofC(0, 0, r, 2.6, r * .9);
+      floor(0, 0, r * 1.8, r * 1.8, .1, 0x7a5a3a, .15);
+      const rn = mulberry(60 + i);
+      for (let k = 0; k < 18; k++) { const a = rn() * TAU, d = 1.5 + rn() * (r - 2.5), px = Math.cos(a) * d, pz = Math.sin(a) * d; cyl(px, pz, .04, .04, .7, .1, 0x3a8a4a, 4); sph(px, .85, pz, .22, [0xff8fd8, 0x9ee7ff, 0xc39bff, 0xffffff, 0xffd23f][k % 5], 1, .6, 1, 0, T.GLOW); }
+      for (let k = 0; k < 4; k++) crystal(Math.cos(k * 1.6) * (r - 1.8), Math.sin(k * 1.6) * (r - 1.8), 1.5, .35, 0x9ee7ff, 0, k);
+      crate(0, .25, 1); if (i) med(1.5, .25, -1);
+    });
+    dome(0, 0, 9, 0); dome(-15, 5, 6, 1); dome(14, 6, 6, 2);
+    cyl(0, 0, 1.6, 1.8, .7, .1, 0xd8f4ff, 12, true, T.GEMS); crystal(0, 0, 2, .6, 0x9ee7ff, 0, 0, .8);
+    for (const [x, z] of [[-7, 3], [7, 3]]) plat(x, z, 1, 0, 2, 2, .1, .1, 0x9a8a78, .1);
+    lampWreath(-5, -11); lampWreath(5, -11);
+  };
+
+  // Present Plaza: three giant presents to explore round a tree
+  WB.presents = function () {
+    floor(0, 0, 40, 40, .05, 0xd0d4de, .1);
+    giftHouse(-12, -6, 12, 10, 0xd8283c, 0xffd23f, .3, 0); giftHouse(12, -4, 11, 9, 0x2a8a4a, 0xffffff, -.25, 1); giftHouse(0, 13, 10, 8, 0x3a6ad8, 0xffd23f, 3.14, 2);
+    xtree(0, -2, 1.6);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + .2, d = 22; present(Math.cos(a) * d, 0, Math.sin(a) * d, 2.4, 2, 2.4, GIFT[k % 6][0], GIFT[k % 6][1], a); col(Math.cos(a) * d, Math.sin(a) * d, 1.6, 2.3); }
+    for (const [x, z] of [[-6, -18], [6, -18]]) lampWreath(x, z);
+  };
+
+  // Gingerbread Village: cookie houses round a candy square, a chocolate stream with a peppermint bridge
+  WB.ginger = function () {
+    floor(0, 0, 18, 18, .05, 0xffd6e6, .1);
+    for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; box(Math.cos(a) * 8.6, .05, Math.sin(a) * 8.6, 1.2, .1, 1.2, k % 2 ? 0xffffff : 0xd8283c, a); }
+    const ANG = [70, 125, 180, 235, 290, 345];
+    ANG.forEach((deg, i) => { const a = deg * Math.PI / 180, d = 25; ginger(Math.cos(a) * d, Math.sin(a) * d, i % 2 ? 9 : 10, i % 2 ? 7 : 8, 4.2, i, Math.PI / 2 - a + Math.PI); });
+    // the big gingerbread hall with two floors
+    sub(0, 34, Math.PI, () => {
+      nosnow(() => { room(0, 0, 14, 10, 0, 4.4, COOKIE, { doors: { 0: 2.4 }, base: CHOC, winC: 0xff6fae }); room(0, 0, 14, 10, 4.4, 3.8, 0xc07a40, { winC: 0x7fe6c3 }); gable(0, 0, 14, 10, 8.2, 4, 0xff9ed0, 0, 1); });
+      floor(0, 0, 14, 10, .1, 0xe9b886, .15); floor(-1, 0, 12, 10, 4.4, 0xe9b886, .3); stairs(6, 0, 0, 1, 7, 1.6, .1, 4.4, 0xe9b886);
+      for (const [x, z] of [[-7, -5], [7, -5], [-7, 5], [7, 5]]) box(x, 0, z, .5, 8.2, .5, ICING);
+      cosy(13, 9, .1, 4.4, 13, 1); bed(-4, 2, 4.5, Math.PI, 0xff6fae); bed(-1.5, 2, 4.5, Math.PI, 0x7fe6c3); toyShelf(3, 4.6, 4.5, Math.PI, 2.4);
+      crate(2, .25, -2); crate(-3, 4.75, -2); med(3, 4.75, 0); mats(-4, .25, -3, 15);
+    });
+    // a chocolate stream with a peppermint bridge
+    floor(0, -36, 60, 6, -.25, CHOC, .1); plat(0, -36, 0, 1, 9, 3, .1, .1, 0xffffff, .5);
+    for (const s of [-1, 1]) { const g = new THREE.TorusGeometry(4.5, .3, 6, 16, Math.PI); g.rotateY(Math.PI / 2); put(g, s * 1.6, .2, -36, 0, 0xd8283c); }
+    const rn = mulberry(31);
+    for (let k = 0; k < 24; k++) { const a = rn() * TAU, d = 12 + rn() * 28, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(z + 36) < 5) continue; const kind = k % 3; if (kind === 0) gumdrop(x, z, .8 + rn() * .9, [0xff4f6f, 0x7fe6c3, 0xffd23f, 0xb48cff, 0xff9ed0][k % 5]); else if (kind === 1) lolly(x, z, 2 + rn() * 2, [0xff6fae, 0x7fe6c3, 0xffd23f][k % 3]); else cane(x, z, 3 + rn() * 3, .9); }
+    xtree(0, 0, 1.5); crate(5, .25, 5); crate(-5, .25, -5);
+  };
+  // Snowball Fort: walls of packed snow blocks, lookout towers and piles of snowballs
+  WB.snowfort = function () {
+    const S = 18, H = 3.4;
+    for (const [cx, cz, ax, az, gap] of [[0, -S, 1, 0, 4], [S, 0, 0, 1, 0], [0, S, 1, 0, 3], [-S, 0, 0, 1, 0]]) {
+      const segs = gap ? [[-(S + gap / 2) / 2 - gap / 4, S - gap / 2], [(S + gap / 2) / 2 + gap / 4, S - gap / 2]] : [[0, S * 2]];
+      for (const [o, len] of segs) {
+        wall(cx + ax * o, cz + az * o, ax, az, len, 1.6, 0, H, SNOW);
+        for (let t = -len / 2; t < len / 2; t += 1.2) for (let y = 0; y < H; y += .8) box(cx + ax * (o + t + .6 + (y % 1.6 ? .6 : 0) - .6), y, cz + az * (o + t + .6 + (y % 1.6 ? .6 : 0) - .6), ax ? 1.1 : 1.7, .75, az ? 1.1 : 1.7, y % 1.6 ? 0xeef3f8 : 0xe2eaf2);
+        for (let t = -len / 2 + .6; t < len / 2; t += 1.6) sph(cx + ax * (o + t), H + .3, cz + az * (o + t), .55, SNOW, 1, .8, 1, 0);
+      }
+    }
+    for (const [x, z] of [[-S, -S], [S, -S], [-S, S], [S, S]]) { cyl(x, z, 3, 2.6, 7, 0, SNOW, 10, true); floor(x, z, 5, 5, 7, 0xe6eef6, .2); plat(x + (x > 0 ? -3.5 : 3.5), z, x > 0 ? 1 : -1, 0, 5, 1.6, 0, 7, 0xe6eef6, .3); box(x, 7, z, .2, 3, .2, 0x6a3f24); box(x + .7, 9, z, 1.4, .9, .06, BULB[(x + z) > 0 ? 0 : 3]); crate(x, 7.25, z); }
+    for (let k = 0; k < 6; k++) { const x = -8 + (k % 3) * 8, z = -4 + Math.floor(k / 3) * 8; for (let q = 0; q < 6; q++) sph(x + (q % 3) * .5, .3 + Math.floor(q / 3) * .45, z, .3, SNOW); }
+    for (const [x, z] of [[-6, 6], [6, -8]]) { wall(x, z, 1, 0, 5, 1, 0, 1.6, SNOW); }
+    snowman(0, 0, 1.6, 0); crate(-4, .25, 8); crate(5, .25, 4); med(-10, .25, -10); mats(10, .25, 10, 15);
+  };
+
   // Candy Cane Forest
   WB.canes = function () {
     const r = mulberry(37);
@@ -224,57 +764,6 @@
     // a little candy hut in the middle
     K._noSnow = 1; room(0, 0, 7, 6, 0, 3.6, 0xf6d6e4, { doors: { 0: 1.6 }, shutters: 0x7fe6c3 }); floor(0, 0, 7, 6, .1, 0xe9b886, .15); gable(0, 0, 7, 6, 3.6, 2.4, 0xff6fae); K._noSnow = 0;
     bed(-2.3, 1.6, .1, Math.PI, 0xff6fae); chest(2.4, 2, .1, Math.PI, true); crate(0, .25, 0); crate(-1.5, .25, -1);
-  };
-  // Toymaker's District: toy shops round a square with a toy train circling a giant tree
-  WB.toys = function () {
-    const shops = [[-19, -8, Math.PI / 2, 0x3a6ad8], [19, -8, -Math.PI / 2, 0x2a8a4a], [-19, 12, Math.PI / 2, 0xffd23f], [19, 12, -Math.PI / 2, 0x8a4ab0]];
-    shops.forEach(([x, z, ry, rc], i) => sub(x, z, ry, () => {
-      const W = 10, D = 8, H = 4.4;
-      room(0, 0, W, D, 0, H, [0xf6ecd9, 0xffe1c2, 0xeadfcc, 0xf2d8d8][i], { doors: { 0: 2 }, timber: true, base: 0x9a948a, shutters: rc });
-      floor(0, 0, W, D, .1, 0xa0703f, .15); gable(0, 0, W, D, H, 2.8, rc);
-      counter(0, 1.5, 5, .1, 0); shelf(-4.7, 0, .1, Math.PI / 2, 2.4); shelf(4.7, 0, .1, -Math.PI / 2, 2.4);
-      for (let k = 0; k < 4; k++) present(-2.5 + k * 1.6, 1.05, 1.5, .5, .5, .5, GIFT[(k + i) % 6][0], GIFT[(k + i) % 6][1], 0);
-      box(-3, .1, -2.4, .8, .8, .8, BULB[i]); box(-3, .9, -2.4, .6, .6, .6, BULB[i + 1]); sph(3, .6, -2.4, .5, BULB[i + 2], 1, 1, 1, 1);
-      crate(1.5, .25, -1); if (i % 2) med(-1.5, .25, 0); else mats(-1.5, .25, 0, 10);
-      sign(0, 3, -4.3, 0, rc);
-    }));
-    floor(0, 2, 28, 34, .05, 0xc8c0b8, .1);
-    for (const [x, z] of [[-4, -16], [4, -16], [-4, 20], [4, 20]]) nutcracker(x, z, 1.25, 0);
-    xtree(0, 2, 2.2);
-    // giant toy blocks
-    for (const [x, z, s, c] of [[-10, -14, 2.4, 0xd8283c], [-8, -12.4, 1.6, 0x3a6ad8], [11, 18, 2.2, 0xffd23f], [9.5, 16, 1.4, 0x2a8a4a]]) { box(x, 0, z, s, s, s, c, .3); col(x, z, s * .7, s); }
-    // the toy train (an animated model going round the tree)
-    { const g = new THREE.TorusGeometry(11, .18, 4, 48); g.rotateX(Math.PI / 2); put(g, 0, .12, 2, 0, 0x5a3a26); }
-    const train = model(() => {
-      for (let k = 0; k < 5; k++) {
-        const a = -k * .32, x = Math.cos(a) * 11, z = Math.sin(a) * 11, ry = -a;
-        if (k === 0) { box(x, .2, z, 1.4, 1.4, 2.4, 0xc8202c, ry); cyl(x, z, .35, .45, 1, 1.6, 0x1a1a22, 8); box(x, 1.6, z, 1.5, 1, 1, 0x1a1a22, ry); }
-        else box(x, .2, z, 1.3, 1.1, 2, [0x2a8a4a, 0x3a6ad8, 0xffd23f, 0x8a4ab0][k % 4], ry);
-        for (const s of [-1, 1]) sph(x + Math.cos(ry) * s * .7, .3, z - Math.sin(ry) * s * .7, .28, 0x1a1a22, 1, 1, .4, 0);
-      }
-    });
-    train.position.set(WX(0, 2), T.F.y, WZ(0, 2)); T.ctx.world.add(train); K.anim.push({ t: 'spin', o: train, sp: .45 });
-    for (const x of [-12, 12]) lampWreath(x, 2);
-  };
-  // Winter Marketplace: a street of stalls ending at the inn
-  WB.market = function () {
-    floor(0, -2, 12, 50, .05, 0xb8b0a8, .1);
-    let k = 0;
-    for (const s of [-1, 1]) for (let z = -24; z <= 12; z += 6) {
-      const x = s * 7.5, ry = s > 0 ? -Math.PI / 2 : Math.PI / 2, cc = [0xd8283c, 0x1f6a3a, 0x3a6ad8, 0xffd23f][k % 4];
-      sub(x, z, ry, () => {
-        for (const [px, pz] of [[-2.2, -1.5], [2.2, -1.5], [-2.2, 1.5], [2.2, 1.5]]) { box(px, 0, pz, .2, 2.8, .2, 0x6f4a2a); col(px, pz, .2, 2.8); }
-        K._noSnow = 1; gable(0, 0, 4.6, 3.4, 2.8, 1.1, cc, 0, .3); K._noSnow = 0;
-        counter(0, -1.2, 4, 0, 0); for (let q = 0; q < 3; q++) present(-1.3 + q * 1.3, 1.05, -1.2, .5, .45, .5, GIFT[(q + k) % 6][0], GIFT[(q + k) % 6][1], 0);
-        barrel(1.6, 1, 0); crateD(-1.5, .9, 0, .7); lantern(0, -1.9, 2.3);
-      });
-      if (k % 3 === 0) crate(x - s * 3.4, .25, z); k++;
-    }
-    for (const z of [-18, -6, 6]) brazier(0, z, 0);
-    xtree(0, -30, 1.7);
-    sub(0, 25, Math.PI, () => MB.inn());
-    for (const [x, z] of [[-4, -28], [4, -28], [-4, 18], [4, 18]]) lampWreath(x, z);
-    med(0, .25, 0); mats(2, .25, -12, 15);
   };
   // Frostwind Harbor: piers out over the ice, two ships frozen in, a lighthouse and warehouses
   WB.harbor = function () {
@@ -331,7 +820,7 @@
     const H = K.Hfn, r = mulberry(41);
     // a decorated tree (and sometimes a snowman) beside the small buildings
     for (const p of K.minor) {
-      if (p.id === 'ruin' || p.id === 'camp' || p.id === 'watchtower') continue;
+      if (p.id === 'igloo' || p.id === 'cocoa' || p.id === 'giftbox') continue;
       at(p.x, p.z, p.y, p.rot); const d = p.r - .5; xtree(d, -d, .55 + (p.i % 3) * .1);
       if (p.i % 3 === 0) snowman(-d, -d, 1, 0);
     }
@@ -454,7 +943,9 @@
     }
   }
   K.setTheme = function (t, scene, hemi, sun) {
-    K.theme = t; const on = t === 'winter'; K.snowy = on ? snowy : null; K.herds = [];
+    K.theme = t; const on = t === 'winter'; K.snowy = on ? snowy : null; K.herds = []; K.yardId = on ? 'workshop' : 'castle';
+    // snowy paths: wreath lamp posts and little candy-cane posts along the way
+    K.roadLamp = on ? () => lampWreath(0, 0) : null; K.roadPost = on ? i => { if (i % 10 === 0) cane(0, 0, 1.4, .45); } : null;
     if (on && !WS && scene && K.sky0()) buildSky(scene);
     if (WS) { WS.g.visible = WS.snow.visible = on; if (!on) WS.sleigh.visible = WS.trail.visible = false; }
     if (WS || !on) recolour(on, scene, hemi, sun);

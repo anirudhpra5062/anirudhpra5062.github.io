@@ -346,8 +346,8 @@ kbd{font:800 13px Nunito;background:#203a2e;border:1px solid #3d6a55;border-bott
 <script src="party.js?v=2"></script>
 <script src="voice.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="kingdom.js?v=7"></script>
-<script src="winter.js?v=2"></script>
+<script src="kingdom.js?v=8"></script>
+<script src="winter.js?v=4"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -924,11 +924,11 @@ function startMatch(g){
  $('dmap').textContent=MAP.n;$('ddesc').textContent=MAP.d+` Mode: ${['','Solo','Duos','','Squads'][mode]}.`;
  planeSetup(num(g.seed,1));gameT=-FL.dur-WARM;warm=true;cdLast=0;jumpTap=false;following=!!SET.follow;$('vic').hidden=true;$('hud').classList.remove('won');
  for(const u of U){u.air=0;const p=yardSpot();u.x=p.x;u.z=p.z;u.y=p.y;u.vy=0;u.spawned=true;u.mesh.visible=true;u.tx=u.x;u.tz=u.z;u.ty=u.y;u.yaw=R()*TAU;u.wt=0}
- const c0=KINGDOM.pois.find(p=>p.id==='castle');camYaw=c0?Math.atan2(c0.x-me.x,c0.z-me.z):0;camPitch=-.15;show('play');$('bigmap').hidden=true;
- ann('Castle courtyard','Warm up! The plane leaves in '+WARM+' seconds.')}
+ const c0=KINGDOM.pois.find(p=>p.id===(KINGDOM.yardId||'castle'));camYaw=c0?Math.atan2(c0.x-me.x,c0.z-me.z):0;camPitch=-.15;show('play');$('bigmap').hidden=true;
+ ann(BIO.frozen?'Santa\'s Workshop':'Castle courtyard','Warm up! The plane leaves in '+WARM+' seconds.')}
 // ---------- warm-up: everyone waits in the castle courtyard ----------
 const WARM=20;let warm=false,cdLast=0;
-function yardSpot(){const c=KINGDOM.pois.find(p=>p.id==='castle');if(!c)return{x:0,z:0,y:hAt(0,0)};
+function yardSpot(){const c=KINGDOM.pois.find(p=>p.id===(KINGDOM.yardId||'castle'));if(!c)return{x:0,z:0,y:hAt(0,0)};
  for(let k=0;k<60;k++){const lx=rr(-21,21),lz=rr(-25,-3),x=c.x+lx*Math.cos(c.rot)+lz*Math.sin(c.rot),z=c.z-lx*Math.sin(c.rot)+lz*Math.cos(c.rot),g=groundAt(x,z,c.y+1);if(Math.abs(g-c.y)<.6&&!wallHit(x,z,c.y+1))return{x,z,y:g}}
  return{x:c.x,z:c.z-10,y:groundAt(c.x,c.z-10,c.y+1)}}
 // computer players wander around the courtyard (host only)
