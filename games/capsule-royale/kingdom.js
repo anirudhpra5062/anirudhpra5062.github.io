@@ -1526,7 +1526,7 @@
     sarco, horse, tent, campfire, brazier, deadTree, fence, rail, sign, model, mulberry, merge, C, PAL, B, MB, ICON, TINT, BULB,
     get F() { return F; }, get GLOW() { return GLOW; }, get GEMS() { return GEMS; }, get ROOFS() { return ROOFS; }, get TWINK() { return TWINK; }, get ctx() { return ctx; },
     WX: (lx, lz) => WX(lx, lz), WZ: (lx, lz) => WZ(lx, lz) };
-  K.sky0 = () => SKY;
+  K.sky0 = () => SKY; K.dragonModel = dragonModel;
   K.setTheme = function (t) { K.theme = t; };   // winter.js replaces this with the full version
   // ---------------------------------------------------------------- per-frame animation
   const rm = new THREE.Matrix4(), rq = new THREE.Quaternion(), re = new THREE.Euler(), rs = new THREE.Vector3(), rp = new THREE.Vector3();
