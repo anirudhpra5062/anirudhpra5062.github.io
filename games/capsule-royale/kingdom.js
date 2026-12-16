@@ -345,7 +345,6 @@
     ['falls', 'Silverveil Falls', 'Look behind the water', 24, 190, 650, 0, 20],
   ];
   K.plan = function (c) {
-    if (K.theme === 'zombie' && K.zplan) return K.zplan(c);
     K.pois = []; K.pads = []; K.minor = []; K.rooms = []; K.anim = []; K.walls = []; K.embers = []; K.smoke = []; K.flies = []; K.ravens = [];
     const { r, h0, V, nearRiver, SITES } = c;
     const free = (x, z, R) => K.pads.every(p => hyp(p.x - x, p.z - z) > p.r + R + 30) && SITES.every(s => hyp(s.x - x, s.z - z) > s.rad + R + 12);
@@ -1316,11 +1315,9 @@
   function gemMat() { return gemMatCache || (gemMatCache = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x2c2c55 })); }
   K.build = function (c) {
     ctx = c; PARTS = []; GEMS = []; GLOW = []; ROOFS = []; TWINK = []; OUT = PARTS; gemMatCache = null; K.Hfn = c.hT || c.hAt;
-    const ZM = K.theme === 'zombie', WB = K.theme === 'winter' && K.WB || ZM && K.ZB || {};
-    if (ZM) K.remap = K.zremap;
-    for (const p of K.pads) { const fn = (p.bf && (WB[p.bf] || B[p.bf] || MB[p.bf])) || WB[p.id] || (p.minor ? MB[p.id] : B[p.id]); if (!fn) continue; at(p.x, p.z, p.y, p.rot); try { fn(p.i || 0); } catch (e) { console.error('landmark', p.id, e); } }
-    for (const [name, fn] of [['roads', !ZM && roads], ['rocks', !ZM && outcrops], ['forest', !ZM && forest], ['extras', WB._extra]]) { if (!fn) continue; try { fn(c); } catch (e) { console.error(name, e); } }
-    if (ZM) K.remap = null;
+    const WB = K.theme === 'winter' && K.WB || {};
+    for (const p of K.pads) { const fn = WB[p.id] || (p.minor ? MB[p.id] : B[p.id]); if (!fn) continue; at(p.x, p.z, p.y, p.rot); try { fn(p.i || 0); } catch (e) { console.error('landmark', p.id, e); } }
+    for (const [name, fn] of [['roads', roads], ['rocks', outcrops], ['forest', forest], ['extras', WB._extra]]) { if (!fn) continue; try { fn(c); } catch (e) { console.error(name, e); } }
     const main = new THREE.Mesh(merge(PARTS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     main.castShadow = main.receiveShadow = true; c.world.add(main);
     // roofs are drawn from both sides, so from the attic (jumping on a top floor) you see the rafters, not the sky

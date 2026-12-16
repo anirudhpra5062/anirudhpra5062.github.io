@@ -128,8 +128,6 @@ const FEAT = (() => {
     return { x: cx, z: cz, y: Math.max(0, hAt(cx, cz)) };
   }
   const nearPoi = (x, z) => { let b = null, bd = 1e9; for (const p of KINGDOM.pois) { const d = H(p.x - x, p.z - z); if (d < bd) { bd = d; b = p; } } return b; };
-  // Zombie Survival uses none of this: clear it all out
-  F.off = function () { if (GRP) scene.remove(GRP); GRP = null; EV = []; BOSS = null; VAULT = null; FIN = null; KC = null; noise.length = 0; $('kcam').hidden = true; $('boss').hidden = true; Object.assign(M, { id: null, carrier: null, taken: 0, crate: null, drops: [], lost: 0 }); if (M.beam) M.beam.visible = false; };
   F.setup = function (seed, map) {
     SEED = seed; MID = map === 'winter' ? 'winter' : 'island'; const r = rng(seed * 7 + 3);
     if (GRP) scene.remove(GRP); GRP = new THREE.Group(); world.add(GRP); EV = []; BOSS = null; VAULT = null; FIN = null; KC = null; noise.length = 0;
@@ -571,8 +569,8 @@ const FEAT = (() => {
   // =========================================================== map rotation
   const MAPL = { random: ['🎲 Map rotation', 'A random map every match · tap to change'], island: ['🐉 Dragonspire Kingdom', 'Always this map · tap to change'], winter: ['❄️ Winter Wonderland', 'Limited time map · tap to change'] };
   F.nextMap = m => ({ random: 'island', island: 'winter', winter: 'random' })[m] || 'random';
-  F.pickMap = m => m === 'island' || m === 'winter' || m === 'zombie' ? m : (Math.random() < .5 ? 'island' : 'winter');
-  F.lobbyMap = function (el, m) { const l = MAPL[m] || MAPL.random; el.querySelector('b').textContent = l[0]; el.querySelector('span').textContent = l[1]; el.classList.toggle('on', m === 'winter'); el.classList.toggle('rot', m !== 'winter' && m !== 'zombie'); };
+  F.pickMap = m => m === 'island' || m === 'winter' ? m : (Math.random() < .5 ? 'island' : 'winter');
+  F.lobbyMap = function (el, m) { const l = MAPL[m] || MAPL.random; el.querySelector('b').textContent = l[0]; el.querySelector('span').textContent = l[1]; el.classList.toggle('on', m === 'winter'); el.classList.toggle('rot', m !== 'winter'); };
 
   // =========================================================== career profile and achievements
   const CK = 'cr3-career';

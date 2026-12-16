@@ -11,6 +11,7 @@
 */
 (function () {
   const ZM = window.ZM = { on: false };
+  const gMe = () => (typeof me !== 'undefined' ? me : null);
   const H = Math.hypot, T2 = Math.PI * 2, KG = window.KINGDOM;
   const clp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, rnd = Math.random, rr2 = (a, b) => a + rnd() * (b - a);
   const fmtN = n => Math.round(n).toLocaleString();
@@ -87,7 +88,10 @@
   function announce(t, s) { ann(t, s); }
   function emit(type, ...a) { const e = [++evSeq, type, ...a]; EVQ.push(e); if (EVQ.length > 40) EVQ.shift(); applyEv(e); }
   function act(type, ...a) { if (isH()) hostAct(me.slot, [0, type, ...a]); else inQ.push([++seqC, type, ...a]); }
-  function addPts(n, x, y, z) { if (n <= 0) return; n = Math.round(n * (dbl > 0 ? 2 : 1)); pts += n; popPts('+' + n, x, y, z); }
+  // difficulty: zombie health, damage and speed, and a points bonus
+  const DIFF = { 1: { n: 'Normal', hp: 1, dmg: 1, sp: 1, pts: 1 }, 2: { n: 'Hard', hp: 1.35, dmg: 1.3, sp: 1.08, pts: 1.25 }, 3: { n: 'Nightmare', hp: 1.8, dmg: 1.7, sp: 1.18, pts: 1.5 } };
+  let diff = 1; const DF = () => DIFF[diff] || DIFF[1];
+  function addPts(n, x, y, z) { if (n <= 0) return; n = Math.round(n * (dbl > 0 ? 2 : 1) * DF().pts); pts += n; ptsEarned += n; popPts('+' + n, x, y, z); }
   const popL = [];
   function popPts(t, x, y, z) { if (x == null) return; popL.push({ t, x, y: y + 2.2, z, life: 1 }); }
 
@@ -159,19 +163,19 @@
   ZM.start = function (g) {
     ZM.on = true; ended2 = false; G = KG.zgeo; evRand = rng(num(g.seed, 1) * 13 + 5);
     Zs.forEach(z => z.mesh && scene.remove(z.mesh)); Zs = []; zByid.clear(); zseq = 1;
-    R = { n: 0, ph: 'pre', t: 10, left: 0, alive: 0, spawnT: 0, maxA: 24, boss: null, hound: false, kills: 0 };
-    pts = 500; kills = 0; heads = 0; downs = 0; revives = 0; perks = {}; selfRev = 0; down = null; rvQ = null; power = false; dragonKey = false; relics = 0; escape = null; insta = 0; dbl = 0; blood = 0; fogK = 0; stormK = 0;
+    diff = clp(num(g.mode, 1), 1, 3) | 0; cineStart();
+    R = { n: 0, ph: 'pre', t: 18, left: 0, alive: 0, spawnT: 0, maxA: 24, boss: null, hound: false, kills: 0 };
+    pts = 500; ptsEarned = 0; kills = 0; heads = 0; downs = 0; revives = 0; perks = {}; selfRev = 0; down = null; rvQ = null; power = false; dragonKey = false; relics = 0; escape = null; insta = 0; dbl = 0; blood = 0; fogK = 0; stormK = 0;
     EVQ = []; evSeq = 0; evSeen = 0; inQ = []; hitQ = []; seqC = 0; lastIn.clear(); pkts.clear(); EP = []; HZ2 = []; SW = []; PWU.forEach(p => scene.remove(p.o)); PWU = []; popL.length = 0;
     W = { slots: [{ id: 'pistol', mag: 8, res: 72, up: 0 }], cur: 0, rl: 0 }; setUps();
     for (const u of U) { u.team = 0; u.max = 100; u.hp = 100; }
     if (ZG) scene.remove(ZG); ZG = new THREE.Group(); scene.add(ZG);
     for (const gt of G.gates) gt.open = false;
-    INT = []; OBJ = {}; buildGates(); buildStations(); buildObjectives(); theme(true); hudOn(true); darkenGround(); braziers();
+    INT = []; OBJ = {}; buildGates(); buildStations(); buildObjectives(); theme(true); hudOn(true); darkenGround(); G._dark = 1; braziers();
     $('boss').hidden = true;
-    ann('🧟 The Eternal Kingdom', 'Survive the plague. Kill zombies for points, then spend them on gates, weapons and perks.');
   };
   ZM.stop = function () {
-    if (!ZM.on) return; ZM.on = false; theme(false); hudOn(false);
+    if (!ZM.on && !ORIG && !ZSKY) return; ZM.on = false; theme(false); hudOn(false); cineEnd(true);
     Zs.forEach(z => z.mesh && scene.remove(z.mesh)); Zs = []; zByid.clear();
     if (ZG) { scene.remove(ZG); ZG = null; } $('boss').hidden = true; $('zint').hidden = true;
     for (const l of lights) l.intensity = 0; if (lantern) lantern.intensity = 0;
@@ -429,6 +433,7 @@
     $('zmates').innerHTML = U.filter(u => u.human && !u.local).map(u => { const p = pkts.get(u.slot) || {}; return `<div>${esc(u.name)}<b>${p.dn ? '🆘 down' : !u.alive ? 'out' : fmtN(p.pt || 0)}</b></div>`; }).join('');
     const dn = $('zdown'); dn.hidden = !down; if (down) dn.innerHTML = `<b>You're down!</b><span>${humans().length > 1 ? `A teammate can revive you · bleeding out in ${Math.ceil(down.t)}s` : selfRev > 0 ? `Getting back up… (${selfRev} left)` : ''}</span>`;
     $('obj').textContent = ''; $('prompt').textContent = '';
+    { const k = me.alive ? clp(1 - me.hp / me.max / .4, 0, 1) : 0, el = $('lowhp'); if (el) el.style.boxShadow = `inset 0 0 ${160 + k * 80}px ${40 + k * 60}px rgba(160,0,20,${(k * .55 + (down ? .35 : 0)).toFixed(2)})`; }
     // floating point numbers
     const pp = $('zpops'); let html = ''; const v = new THREE.Vector3();
     for (const p of popL) { v.set(p.x, p.y, p.z).project(cam); if (v.z > 1) continue; html += `<b style="left:${(v.x * .5 + .5) * 100}%;top:${(-v.y * .5 + .5) * 100}%;opacity:${p.life}">${p.t}</b>`; }
@@ -459,7 +464,7 @@
     W.rl = 0; setUps(); sfx('pick');
   }
   ZM.canFire = function (u) {
-    if (!ZM.on) return true; if (down || ended2) return false; const s = W.slots[W.cur];
+    if (!ZM.on) return true; if (down || ended2 || CI) return false; const s = W.slots[W.cur];
     if (W.rl > 0) return false; if (s.mag <= 0) { reload(); return false; } return true;
   };
   ZM.cd = u => WEAP[W.slots[W.cur].id].cd;
@@ -480,7 +485,7 @@
   ZM.jump = function (u) {   // Feather Step: a second jump in the air
     const j = KD('jump'); if (j && !u._jh && !u.ground && perks.feather && !u._dj && !down) { u._dj = 1; u.vy = 9; puff(u.x, u.y + .3, u.z, '#e8f4ff', 8, 3, .3); } if (u.ground) u._dj = 0; u._jh = j;
   };
-  ZM.speed = u => (perks.wind && u === me ? 1.2 : 1) * (down && u === me ? .18 : 1);
+  ZM.speed = u => (CI && u === me ? 0 : 1) * (perks.wind && u === me ? 1.2 : 1) * (down && u === me ? .18 : 1);
   function interactTick(dt) {
     if (!me || !me.alive || ended2) { $('zint').hidden = true; return; }
     let best = null, bd = 1e9;
@@ -601,7 +606,7 @@
     const el = hudEl.querySelector('#zround'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     if (boss) ann(`☠ Round ${n}: ${ZT[boss].n}`, 'A boss rises. It has three phases. Stay together.');
     else if (hound) ann(`🐺 Round ${n}: Hound Moon`, 'The wolves are coming. Back to a wall!');
-    else if (n > 1) ann(`Round ${n}`, n % 3 === 0 ? 'They are getting faster…' : '');
+    else bigRound(n, n === 1 ? 'Survive the night' : n % 3 === 0 ? 'They are getting faster' : DF().n);
     sfx('toll', .9); setTimeout(() => sfx('toll', .7), 900);
     if (me && me.alive && !down && n > 1) for (const s of W.slots) if (s.res < resOf(s) * .3) s.res = Math.round(resOf(s) * .3);   // a little ammo each round
   }
@@ -690,8 +695,8 @@
   function spawnZ(type, p, opts) {
     const t = ZT[type], z = { id: zseq++, type, x: p.x, y: p.y, z: p.z, tx: p.x, ty: p.y, tz: p.z, yaw: Math.random() * T2, vy: 0, hp: 0, max: 0, rise: t.boss || type === 'ghost' ? 0 : 1.2, atk: 0, ca: 0, wp: [], rp: Math.random(), st: { burn: 0, slow: 0, stun: 0 }, lx: p.x, lz: p.z, lt: 2.5, stk: 0, side: Math.random() < .5 ? 1 : -1, cd: 2 + Math.random() * 2, ph: 1, born: gameT };
     const np = Math.max(1, humans().length);
-    z.max = z.hp = t.boss ? (type === 'bdragon' ? 6000 : 4200) * t.hp * (1 + R.n / 20) * (1 + .6 * (np - 1)) : hpBase(Math.max(1, R.n)) * t.hp * (opts && opts.mini ? 3 : 1);
-    z.sp = t.sp * (R.n > 15 ? 1.12 : 1) * (blood > 0 ? 1.15 : 1);
+    z.max = z.hp = t.boss ? (type === 'bdragon' ? 6000 : 4200) * t.hp * (1 + R.n / 20) * (1 + .6 * (np - 1)) * DF().hp : hpBase(Math.max(1, R.n)) * DF().hp * t.hp * (opts && opts.mini ? 3 : 1);
+    z.sp = t.sp * DF().sp * (R.n > 15 ? 1.12 : 1) * (blood > 0 ? 1.15 : 1);
     if (type === 'walker' && R.n >= 3 && Math.random() < Math.min(.5, R.n * .04)) z.sp *= 1.6;   // some walkers start to run
     z.mesh = zMesh(type); z.mesh.position.set(p.x, p.y - (z.rise ? 2 : 0), p.z); scene.add(z.mesh);
     if (z.rise) { puff(p.x, p.y + .2, p.z, '#3a2e22', 14, 4, .8); }
@@ -845,22 +850,22 @@
     for (let i = EP.length; i--;) {
       const p = EP[i]; p.life -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.o.position.set(p.x, p.y, p.z); if (p.k === 'arrow') p.o.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz);
       let hit = p.life <= 0; const g = groundAt(p.x, p.z, p.y + .5);
-      if (me && me.alive && !down && Math.abs(me.x - p.x) < .8 && Math.abs(me.z - p.z) < .8 && p.y > me.y - .2 && p.y < me.y + 2.3) { damage(me, p.dmg, -1, p.k === 'ice' ? 'ice' : p.k === 'fireball' ? 'fire' : null); hit = true; }
+      if (me && me.alive && !down && Math.abs(me.x - p.x) < .8 && Math.abs(me.z - p.z) < .8 && p.y > me.y - .2 && p.y < me.y + 2.3) { damage(me, p.dmg * DF().dmg, -1, p.k === 'ice' ? 'ice' : p.k === 'fireball' ? 'fire' : null); hit = true; }
       if (p.y < g || wallHit(p.x, p.z, p.y)) hit = true;
       if (hit) { scene.remove(p.o); EP.splice(i, 1); puff(p.x, p.y + .3, p.z, p.k === 'flask' ? '#9aff5a' : p.k === 'ice' ? '#bfefff' : '#ff8a3a', 10, 4, .5);
         if (p.k === 'flask') HZ2.push({ k: 'poison', x: p.x, y: g, z: p.z, r: 3.5, t: 6, dps: 9, o: hazMesh('poison', 3.5, p.x, g, p.z) });
-        if ((p.k === 'ice' || p.k === 'meteor' || p.k === 'fireball') && me && H(me.x - p.x, me.z - p.z) < 3.5 && !down) damage(me, p.dmg * .6, -1, p.k === 'ice' ? 'ice' : 'fire');
+        if ((p.k === 'ice' || p.k === 'meteor' || p.k === 'fireball') && me && H(me.x - p.x, me.z - p.z) < 3.5 && !down) damage(me, p.dmg * .6 * DF().dmg, -1, p.k === 'ice' ? 'ice' : 'fire');
         if (p.k === 'meteor' && isH()) for (const z of Zs) if (!z.dead && H(z.x - p.x, z.z - p.z) < 3.5) hurtZ(z, 200, -1, 0);
       }
     }
     for (let i = HZ2.length; i--;) {
       const h = HZ2[i]; h.t -= dt; h.o[0].material.opacity = Math.min(.2, h.t * .2) * (.8 + Math.sin(gameT * 5 + h.x) * .2); h.o[1].material.opacity = Math.min(.25, h.t * .2) * (1 + Math.sin(gameT * 6) * .2);
-      if (me && me.alive && !down && H(me.x - h.x, me.z - h.z) < h.r && Math.abs(me.y - h.y) < 2.5) { damage(me, h.dps * dt, -1, null, 1); if (h.k === 'poison') me.st.poison = Math.max(me.st.poison, .5); if (h.k === 'ice') { me.st.slow = Math.max(me.st.slow, .5); me.slowMul = .55; } if (h.k === 'fire') me.st.burn = Math.max(me.st.burn, 1); }
+      if (me && me.alive && !down && H(me.x - h.x, me.z - h.z) < h.r && Math.abs(me.y - h.y) < 2.5) { damage(me, h.dps * DF().dmg * dt, -1, null, 1); if (h.k === 'poison') me.st.poison = Math.max(me.st.poison, .5); if (h.k === 'ice') { me.st.slow = Math.max(me.st.slow, .5); me.slowMul = .55; } if (h.k === 'fire') me.st.burn = Math.max(me.st.burn, 1); }
       if (h.t <= 0) { scene.remove(h.o[0]); scene.remove(h.o[1]); HZ2.splice(i, 1); }
     }
     for (let i = SW.length; i--;) {
       const s = SW[i]; s.r += s.sp * dt; s.o.scale.setScalar(Math.max(.1, s.r)); s.o.material.opacity = .9 * (1 - s.r / s.max);
-      if (!s.hit && me && me.alive && !down && Math.abs(H(me.x - s.x, me.z - s.z) - s.r) < .9 && me.y - s.y < 1.1) { s.hit = 1; damage(me, s.dmg, -1, null); me.vy = 8; me.ground = false; const l = H(me.x - s.x, me.z - s.z) || 1, nx = me.x + (me.x - s.x) / l * 2.5, nz = me.z + (me.z - s.z) / l * 2.5; if (!wallHit(nx, nz, me.y + 1)) { me.x = nx; me.z = nz; } shakeCam(.4); }
+      if (!s.hit && me && me.alive && !down && Math.abs(H(me.x - s.x, me.z - s.z) - s.r) < .9 && me.y - s.y < 1.1) { s.hit = 1; damage(me, s.dmg * DF().dmg, -1, null); me.vy = 8; me.ground = false; const l = H(me.x - s.x, me.z - s.z) || 1, nx = me.x + (me.x - s.x) / l * 2.5, nz = me.z + (me.z - s.z) / l * 2.5; if (!wallHit(nx, nz, me.y + 1)) { me.x = nx; me.z = nz; } shakeCam(.4); }
       if (s.r >= s.max) { scene.remove(s.o); SW.splice(i, 1); }
     }
   }
@@ -873,7 +878,7 @@
       if (z.dead || z.rise > 0) continue; const t = ZT[z.type]; z.ca -= dt;
       const reach = t.reach * (t.boss ? 1 : 1) * (t.dragon ? 1 : 1), dy = me.y - z.y;
       if (H(me.x - z.x, me.z - z.z) < reach && dy > -2 && dy < (t.dragon ? 8 : 2.4)) {
-        if (z.ca <= 0) { z.ca = t.atk; z.sw = .35; if (t.ghost && z.fade) continue; damage(me, t.dmg * (blood > 0 ? 1.2 : 1), -1, t.ghost ? 'ice' : null); if (t.wolf) { me.st.slow = Math.max(me.st.slow, .4); me.slowMul = .7; } }
+        if (z.ca <= 0) { z.ca = t.atk; z.sw = .35; if (t.ghost && z.fade) continue; damage(me, t.dmg * DF().dmg * (blood > 0 ? 1.2 : 1), -1, t.ghost ? 'ice' : null); if (t.wolf) { me.st.slow = Math.max(me.st.slow, .4); me.slowMul = .7; } }
       } else if (z.ca < .25) z.ca = .25;
     }
     // villagers get hit too (host decides)
@@ -1016,12 +1021,12 @@
   function portalModel(x, y, z) { const g = new THREE.Group(); const r = new THREE.Mesh(new THREE.TorusGeometry(2.2, .25, 8, 32), new THREE.MeshBasicMaterial({ color: 0x7affd8, fog: false })); r.position.y = 2.5; g.add(r); const d = new THREE.Mesh(new THREE.CircleGeometry(2, 32), new THREE.MeshBasicMaterial({ color: 0x2affb0, transparent: true, opacity: .45, side: THREE.DoubleSide, fog: false })); d.position.y = 2.5; g.add(d); const s = glowS(0x7affd8, 12, .8); s.position.y = 2.5; g.add(s); const bm = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 120, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x7affd8, transparent: true, opacity: .2, fog: false, depthWrite: false })); bm.position.y = 60; g.add(bm); g.position.set(x, y, z); ZG.add(g); return g; }
 
   function skyTick(dt, t) {
-    if (!ZSKY) return; const S = ZSKY, c = cam.position;
+    if (!ZSKY) return; const S = ZSKY, c = cam.position, me = ZM.on && gMe() ? gMe() : { x: c.x, y: c.y - 40, z: c.z, alive: false }, menu = !ZM.on;
     S.g.position.copy(c); S.g.scale.setScalar(Math.max(.2, cam.far / 1100));
     S.moonM.color.setHex(blood > 0 ? 0xff5a4a : 0xffffff); S.halo.material.color.setHex(blood > 0 ? 0xff2a2a : 0xd8e0ff);
     // fog: thick, thicker in the fog event, closer underground
-    const under = !!G.under.find(u => sec(me.x, me.z, me.y) === u.id), far = fogK > 0 ? 40 : under ? 60 : 95;
-    scene.fog.near = mix(scene.fog.near, fogK > 0 ? 2 : 6, dt * 2); scene.fog.far = mix(scene.fog.far, Math.min(far, SET.rd), dt * 2); scene.fog.color.setHex(blood > 0 ? 0x1a0608 : 0x0b0f14);
+    const under = !!G.under.find(u => sec(me.x, me.z, me.y) === u.id), far = menu ? 330 : CI ? mix(330, 95, clp((CI.t / CI.dur - .55) / .4, 0, 1)) : fogK > 0 ? 40 : under ? 60 : 95;
+    scene.fog.near = mix(scene.fog.near, menu || CI ? 40 : fogK > 0 ? 2 : 6, dt * 2); scene.fog.far = CI ? Math.min(far, SET.rd) : mix(scene.fog.far, Math.min(far, SET.rd), dt * 2); scene.fog.color.setHex(blood > 0 ? 0x1a0608 : 0x0b0f14);
     // rain falls around the camera
     const A = S.rain.geometry.attributes.position.array; S.rain.visible = !under;
     for (let i = 0; i < A.length; i += 6) { A[i + 1] -= 42 * dt; A[i + 4] -= 42 * dt; A[i] += 4 * dt; A[i + 3] += 4 * dt; if (A[i + 1] < c.y - 20) { const x0 = c.x + (Math.random() - .5) * 90, y0 = c.y + 25 + Math.random() * 20, z0 = c.z + (Math.random() - .5) * 90; A[i] = x0; A[i + 1] = y0; A[i + 2] = z0; A[i + 3] = x0 + .15; A[i + 4] = y0 - 1.1; A[i + 5] = z0; } }
@@ -1039,7 +1044,7 @@
     const T = KG.ztorch || []; if (T.length) { const near6 = []; for (const q of T) { const d = (q[0] - c.x) ** 2 + (q[2] - c.z) ** 2; if (d > 4900) continue; near6.push([d, q]); } near6.sort((a, b) => a[0] - b[0]); lights.forEach((l, i) => { const q = near6[i]; if (!q) { l.intensity = 0; return; } l.position.set(q[1][0], q[1][1], q[1][2]); l.intensity = 1.1 + Math.sin(t * 13 + i * 3) * .22 + Math.sin(t * 29 + i) * .12; }); }
     if (lantern) { lantern.position.set(me.x, me.y + 2.4, me.z); lantern.intensity = me.alive ? .55 : 0; }
     // ambience: moans in the dark, crows
-    ambT -= dt; if (ambT <= 0) { ambT = 3 + Math.random() * 5; const nz = Zs.filter(z => !z.dead && H(z.x - me.x, z.z - me.z) < 40); if (nz.length) moan(nz.length); else if (Math.random() < .4) crow(); }
+    ambT -= dt; if (ambT <= 0) { ambT = 3 + Math.random() * 5; const nz = Zs.filter(z => !z.dead && H(z.x - me.x, z.z - me.z) < 40); if (nz.length) moan(nz.length); else if (Math.random() < (menu ? .25 : .4)) crow(); }
   }
   let ambT = 4;
   function thunder() { if (!AC || !ZM.on) return; try { const v = SET.sfx * SET.master; if (v <= 0) return; const len = 2.4, b = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .985 + (Math.random() * 2 - 1) * .015; d[i] = l * 9 * Math.pow(1 - i / d.length, 1.6); } const s = AC.createBufferSource(); s.buffer = b; const g = AC.createGain(); g.gain.value = .5 * v; s.connect(g); g.connect(AC.destination); s.start(); } catch (e) { } }
@@ -1049,14 +1054,15 @@
   // ================================================================== the end
   function finish(win) {
     if (ended2) return; ended2 = true; ended = true; mouse.down = false; down = null;
-    const c = saveCareer(win);
+    const c = saveCareer(win); addHof(win);
     $('et').textContent = win ? '🌀 You escaped The Eternal Kingdom!' : `☠ The kingdom claims you`;
     $('end').classList.toggle('win', !!win);
-    $('es').textContent = win ? `You beat the Undead Dragon on round ${R.n}.` : `You survived ${R.n ? R.n - (R.ph === 'wave' ? 1 : 0) : 0} rounds. Best ever: round ${c.best}.`;
-    $('est').innerHTML = [['Round', R.n], ['Kills', kills], ['Headshots', heads], ['Points', fmtN(totalPts())], ['Revives', revives], ['Downs', downs]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join('');
+    $('es').textContent = win ? `You beat the Undead Dragon on round ${R.n}.` : `${DF().n}: you survived ${R.n ? R.n - (R.ph === 'wave' ? 1 : 0) : 0} rounds. Best ever: round ${c.best}.`;
+    $('est').innerHTML = [['Round', R.n], ['Kills', kills], ['Headshots', heads], ['Points earned', fmtN(totalPts())], ['Revives', revives], ['Downs', downs]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join('');
     $('eup').innerHTML = `<div class="zcard" style="--c:${CARDS[c.card] ? CARDS[c.card].c : '#3a2a4a'}"><b>${esc(SET.name || 'You')}</b><span>${esc(TITLES[c.title] ? TITLES[c.title].n : 'Survivor')}</span><i>${CARDS[c.card] ? CARDS[c.card].ic : '🧟'}</i></div>` + (c.newU.length ? `<p class="note">Unlocked: ${c.newU.map(esc).join(', ')}</p>` : '');
     $('again').textContent = PARTY && !isHost ? 'Waiting for host…' : 'Back to lobby'; $('again').disabled = !!PARTY && !isHost; $('watch').hidden = true;
     if (win) { me.won = true; sfx('kill'); }
+    musicSting(win);
     setTimeout(() => { if (ended && state === 'play') { releaseLock(); show('end'); } }, win ? 5000 : 2500);
   }
   let ptsEarned = 0; const totalPts = () => Math.max(ptsEarned, pts);
@@ -1068,21 +1074,21 @@
     skull: { n: 'Skull Crown', ic: '💀', c: '#4a3a1a', need: c => c.best >= 15 }, dragon: { n: 'Undead Dragon', ic: '🐉', c: '#1a3a2a', need: c => c.esc >= 1 }, crystal: { n: 'Storm Crystal', ic: '🔮', c: '#2a1a4a', need: c => c.storm >= 1 } };
   const WSKINS = { none: { n: 'Plain', c: null, need: c => true }, ember: { n: 'Ember rounds', c: 0xff6a1f, need: c => c.best >= 8 }, frost: { n: 'Frost rounds', c: 0x9fe8ff, need: c => c.kills >= 1000 }, void: { n: 'Void rounds', c: 0xb04aff, need: c => c.esc >= 1 } };
   ZM.unlockSkins = [['ghoul', c => c.best >= 5], ['plaguedoc', c => c.best >= 12], ['eternal', c => c.esc >= 1]];
-  function loadC() { try { return Object.assign({ best: 0, kills: 0, heads: 0, rev: 0, esc: 0, games: 0, storm: 0, title: 'surv', card: 'grave', wskin: 'none', got: [] }, JSON.parse(localStorage.getItem('cr3-zombies') || '{}')); } catch (e) { return { best: 0, kills: 0, heads: 0, rev: 0, esc: 0, games: 0, storm: 0, title: 'surv', card: 'grave', wskin: 'none', got: [] }; } }
+  function loadC() { try { return Object.assign({ best: 0, kills: 0, heads: 0, rev: 0, esc: 0, games: 0, storm: 0, title: 'surv', card: 'grave', wskin: 'none', got: [] }, JSON.parse(localStorage.getItem('cundead-career') || '{}')); } catch (e) { return { best: 0, kills: 0, heads: 0, rev: 0, esc: 0, games: 0, storm: 0, title: 'surv', card: 'grave', wskin: 'none', got: [] }; } }
   function saveCareer(win) {
     const c = loadC(), before = new Set(c.got); c.games++; c.best = Math.max(c.best, R.n); c.kills += kills; c.heads += heads; c.rev += revives; if (win) c.esc++; if (W.slots.some(s => s.id === 'storm')) c.storm++;
     const all = [...Object.entries(TITLES).filter(([, v]) => v.need(c)).map(([k, v]) => 'Title: ' + v.n), ...Object.entries(CARDS).filter(([, v]) => v.need(c)).map(([k, v]) => 'Calling card: ' + v.n), ...Object.entries(WSKINS).filter(([, v]) => v.need(c) && v.c).map(([k, v]) => 'Weapon skin: ' + v.n), ...ZM.unlockSkins.filter(([, f]) => f(c)).map(([k]) => 'Skin: ' + (SKIN && SKIN[k] ? SKIN[k].n : k))];
-    c.newU = all.filter(x => !before.has(x)); c.got = all; try { localStorage.setItem('cr3-zombies', JSON.stringify(Object.assign({}, c, { newU: undefined }))); } catch (e) { }
+    c.newU = all.filter(x => !before.has(x)); c.got = all; try { localStorage.setItem('cundead-career', JSON.stringify(Object.assign({}, c, { newU: undefined }))); } catch (e) { }
     return c;
   }
   ZM.career = loadC;
   ZM.skinOpen = id => { const f = ZM.unlockSkins.find(([k]) => k === id); return !f || f[1](loadC()); };
   ZM.renderCareer = function (el) {
     const c = loadC(); const pick = (obj, key, field) => Object.entries(obj).map(([k, v]) => { const ok = v.need(c); return `<button class="zpick${c[field] === k ? ' on' : ''}" ${ok ? '' : 'disabled'} data-f="${field}" data-k="${k}">${v.ic ? v.ic + ' ' : ''}${esc(v.n)}${ok ? '' : ' 🔒'}</button>`; }).join('');
-    el.innerHTML = `<h3>🧟 Zombie Survival</h3><div class="cst">${[['Best round', c.best], ['Kills', fmtN(c.kills)], ['Headshots', fmtN(c.heads)], ['Escapes', c.esc], ['Revives', c.rev], ['Games', c.games]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join('')}</div>
+    el.innerHTML = `<h3>🧟 Survivor record</h3><div class="cst">${[['Best round', c.best], ['Kills', fmtN(c.kills)], ['Headshots', fmtN(c.heads)], ['Escapes', c.esc], ['Revives', c.rev], ['Games', c.games]].map(([a, b]) => `<div><b>${b}</b><span>${a}</span></div>`).join('')}</div>
       <h4>Title</h4><div class="zrow">${pick(TITLES, 0, 'title')}</div><h4>Calling card</h4><div class="zrow">${pick(CARDS, 0, 'card')}</div><h4>Weapon skin</h4><div class="zrow">${pick(WSKINS, 0, 'wskin')}</div>
-      <p class="note">Unlock capsule skins by surviving: Ghoul (round 5), Plague Doctor (round 12), Eternal Knight (escape once). Everything here is earned by playing. Nothing is for sale.</p>`;
-    el.querySelectorAll('.zpick').forEach(b => b.onclick = () => { const c2 = loadC(); c2[b.dataset.f] = b.dataset.k; localStorage.setItem('cr3-zombies', JSON.stringify(c2)); ZM.renderCareer(el); });
+      <p class="note">Unlock capsule skins (in Cosmetics) by surviving: Ghoul (round 5), Plague Doctor (round 12), Eternal Knight (escape once). Everything here is earned by playing. Nothing is for sale.</p>`;
+    el.querySelectorAll('.zpick').forEach(b => b.onclick = () => { const c2 = loadC(); c2[b.dataset.f] = b.dataset.k; localStorage.setItem('cundead-career', JSON.stringify(c2)); ZM.renderCareer(el); });
   };
   ZM.bulletCol = () => { if (!ZM.on) return null; const c = loadC(); return WSKINS[c.wskin] && WSKINS[c.wskin].c; };
 
@@ -1118,6 +1124,104 @@
     if (w.vt) OBJ.vt = w.vt;
   };
 
+
+  // ================================================================== the intro: a flight over the walls down to the courtyard
+  let CI = null;
+  function cineStart() {
+    const el = $('cine'); if (!el) return; CI = { t: 0, dur: 9, a0: Math.random() * T2 };
+    el.querySelector('b').textContent = 'The Eternal Kingdom';
+    el.querySelector('span').textContent = ['The plague came with the blood moon. The king is gone, the gates are shut, and the dead are rising.', 'The plague is stronger tonight. The walls will not hold for long.', 'No one has ever survived a night like this one.'][diff - 1] || '';
+    el.classList.remove('off'); document.body.classList.add('cine'); setTimeout(() => CI && el.classList.add('t'), 900); setTimeout(() => el.classList.remove('t'), 6400);
+    sfx('toll', .9); setTimeout(() => sfx('toll', .7), 1600);
+    const skip = e => { if (!CI) return; if (e.type === 'keydown' && ![' ', 'enter', 'escape', 'e'].includes(e.key.toLowerCase())) return; CI.t = Math.max(CI.t, CI.dur - 1.2); };
+    CI.skip = skip; addEventListener('keydown', skip); addEventListener('pointerdown', skip);
+  }
+  function cineEnd(hard) {
+    const el = $('cine'); if (el) { el.classList.add('off'); el.classList.remove('t'); } document.body.classList.remove('cine');
+    if (CI && CI.skip) { removeEventListener('keydown', CI.skip); removeEventListener('pointerdown', CI.skip); }
+    if (CI && !hard && R.n === 0 && R.t > 10) R.t = 10; CI = null;
+  }
+  const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
+  ZM.cine = function (cam, dt, t) {
+    if (!CI || !me) return; CI.t += dt; banLife = 0; const k = clp(CI.t / CI.dur, 0, 1), e = k * k * (3 - 2 * k);
+    if (k >= 1) { cineEnd(); return; }
+    const a = CI.a0 + e * 2.2, rad = mix(250, 12, Math.pow(e, .8)), ht = mix(130, me.y + 5, Math.pow(e, 1.4));
+    tmpV.set(me.x + Math.sin(a) * rad, ht, me.z + Math.cos(a) * rad);
+    const g = groundAt(tmpV.x, tmpV.z, 200) + 4; if (tmpV.y < g) tmpV.y = g;
+    tmpL.set(mix(0, me.x, e), mix(20, me.y + 1.5, e), mix(0, me.z, e));
+    const b = clp((k - .86) / .14, 0, 1), bb = b * b * (3 - 2 * b);   // the last moment blends into the normal camera
+    const nx = cam.position.x, ny = cam.position.y, nz = cam.position.z;
+    cam.position.set(mix(tmpV.x, nx, bb), mix(tmpV.y, ny, bb), mix(tmpV.z, nz, bb));
+    if (bb < .99) cam.lookAt(tmpL.x, tmpL.y, tmpL.z);
+    if (k > .82) { const el = $('cine'); if (el && !el.classList.contains('off')) el.classList.add('off'); }
+  };
+  function bigRound(n, sub) {
+    const el = $('rbig'); if (!el) return; el.querySelector('b').textContent = n === 1 ? 'Round 1' : 'Round ' + n; el.querySelector('span').textContent = sub || '';
+    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); musicSting(null);
+  }
+
+  // ================================================================== the title screen: the kingdom under the storm
+  ZM.lobby = function () {
+    if (ZM.on || !KG.zgeo) return; G = KG.zgeo;
+    if (!ZG) { ZG = new THREE.Group(); scene.add(ZG); }
+    if (!ORIG) theme(true);
+    if (!G._dark) { G._dark = 1; darkenGround(); }
+    for (const l of lights) l.intensity = 0; if (lantern) lantern.intensity = 0;
+    const el = $('cine'); if (el) el.classList.add('off');
+  };
+  ZM.lobbyTick = function (dt, t) { if (!ZM.on && ZSKY) skyTick(dt, t); };
+
+  // ================================================================== the hall of survivors (this browser's best nights)
+  function loadHof() { try { const a = JSON.parse(localStorage.getItem('cundead-hof') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function addHof(win) {
+    if (R.n < 1) return; const a = loadHof(); a.push({ n: String(SET.name || 'You').slice(0, 14), r: R.n, d: diff, k: kills, w: win ? 1 : 0, p: humans().length, t: Date.now() });
+    a.sort((x, y) => (y.w - x.w) || (y.r - x.r) || (y.d - x.d) || (y.k - x.k)); try { localStorage.setItem('cundead-hof', JSON.stringify(a.slice(0, 8))); } catch (e) { }
+  }
+  ZM.renderHof = function (el) {
+    if (!el) return; const a = loadHof();
+    el.innerHTML = '<h4>🏆 Hall of Survivors</h4>' + (a.length ? '<ol>' + a.slice(0, 5).map(h => `<li><b>${h.w ? '🌀 Escaped' : 'Round ' + h.r}</b> · ${esc(h.n)} <i>${(DIFF[h.d] || DIFF[1]).n}${h.p > 1 ? ` · party of ${h.p}` : ''} · ${h.k} kills</i></li>`).join('') + '</ol>' : '<p class="note" style="margin:0">No one has survived a night yet. Will you be the first?</p>');
+  };
+
+  // ================================================================== music: a dark score made on the fly
+  let MU = null;
+  const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
+  const CHORDS = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]];   // D minor, B flat, G minor, A
+  const TUNE = [74, 77, 76, 74, 73, 74, 69, null, 70, 69, 67, 65, 64, 65, 62, null];
+  function muInit() {
+    if (MU || !AC) return; const mg = AC.createGain(); mg.gain.value = 0; mg.connect(AC.destination);
+    const dl = AC.createDelay(1), fb = AC.createGain(), wet = AC.createGain(); dl.delayTime.value = .42; fb.gain.value = .38; wet.gain.value = .35; dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(mg);
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 4; const dg = AC.createGain(); dg.gain.value = .14; lp.connect(dg); dg.connect(mg);
+    const oscs = [55, 55.35, 27.5].map((f, i) => { const o = AC.createOscillator(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(); return o; });
+    const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = .07; lg.gain.value = 120; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    MU = { mg, dl, lp, dg, oscs, ch: 0, chT: 0, nt: 0, ntT: 2, beat: 0, hb: 0, ci: 0 };
+  }
+  function tone(f, type, t0, dur, vol, att, dest) {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + att); g.gain.exponentialRampToValueAtTime(.0004, t0 + dur);
+    o.connect(g); g.connect(dest || MU.mg); if (dest !== MU.mg) g.connect(MU.dl); o.start(t0); o.stop(t0 + dur + .05);
+  }
+  function drum(t0, f, vol) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(f * 2.2, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + .12); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0004, t0 + .5); o.connect(g); g.connect(MU.mg); o.start(t0); o.stop(t0 + .55); }
+  function musicSting(win) {
+    if (!MU || !AC) return; const t0 = AC.currentTime;
+    if (win === null) { for (const n of [38, 45, 50]) tone(NOTE(n), 'sawtooth', t0, 2.6, .05, .02); drum(t0, 45, .5); return; }
+    const seq = win ? [62, 66, 69, 74] : [62, 61, 58, 50]; seq.forEach((n, i) => tone(NOTE(n), 'triangle', t0 + i * .32, 2.2, .07, .02));
+  }
+  ZM.music = function (dt) {
+    if (!AC) return; muInit(); if (!MU) return;
+    const vol = (SET.music || 0) * (SET.master || 0), t0 = AC.currentTime;
+    const boss = ZM.on && Zs.some(z => !z.dead && ZT[z.type].boss), meU = gMe(), low = ZM.on && meU && meU.alive && (meU.hp / meU.max < .35 || down);
+    MU.mg.gain.setTargetAtTime(vol * (ZM.on ? (R.ph === 'wave' ? .9 : .7) : .85), t0, .5);
+    MU.dg.gain.setTargetAtTime(boss ? .22 : .14, t0, .8);
+    if (vol <= 0) return;
+    // slow chords, one every 6 seconds (3 in a boss fight)
+    MU.chT -= dt; if (MU.chT <= 0) { MU.chT = boss ? 3 : 6; const c = CHORDS[MU.ch++ % CHORDS.length]; MU.oscs[0].frequency.setTargetAtTime(NOTE(c[0] - 12), t0, .6); MU.oscs[1].frequency.setTargetAtTime(NOTE(c[0] - 12) * 1.006, t0, .6); MU.oscs[2].frequency.setTargetAtTime(NOTE(c[0] - 24), t0, .6); for (const n of c) tone(NOTE(n), 'sine', t0, boss ? 3.2 : 6.2, .035, 1.6); }
+    // a music-box tune on the title screen and between rounds
+    if (!ZM.on || R.ph !== 'wave') { MU.ntT -= dt; if (MU.ntT <= 0) { MU.ntT = .62; const n = TUNE[MU.nt++ % TUNE.length]; if (n) tone(NOTE(n), 'triangle', t0, 1.6, .045, .005); } }
+    // war drums in boss fights, a heartbeat when you are nearly dead
+    if (boss) { MU.beat -= dt; if (MU.beat <= 0) { MU.beat = .5; MU.bi = (MU.bi || 0) + 1; drum(t0, MU.bi % 4 === 0 ? 40 : 55, MU.bi % 4 === 0 ? .55 : .3); } }
+    if (low) { MU.hb -= dt; if (MU.hb <= 0) { MU.hb = .9; drum(t0, 38, .35); drum(t0 + .2, 34, .25); } }
+  };
+
   // ================================================================== maps
   ZM.drawMap = function (x, tw, W2) {
     if (!ZM.on || !G) return;
@@ -1131,6 +1235,15 @@
     x.restore();
   };
   if (/[?&]dev\b/.test(location.search)) ZM.dbg = { get Zs() { return Zs; }, get R() { return R; }, get OBJ() { return OBJ; }, get INT() { return INT; }, get W() { return W; }, pts: n => { pts = n; }, spawn: (t, x, z) => spawnZ(t, { x, y: groundAt(x, z, 50), z }), open: id => openGate(id), boss: t => spawnBoss(t), ev: k => emit('ev', k, R.n), obj: (o, i) => objAct(o, i, me.slot), round: n => { R.n = n - 1; R.ph = 'break'; R.t = 0; Zs.forEach(z => { if (!z.dead) hurtZ(z, 1e9, -1, 0); }); R.left = 0; } };
+  // walls, gates and district names on the maps
+  ZM.mapRings = function (x, tw, s, W, big) {
+    if (!G) return; const [cx, cz] = tw(0, 0);
+    x.strokeStyle = 'rgba(200,180,220,.55)'; x.lineWidth = Math.max(1.5, 1.6 * s);
+    for (const r of [G.R0, G.R1, G.R2]) { x.beginPath(); x.arc(cx, cz, r * s, 0, T2); x.stroke(); }
+    x.strokeStyle = 'rgba(200,180,220,.3)'; x.lineWidth = Math.max(1, s);
+    for (const sc of G.sect) { if (sc.ring === 0 || sc.ring > 2) continue; const a = sc.a0 * Math.PI / 180, r0 = sc.ring === 1 ? G.R0 : G.R1, r1 = sc.ring === 1 ? G.R1 : G.R2, [p0, q0] = tw(Math.cos(a) * r0, Math.sin(a) * r0), [p1, q1] = tw(Math.cos(a) * r1, Math.sin(a) * r1); x.beginPath(); x.moveTo(p0, q0); x.lineTo(p1, q1); x.stroke(); }
+    if (big) { x.font = `800 ${Math.round(W / 46)}px Nunito`; x.textAlign = 'center'; const open = openSecs(); for (const p of KG.pois) { if (p.id === 'castle') continue; const [a, b] = tw(p.x, p.z); x.fillStyle = open.has(p.sec || p.id) ? '#e8d6c8' : 'rgba(160,140,170,.6)'; x.fillText(p.n, a, b - W / 60); } }
+  };
   ZM.nearZ = function (p, bd) { let b = null; for (const z of Zs) { if (z.dead || z.ldead || (p.zh && p.zh.has(z.id))) continue; const d = H(z.x - p.x, z.z - p.z); if (d < bd) { bd = d; b = z; } } return b ? { x: b.x, y: b.y + (ZT[b.type].dragon ? -2 : .2), z: b.z } : null; };
   ZM.mapView = () => ZM.on ? { cx: 0, cz: 0, span: 520 } : null;
 

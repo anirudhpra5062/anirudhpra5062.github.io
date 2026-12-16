@@ -23,11 +23,19 @@ const GAMES = [
   {
     title: "Capsule Royale",
     description:
-      "A 3D battle royale with 99 cute pill-shaped fighters, buildings to loot, hazards and a shrinking safe zone. Play Solo or Duos, party up with friends with voice chat, or team up against endless waves of the dead in Zombie Survival.",
-    tags: ["3D", "Battle Royale", "Zombie Survival", "Party + Voice"],
+      "A 3D battle royale with 99 cute pill-shaped fighters, buildings to loot, hazards and a shrinking safe zone. Play Solo or Duos, and party up with friends with voice chat.",
+    tags: ["3D", "Battle Royale", "Solo & Duos", "Party + Voice"],
     thumbnail: "images/capsule-royale.jpg?v=3",
     folder: "capsule-royale",
     featured: true,
+  },
+  {
+    title: "Capsule Undead",
+    description:
+      "An epic 3D zombie survival game for 1 to 4 players. Hold the walled Eternal Kingdom through endless waves of the dead, open its 16 districts, beat a boss every 10 rounds, and wake the Undead Dragon to escape.",
+    tags: ["3D", "Survival", "Co-op 1-4", "Party + Voice"],
+    thumbnail: "images/capsule-undead.jpg?v=1",
+    folder: "capsule-undead",
   },
   {
     title: "Capsule Clash",
