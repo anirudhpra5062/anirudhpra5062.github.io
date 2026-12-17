@@ -6,26 +6,18 @@ import { MAT } from '../engine/materials.js';
 import { inFootprint } from './water.js';
 
 export const ENV = { power: 'grid', circuits: {}, flicker: 0, flash: 0, storm: 0.3, shake: 0, dark: 0, flashlights: [] };
-let hemi, sun, sky, skyMat, rain, rainPos, pool = [], fixtures = [], poolT = 0, lightningT = 8;
+let hemi, sun, rain, rainPos, pool = [], fixtures = [], poolT = 0, lightningT = 8;
 
 export function buildEnvironment(M) {
-  // sky dome: vertical gradient with streaky cloud bands
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#1a222c'); gr.addColorStop(0.45, '#3a4652'); gr.addColorStop(0.55, '#5a646a'); gr.addColorStop(1, '#2a3038');
-  g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 260; i++) { const y = Math.random() * 300, x = Math.random() * 1024, w = 80 + Math.random() * 260; g.fillStyle = `rgba(${20 + Math.random() * 40},${26 + Math.random() * 40},${34 + Math.random() * 40},${0.15 + Math.random() * 0.25})`; g.beginPath(); g.ellipse(x, y, w, 8 + Math.random() * 26, 0, 0, 7); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping;
-  skyMat = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, color: 0xffffff });
-  sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), skyMat); scene.add(sky);
-  scene.background = new THREE.Color(0x2a323a);
-  hemi = new THREE.HemisphereLight(0x8a9aaa, 0x2a2a26, 0.55); scene.add(hemi);
-  sun = new THREE.DirectionalLight(0xb8c4d0, 0.55); sun.position.set(-60, 90, 70); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  scene.background = new THREE.Color(0x2a323a);   // the sky itself is drawn in world/outside.js
+  hemi = new THREE.HemisphereLight(0x8a9cb0, 0x2c2a24, 0.55); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xe0bca0, 0.55); sun.position.set(-70, 50, 110); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun); scene.add(sun.target);
   // rain: short streaks around the camera
   const N = 2600; rainPos = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 60, y = Math.random() * 30, z = (Math.random() - 0.5) * 60; rainPos.set([x, y, z, x + 0.05, y - 0.6, z + 0.02], i * 6); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-  rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0x9ab0c0, transparent: true, opacity: 0.35 })); rain.frustumCulled = false; scene.add(rain);
+  rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0x8ea2b2, transparent: true, opacity: 0.2 })); rain.frustumCulled = false; scene.add(rain);
   // light pool
   for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffe8c8, 0, 11, 1.6); l.castShadow = false; scene.add(l); pool.push(l); }
   fixtures = M.K.fixtures;
@@ -61,17 +53,15 @@ export function updateEnvironment(dt, t, cam) {
   const fl = ENV.flash; if (ENV.flash > 0) ENV.flash = Math.max(0, ENV.flash - dt * (2.5 + Math.random() * 3));
   const flickerFlash = fl > 0 ? fl * (0.5 + Math.random() * 0.5) : 0;
   hemi.intensity = 0.42 + flickerFlash * 2.2 - ENV.dark * 0.2; sun.intensity = 0.45 + flickerFlash * 1.6 - ENV.dark * 0.25;
-  skyMat.color.setScalar(0.75 + flickerFlash * 1.2 - ENV.dark * 0.3);
   scene.fog.density = 0.008 + ENV.storm * 0.01;
-  sun.position.set(cam.position.x - 60, 90, cam.position.z + 70); sun.target.position.set(cam.position.x, 0, cam.position.z);
-  sky.position.copy(cam.position);
+  sun.position.set(cam.position.x - 70, 50, cam.position.z + 110); sun.target.position.set(cam.position.x, 0, cam.position.z);
   // rain follows the camera; hidden indoors
   const px = cam.position.x, py = cam.position.y, pz = cam.position.z;
   const hut = py > 11.8 && py < 15.4 && ((px > 14 && px < 20 && pz < -6) || (px > 25 && px < 30 && pz < -4));
   const indoor = (inFootprint(px, pz) && py < 11.8) || hut || (py < -0.5 && px > 11 && px < 25 && pz > 11 && pz < 37);
   ENV.indoor = indoor;
   rain.visible = !indoor;
-  rain.material.opacity = 0.18 + ENV.storm * 0.35;
+  rain.material.opacity = 0.07 + ENV.storm * 0.16;
   const fall = (22 + ENV.storm * 10) * dt;
   for (let i = 0; i < rainPos.length; i += 6) { rainPos[i + 1] -= fall; rainPos[i + 4] -= fall; if (rainPos[i + 1] < -8) { rainPos[i + 1] += 30; rainPos[i + 4] += 30; } }
   rain.geometry.attributes.position.needsUpdate = true; rain.position.set(cam.position.x, cam.position.y - 10, cam.position.z);

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const W = { sea: -1.2, seaTarget: -1.2, wave: null, zones: [], zoneMap: {}, t: 0, rough: 0.4 };
-let parts = [], waveMesh, foam, group, ripN = null, scum = null;
+let parts = [], waveMesh, foam, group, ripN = null;
 // a tiling ripple normal map and a foam-scum texture, drawn once
 function rippleNormals() {
   const n = 256, h = new Float32Array(n * n);
@@ -14,29 +14,14 @@ function rippleNormals() {
     img.data[i] = 128 + dx * 40; img.data[i + 1] = 128 + dy * 40; img.data[i + 2] = 255; img.data[i + 3] = 255; }
   g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
-function foamScum() {
-  const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, n, n);
-  let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 900; i++) { const x = R() * n, y = R() * n, r = 2 + R() * 18; g.fillStyle = `rgba(${150 + R() * 60},${170 + R() * 50},${165 + R() * 50},${0.05 + R() * 0.12})`; g.beginPath(); g.ellipse(x, y, r * (1 + R() * 3), r, R() * 3, 0, 7); g.fill(); }
-  // the base colour darkens everything else; lighter streaks read as foam and floating grime
-  const d = g.getImageData(0, 0, n, n), a = d.data; for (let i = 0; i < a.length; i += 4) { a[i] = a[i] * 0.16; a[i + 1] = a[i + 1] * 0.25; a[i + 2] = a[i + 2] * 0.24; }
-  g.putImageData(d, 0, 0);
-  // soft, stretched patches of foam and floating grime (drawn three times across the edges so the tile wraps)
-  g.filter = 'blur(4px)';
-  for (let i = 0; i < 120; i++) { const x = R() * n, y = R() * n, rx = 6 + R() * 26, ry = rx * (0.25 + R() * 0.4), a = R() * 0.5 - 0.25, al = 0.05 + R() * 0.12;
-    for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { g.fillStyle = `rgba(200,212,206,${al})`; g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, 7); g.fill(); } }
-  g.filter = 'none';
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
-}
 const FOOT = [-30.2, -12.2, 30.2, 12.2];
 
 export function buildWater(scene, M) {
   group = new THREE.Group(); scene.add(group);
   // ---------------------------------------------------------------- sea: a grid that is dense near the shore
   // in pieces around the hotel's footprint, so the sea never shows up inside the rooms
-  ripN = rippleNormals(); scum = foamScum(); ripN.repeat.set(40, 40);
-  const seaMat = new THREE.MeshStandardMaterial({ color: 0x1f4a5c, roughness: 0.12, metalness: 0.3, transparent: true, opacity: 0.94, normalMap: ripN, normalScale: new THREE.Vector2(0.6, 0.6), envMapIntensity: 0.8 });
+  ripN = rippleNormals(); ripN.repeat.set(40, 40);
+  const seaMat = new THREE.MeshStandardMaterial({ color: 0x173c4a, roughness: 0.16, metalness: 0.2, transparent: true, opacity: 0.95, normalMap: ripN, normalScale: new THREE.Vector2(0.6, 0.6), envMapIntensity: 1 }); seaMat.userData.env = 2.6;
   for (const [x0, z0, x1, z1, nx, nz] of [[-450, 12.2, 450, 680, 90, 70], [-450, -400, -30.2, 12.2, 30, 30], [30.2, -400, 450, 12.2, 30, 30], [-30.2, -400, 30.2, -12.2, 6, 30]]) {
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
     const m = new THREE.Mesh(g, seaMat); m.receiveShadow = true; group.add(m); parts.push({ g, base: g.attributes.position.array.slice() });
@@ -50,11 +35,8 @@ export function buildWater(scene, M) {
   foam = new THREE.Mesh(new THREE.PlaneGeometry(900, 6, 60, 1), new THREE.MeshBasicMaterial({ color: 0xdfeef2, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
   foam.rotation.x = -Math.PI / 2; foam.visible = false; group.add(foam);
   // ---------------------------------------------------------------- indoor flood zones
-  const inN = ripN.clone(); inN.needsUpdate = true; inN.repeat.set(0.35, 0.35); const inScum = scum; inScum.repeat.set(0.12, 0.12);
-  const inMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: inScum, roughness: 0.06, metalness: 0.25, transparent: true, opacity: 0.93, side: THREE.DoubleSide, depthWrite: false, normalMap: inN, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.1 });
-  W.mats = { inN, inScum, seaN: ripN };
-  // world-space UVs so the ripples and scum match across separate zone rectangles
-  inMat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_UV\nvec4 wpU = modelMatrix * vec4(position, 1.0); vUv = (uvTransform * vec3(wpU.x, wpU.z, 1.0)).xy;\n#endif'); };
+  const inMat = new THREE.MeshStandardMaterial({ color: 0x1c3434, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }); inMat.userData.env = 0;
+  W.mats = { seaN: ripN };
   const poolMat = new THREE.MeshStandardMaterial({ color: 0x2aa8c8, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.7, depthWrite: false });
   for (const z of M.zones) {
     const zone = Object.assign({ target: z.level, rate: 0.15, meshes: [] }, z);
@@ -104,7 +86,7 @@ export function updateWater(dt, t) {
     if (wv.z < wv.end) { wv.active = false; waveMesh.visible = false; foam.visible = false; }
   }
   // ripples drift; the scum rides the current inland
-  if (W.mats) { W.mats.inN.offset.set(t * 0.011, t * 0.017); W.mats.inScum.offset.set(Math.sin(t * 0.05) * 0.02, t * 0.004 * (1 + (W.flow || 0))); W.mats.seaN.offset.set(t * 0.02, -t * 0.03); }
+  if (W.mats) W.mats.seaN.offset.set(t * 0.02, -t * 0.03);
   for (const zn of W.zones) {
     const d = zn.target - zn.level; if (Math.abs(d) > 0.001) zn.level += Math.sign(d) * Math.min(Math.abs(d), zn.rate * dt);
     const vis = zn.level > zn.base + 0.02;

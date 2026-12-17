@@ -11,7 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderer, scene, camera, setRenderHook } from './core.js';
 import { MAT } from './materials.js';
 
-export const CINE = { on: true, exposure: 1, expTarget: 1, lensRain: 0, lensWet: 0, under: 0, flash: 0, shake: 0, wetY: -99, rainWet: 0, envK: 1, quality: 1 };
+export const CINE = { on: true, out: 1, exposure: 1, expTarget: 1, lensRain: 0, lensWet: 0, under: 0, flash: 0, shake: 0, wetY: -99, rainWet: 0, envK: 1, quality: 1 };
 
 // ---------------------------------------------------------------- lens rain: a drop map drawn once (normal offsets in rg, mask in b)
 function dropTexture() {
@@ -30,10 +30,10 @@ function dropTexture() {
 }
 
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, tDrops: { value: null }, time: { value: 0 }, exposure: { value: 1 }, rain: { value: 0 }, wet: { value: 0 }, under: { value: 0 }, flash: { value: 0 }, aspect: { value: 1 }, res: { value: new THREE.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, tDrops: { value: null }, time: { value: 0 }, exposure: { value: 1 }, rain: { value: 0 }, wet: { value: 0 }, under: { value: 0 }, flash: { value: 0 }, amt: { value: 1 }, aspect: { value: 1 }, res: { value: new THREE.Vector2(1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse, tDrops; uniform float time, exposure, rain, wet, under, flash, aspect; uniform vec2 res; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tDrops; uniform float time, exposure, rain, wet, under, flash, aspect, amt; uniform vec2 res; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1./2.4)) - .055, step(.0031308, c)); }
     void main(){
@@ -49,6 +49,7 @@ const GradeShader = {
         vec2 off = ((a.b > b.b ? a.rg : b.rg) - .5) * .05 * m;
         uv -= off; dr = vec3(m);
       }
+      vec3 raw = texture2D(tDiffuse, vUv).rgb;
       vec3 c = texture2D(tDiffuse, uv).rgb;
       // a touch of colour fringe toward the edges
       vec2 cc = uv - .5; float e = dot(cc, cc);
@@ -66,11 +67,11 @@ const GradeShader = {
       // vignette and grain
       c *= 1. - e * (.85 + under * .9);
       c += (hash(vUv * res + fract(time) * 91.7) - .5) * .028;
-      gl_FragColor = vec4(toSRGB(max(c, 0.)), 1.);
+      gl_FragColor = vec4(toSRGB(max(mix(raw, c, amt), 0.)), 1.);
     }`,
 };
 
-let composer, bloom, grade, envRT, pmrem;
+let composer, bloom, grade, envRT, pmrem, trackT = 0; const tracked = new Set();
 const wetU = { wetY: { value: -99 }, rainWet: { value: 0 }, foot: { value: new THREE.Vector4(-30.2, -12.2, 30.2, 12.2) } };
 
 // porous materials darken a lot when soaked; polished ones mostly get glossier
@@ -84,7 +85,7 @@ function makeWet(m, key) {
       varying vec3 vWorldW; uniform float wetY, rainWet; uniform vec4 foot;
       float wetness(){ vec3 p = vWorldW; float flood = 1. - smoothstep(wetY - .25, wetY + .05, p.y);
         float outside = (p.x < foot.x || p.x > foot.z || p.z < foot.y || p.z > foot.w || p.y > 11.9) ? 1. : 0.;
-        return clamp(max(flood, outside * rainWet), 0., 1.); }`)
+        return clamp(outside * rainWet, 0., 1.); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float wW = wetness(); roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .12), wW);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -117,8 +118,10 @@ export function wetMaterial(m, key) { makeWet(m, key); }
 export function updateCinema(dt, t) {
   if (!composer) return;
   CINE.exposure += (CINE.expTarget - CINE.exposure) * Math.min(1, dt * (CINE.expTarget > CINE.exposure ? 0.6 : 2.5));
-  const u = grade.uniforms; u.time.value = t; u.exposure.value = CINE.exposure; u.rain.value = CINE.lensRain; u.wet.value = CINE.lensWet; u.under.value = CINE.under; u.flash.value = CINE.flash;
+  const u = grade.uniforms; u.time.value = t; u.exposure.value = CINE.exposure; u.rain.value = CINE.lensRain; u.wet.value = CINE.lensWet; u.under.value = CINE.under; u.flash.value = CINE.flash; u.amt.value = CINE.out;
   wetU.wetY.value = CINE.wetY; wetU.rainWet.value = CINE.rainWet;
-  for (const k in MAT) { const m = MAT[k]; if (m.userData.env != null) m.envMapIntensity = m.userData.env * CINE.envK; }
-  bloom.strength = 0.26 + CINE.flash * 0.5;
+  // every lit material in the scene: reflections scale with the situation (off indoors, so rooms keep their original look)
+  if ((trackT -= dt) <= 0) { trackT = 2; scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.isMeshStandardMaterial && !tracked.has(m)) { if (m.userData.env == null) m.userData.env = m.metalness > 0.5 ? 0.55 : m.roughness < 0.35 ? 0.3 : 0.05; tracked.add(m); } }); }
+  for (const m of tracked) m.envMapIntensity = m.userData.env * CINE.envK;
+  bloom.strength = (0.26 + CINE.flash * 0.5) * CINE.out;
 }

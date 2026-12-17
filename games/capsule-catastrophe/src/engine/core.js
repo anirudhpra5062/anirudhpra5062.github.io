@@ -12,7 +12,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.physicallyCorrectLights = false;
 
 export const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x1a2430, 0.012);
+scene.fog = new THREE.FogExp2(0x2c3640, 0.012);
 export const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 1600);
 camera.rotation.order = 'YXZ';
 scene.add(camera);

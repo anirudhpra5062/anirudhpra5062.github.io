@@ -64,6 +64,9 @@ export const MAT = {
   lightMain: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   lightEmerg: new THREE.MeshBasicMaterial({ color: 0x220404, toneMapped: false }),
   lightNeon: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+  // windows and signs off the hotel's own circuits: the town, the coast
+  glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+  glowCoast: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
 };
 for (const k in T) MAT[k] = std({ map: T[k], roughness: ['marble', 'tile', 'pool', 'steel'].includes(k) ? 0.3 : k === 'wood' || k === 'woodDark' ? 0.55 : 0.9, metalness: k === 'steel' || k === 'plate' ? 0.6 : 0 });
 MAT.marble.roughness = 0.18;

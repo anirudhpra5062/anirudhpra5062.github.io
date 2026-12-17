@@ -72,17 +72,15 @@ export function updateFX(dt, t, S, playing) {
   const mt = S ? S.t : 0;
   // ---- the camera and the materials
   const camSurf = waterAt(camera.position.x, camera.position.y, camera.position.z), under = camSurf > camera.position.y;
-  CINE.under += ((under ? 1 : 0) - CINE.under) * Math.min(1, dt * 6);
+  CINE.out += ((ENV.indoor ? 0 : 1) - CINE.out) * Math.min(1, dt * 3);
+  CINE.under += ((under && !ENV.indoor ? 1 : 0) - CINE.under) * Math.min(1, dt * 6);
   if (S0.wasUnder && !under) CINE.lensWet = 1;
   S0.wasUnder = under; CINE.lensWet = Math.max(0, CINE.lensWet - dt * 0.25);
   CINE.lensRain += (((ENV.indoor || under) ? 0 : Math.min(1, ENV.storm * 1.2)) - CINE.lensRain) * Math.min(1, dt * (ENV.indoor ? 1.5 : 0.4));
   CINE.flash = ENV.flash;
   const pw = ENV.power;
-  CINE.expTarget = !ENV.indoor ? 1.0 : pw === 'grid' ? 1.0 : pw === 'gen' && ENV.circuits.lighting ? 1.12 : 1.5;
-  CINE.envK = !ENV.indoor ? 0.35 : pw === 'grid' ? 1 : pw === 'gen' ? 0.65 : 0.22;
+  CINE.expTarget = 1; CINE.envK = ENV.indoor ? 0 : 0.35;   // indoors keeps its original look
   CINE.rainWet = Math.min(1, ENV.storm * 1.4);
-  for (const z of W.zones) if (z.level > z.base + 0.02 && z.id !== 'pool') S0.wetY = Math.max(S0.wetY, z.level + 0.25);
-  CINE.wetY = S0.wetY;
   // ---- world events: spray where the sea breaks in
   if (S) for (const e of S.ev) { const key = e.id + '@' + e.t; if (S0.seenEv.has(key)) continue; S0.seenEv.add(key); if (mt - e.t > 3) continue;
     if (e.id === 'impact' || e.id === 'impact2') { for (let x = -9; x <= 9; x += 1.5) spray(x, 1.2, 11.6, 22, 3.5, 7, 0.16, 1.6, [0.85, 0.92, 0.94], 9.8, 1.6); for (let x = -28; x <= 28; x += 4) spray(x, 1.2, 11.8, 10, 3, 6, 0.14, 1.4); FX.shake = Math.max(FX.shake, 1.1); P.stumble = 1; }

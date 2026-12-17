@@ -39,7 +39,7 @@ export function run(M, o = {}) {
     for (let x = x0 + 0.5; x < x1 && !ok; x += 0.6) for (let z = z0 + 0.5; z < z1 && !ok; z += 0.6) ok = pts.some(p => Math.abs(p[0] - x) < 0.31 && Math.abs(p[1] - z) < 0.31 && Math.abs(p[2] - y) < 1.6);
     if (!ok) out.unreachableRooms.push(r.f + ' ' + r.name); }
   for (const s of M.inter) if (!reach(s.x, s.y, s.z, s.r || 1.6)) out.unreachableSpots.push(s.id);
-  for (const it of M.items) { if (!reach(it.x, it.y + 0.3, it.z, 1.5)) out.unreachableItems.push(it.id); const g = groundAt(it.x, it.z, it.y + 0.15, 0.08), inShelf = solids.some(q => it.x > q.x0 && it.x < q.x1 && it.z > q.z0 && q.z1 > it.z && q.y0 < it.y && q.y1 > it.y + 0.3); if (!inShelf && (g < it.y - 0.06 || (g > it.y + 0.06 && g < it.y + 0.25)) out.floatingItems.push(`${it.id} y=${it.y.toFixed(2)} ground=${g.toFixed(2)}`)); }
+  for (const it of M.items) { if (!reach(it.x, it.y + 0.3, it.z, 1.5)) out.unreachableItems.push(it.id); const g = groundAt(it.x, it.z, it.y + 0.15, 0.08), inShelf = solids.some(q => it.x > q.x0 && it.x < q.x1 && it.z > q.z0 && q.z1 > it.z && q.y0 < it.y && q.y1 > it.y + 0.3); if (!inShelf && (g < it.y - 0.06 || (g > it.y + 0.06 && g < it.y + 0.25))) out.floatingItems.push(`${it.id} y=${it.y.toFixed(2)} ground=${g.toFixed(2)}`); }
   // doors: sweep the open panel
   for (const d of M.doorList) { if (d.kind === 'slide') continue;
     const nxs = d.axis === 'x' ? 0 : 1, nzs = d.axis === 'x' ? 1 : 0, side = d.side || 1;
