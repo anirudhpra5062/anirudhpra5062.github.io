@@ -37,6 +37,7 @@ export function buildWater(scene, M) {
   }
   return W;
 }
+const UNDER = [[17.5, 11.9, 20.5, 30.2], [11.7, 29.9, 24.3, 36.3], [-46.5, 3.5, -29.8, 10.5]];
 const inRect = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
 export const inFootprint = (x, z) => inRect(FOOT, x, z);
 
@@ -53,7 +54,10 @@ export function waterAt(x, y, z) {
     if (y < zn.base - 0.6 || y > zn.top + 2) continue;
     for (const r of zn.rects) if (inRect(r, x, z)) { if (zn.level > best) best = zn.level; break; }
   }
-  if (!inFootprint(x, z) || y > 11.8) best = Math.max(best, seaAt(x, z));
+  // the open sea only reaches places under the sky: the beach always, the rest of the grounds once it rises
+  // above ground level. Rooms dug under the terrace (tunnel, pump room) and the garage ramp flood by their own zones.
+  if (y > 11.8) best = Math.max(best, seaAt(x, z));
+  else if (!inFootprint(x, z) && !(y < -0.3 && UNDER.some(r => inRect(r, x, z)))) { const s = seaAt(x, z); if (z > 33 || s > 0.02) best = Math.max(best, s); }
   return best;
 }
 export function zoneLevel(id) { return W.zoneMap[id] ? W.zoneMap[id].level : -Infinity; }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { camera, clamp } from '../engine/core.js';
 import { input, down, pressed } from '../engine/input.js';
-import { moveCharacter, ladderAt, groundAt, rayHit } from '../engine/physics.js';
+import { moveCharacter, ladderAt, groundAt, rayHit, blocked } from '../engine/physics.js';
 import { scene } from '../engine/core.js';
 import { makeCapsule, animCapsule } from './capsule.js';
 import { sfx, AU } from '../engine/audio.js';
@@ -63,6 +63,11 @@ export function updatePlayer(dt, t) {
     if (wantUp) P.vy += 6 * dt; else if (wantDown) P.vy -= 5 * dt; else P.vy += (targetY - P.y) * 3 * dt;
     P.vy *= Math.max(0, 1 - 2.5 * dt); P.vy = clamp(P.vy, -2.5, 2.5);
     moveCharacter(P, P.vx * dt * 0.75, P.vz * dt * 0.75, dt, { swim: true });
+    // climb out: pushing against a ledge near the surface hauls you up onto it
+    if (P.hitWall && (mx || mz)) {
+      const ax = P.x + wx * 0.55, az = P.z + wz * 0.55, g = groundAt(ax, az, surf + 0.8, P.r * 0.8);
+      if (g > P.y + 0.3 && g <= surf + 0.8 && !blocked(ax, g + 0.02, az, P.r, 1.7)) { P.x = ax; P.z = az; P.y = g; P.vy = 0; P.ground = true; sfx('splash', { v: 0.4 }); }
+    }
     if ((dragT -= dt) <= 0 && Math.hypot(P.vx, P.vz) > 0.5) { dragT = 0.9; sfx('splash', { v: 0.18 }); }
   } else {
     if (act && pressed('Space') && P.ground && P.crouch < 0.3) { P.vy = P.wade > 0.6 ? 3 : 5.2; P.ground = false; }
