@@ -19,7 +19,7 @@
   // ================================================================== tables
   const WEAP = {
     pistol: { n: 'Old Flintlock', dmg: 18, cd: .28, mag: 8, res: 72, rl: 1.2, life: .75, ups: {} },
-    crossbow: { n: 'Crossbow', dmg: 75, cd: .75, mag: 6, res: 36, rl: 1.8, life: 1, ups: { pierce: 2, vel: 2 }, cost: 500 },
+    crossbow: { n: 'Crossbow', dmg: 75, cd: .45, mag: 8, res: 48, rl: 1.1, life: 1, ups: { pierce: 2, vel: 2 }, cost: 500 },
     shotgun: { n: 'Blunderbuss', dmg: 24, cd: .85, mag: 6, res: 48, rl: 2.2, life: .35, ups: { triple: 2 }, cost: 900 },
     rifle: { n: 'Repeater Rifle', dmg: 30, cd: .11, mag: 30, res: 240, rl: 2, life: .9, ups: {}, cost: 1200 },
     sniper: { n: 'Longshot', dmg: 170, cd: 1.1, mag: 5, res: 30, rl: 2.4, life: 1.6, ups: { pierce: 4, vel: 3 }, cost: 1500 },
