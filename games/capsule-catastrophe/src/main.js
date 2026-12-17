@@ -8,6 +8,8 @@ import { buildHotel } from './world/hotel.js';
 import { buildWater, updateWater, waterAt, W } from './world/water.js';
 import { buildEnvironment, updateEnvironment, setFlashlights, ENV } from './world/environment.js';
 import { updateDetails } from './world/details.js';
+import { initCinema, updateCinema } from './engine/cinema.js';
+import { initFX, updateFX } from './game/fx.js';
 import { DISASTERS } from './game/disasters/index.js';
 import { newState, apply, tick, inv, holds } from './game/scenario.js';
 import { initWorld, syncWorld, FX, setItemPos } from './game/world.js';
@@ -28,7 +30,7 @@ window.CC = G;
 const M = buildHotel(scene, 1);
 for (const id in D.debris) { const r = D.debris[id]; M.B.debris(id, r[0], r[1], r[2], r[3], r[4]); }
 M.debrisRects = D.debris;
-buildWater(scene, M); buildEnvironment(M); buildHeli(); buildCCTV(M); initWorld(M, D);
+buildWater(scene, M); buildEnvironment(M); buildHeli(); buildCCTV(M); initWorld(M, D); initCinema(); initFX(M);
 G.S = newState(1, M); G.M = M;   // the menu shows the hotel before the disaster
 
 const me = () => NET.id;
@@ -97,7 +99,7 @@ onTick((dt, t) => {
   const S = G.S;
   if (G.mode === 'menu') { // slow orbit of the resort behind the menu
     menuT += dt; const a = menuT * 0.04; camera.position.set(Math.sin(a) * 70, 24, 40 + Math.cos(a) * 60); camera.lookAt(0, 4, 0);
-    syncWorld(S, dt, t, me()); updateWater(dt, t); updateEnvironment(dt, t, camera); updateDetails(dt, t, S); updateAudio(dt, t, { urgency: 0.05 });
+    syncWorld(S, dt, t, me()); updateWater(dt, t); updateEnvironment(dt, t, camera); updateDetails(dt, t, S); updateFX(dt, t, S, false); updateCinema(dt, t); updateAudio(dt, t, { urgency: 0.05 });
     loop('rain', 0.25); loop('wind', 0.25); loop('surf', 0.35); loop('music', 0.4); return;
   }
   // ----- shared state
@@ -131,7 +133,7 @@ onTick((dt, t) => {
     if (St.phase === 'escaped') { G.outro = 5; unlock(); input.enabled = false; $('hud').classList.remove('show'); } else { results(); }
   }
   // ----- world
-  syncWorld(St, dt, t, me()); updateWater(dt, t); updateEnvironment(dt, t, camera); updateDetails(dt, t, St); updateHeli(St, dt, t);
+  syncWorld(St, dt, t, me()); updateWater(dt, t); updateEnvironment(dt, t, camera); updateDetails(dt, t, St); updateFX(dt, t, St, St.phase === 'play' && G.intro <= 0 && !P.down); updateCinema(dt, t); updateHeli(St, dt, t);
   updateCCTV(St.f.power !== 'out', t);
   stepProps(dt, waterAt, [{ x: P.x, y: P.y, z: P.z, r: P.r, vx: P.vx, vz: P.vz }, ...G.others.map(o => ({ x: o.x, y: o.y, z: o.z, r: 0.3, vx: 0, vz: 0 }))], t);
   for (const p of props) { p.mesh.position.set(p.x, p.y, p.z); p.mesh.rotation.y = p.rot; }

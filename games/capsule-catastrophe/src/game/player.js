@@ -39,6 +39,7 @@ export function updatePlayer(dt, t) {
   let sp = (act && down('ShiftLeft') && !P.carry ? 5.4 : 3.4) * (1 - P.crouch * 0.45);
   if (P.wade > 0.2) sp *= clamp(1 - P.wade * 0.32, 0.45, 1);
   if (P.carry) sp = Math.min(sp, P.carryN > 1 ? 3.8 : 1.1);
+  sp *= 1 - (P.stumble || 0) * 0.45;   // knocked off balance
   if (P.hp < 0.35) sp *= 0.8;
   // ladder
   const lad = ladderAt(P.x, P.y + 0.1, P.z, P.r + 0.15);
@@ -78,8 +79,8 @@ export function updatePlayer(dt, t) {
   }
   P.speed = Math.hypot(P.vx, P.vz);
   if (P.speed > 0.4) { const f = Math.atan2(-P.vx, -P.vz); let d = f - P.face; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; P.face += d * Math.min(1, dt * 12); }
-  // footsteps
-  if ((P.ground || P.wade > 0.2) && P.speed > 0.8 && (stepT -= dt * P.speed / 3.4) <= 0) { stepT = 0.5; sfx(P.wade > 0.15 ? 'stepWet' : 'step', { v: 1 - P.crouch * 0.6 }); }
+  // footsteps in water (dry-land steps come from game/fx.js, which knows the floor)
+  if (P.wade > 0.15 && P.speed > 0.8 && (stepT -= dt * P.speed / 3.4) <= 0) { stepT = 0.5; sfx('stepWet', { v: 1 - P.crouch * 0.6 }); }
   // breath and health
   if (P.under) { P.breath -= dt / 22; if (P.breath <= 0) { P.breath = 0; P.hp -= dt * 0.16; if (Math.random() < dt * 2) sfx('gasp', { v: 0.3 }); } }
   else { if (P.breath < 0.3 && P.breath + dt / 4 >= 0.3) sfx('gasp'); P.breath = Math.min(1, P.breath + dt / 4); }
@@ -96,6 +97,10 @@ function camPose(dt, t) {
     model.position.set(P.x, P.y, P.z); model.rotation.y = P.face + Math.PI; model.rotation.z = P.down ? 0 : 0;
     const st = P.down ? 5 : P.climbing ? 7 : P.swim ? 3 : P.carry ? 4 : P.speed > 4.4 ? 2 : P.speed > 0.4 ? 1 : 0;
     animCapsule(model, P.speed, t, st, P.crouch); model.userData.light = P.light;
+    // off balance: the body sways and the arms go out
+    const sb = P.stumble || 0; if (sb > 0.02 && !P.down) { const b = model.userData.body; b.rotation.z = Math.sin(t * 9.3) * 0.28 * sb; b.rotation.x += Math.sin(t * 7.1 + 1) * 0.18 * sb; for (const a of model.userData.arms) a.rotation.z += (a.position.x > 0 ? -1 : 1) * 0.9 * sb; }
+    // head turns towards where the camera looks
+    { let d = P.yaw - P.face; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; model.userData.body.rotation.y = Math.max(-0.5, Math.min(0.5, d)) * 0.35; }
   }
   if (P.freeCam) return;   // dev: the camera is posed by hand
   // camera: over the right shoulder, pulled in when a wall is in the way

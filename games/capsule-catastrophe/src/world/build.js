@@ -111,7 +111,7 @@ export function builder(K, M) {
   B.room = (f, name, x0, z0, x1, z1, y, mat, col, lights = 'main', step = 3.2) => {
     if (mat) B.fin(x0, z0, x1, z1, y, mat, col);
     if (lights) B.ceil(x0, z0, x1, z1, y + 3.68, step, lights);
-    M.rooms.push({ f, name, r: [x0, z0, x1, z1] });
+    M.rooms.push({ f, name, r: [x0, z0, x1, z1], mat, y });
   };
   // a block of debris that closes a gap; cleared by holding E (faster with two, or a crowbar)
   B.debris = (id, x0, y, z0, x1, z1, h = 1.6) => {

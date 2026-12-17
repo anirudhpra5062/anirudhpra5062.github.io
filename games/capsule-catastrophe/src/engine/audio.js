@@ -1,6 +1,7 @@
 // All sound is synthesised with WebAudio. Ambience runs through an "outside" bus whose lowpass closes
 // when you are indoors, so rain and waves sound muffled behind walls.
-export const AU = { ctx: null, vol: { master: 0.8, music: 0.5, sfx: 0.9, voice: 1 }, indoor: 0, listener: { x: 0, y: 0, z: 0, yaw: 0 } };
+export const AU = { ctx: null, vol: { master: 0.8, music: 0.5, sfx: 0.9, voice: 1 }, indoor: 0, reverb: 0, listener: { x: 0, y: 0, z: 0, yaw: 0 } };
+let revSend = null;
 let ctx, master, sfxBus, musBus, outBus, outLP, noiseBuf, brownBuf;
 
 export function initAudio() {
@@ -14,6 +15,10 @@ export function initAudio() {
   const n = ctx.sampleRate * 3; noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate); brownBuf = ctx.createBuffer(1, n, ctx.sampleRate);
   const a = noiseBuf.getChannelData(0), b = brownBuf.getChannelData(0); let last = 0;
   for (let i = 0; i < n; i++) { a[i] = Math.random() * 2 - 1; last = (last + 0.02 * a[i]) / 1.02; b[i] = last * 3.5; }
+  // room echo: a synthetic impulse (decaying noise), fed from every sound effect; AU.reverb sets how much
+  { const len = ctx.sampleRate * 2.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) { const k = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3.2) * (i < 220 ? i / 220 : 1); } }
+    const conv = ctx.createConvolver(); conv.buffer = ir; revSend = gain(0); const hp = filt('highpass', 180); sfxBus.connect(revSend); revSend.connect(hp); hp.connect(conv); conv.connect(master); }
   buildLoops();
   return ctx;
 }
@@ -53,6 +58,7 @@ export function updateAudio(dt, t, s) {
   if (!ctx) return;
   // outside bus muffling
   outLP.frequency.value += ((AU.indoor ? 900 : 16000) - outLP.frequency.value) * Math.min(1, dt * 3);
+  if (revSend) revSend.gain.value += (AU.reverb - revSend.gain.value) * Math.min(1, dt * 2);
   for (const k in L) { if (!L[k].gain) continue; const tv = target[k] || 0; const g = L[k].gain; g.value += (tv - g.value) * Math.min(1, dt * 2.5); }
   if (L.windF) L.windF.frequency.value = 300 + Math.sin(t * 0.37) * 140 + Math.sin(t * 1.3) * 60;
   if (L.surfF) L.surfF.frequency.value = 400 + (Math.sin(t * 0.21) * 0.5 + 0.5) * 600;
@@ -82,6 +88,19 @@ export function sfx(k, opt = {}) {
     case 'bad': tone(t, 180, 0.3, 'sawtooth', 0.09 * v, 120, D); break;
     case 'pick': tone(t, 500, 0.08, 'sine', 0.15 * v, 820, D); break;
     case 'step': nz(t, 0.06, 0.05 * v, 'bandpass', 500 + Math.random() * 300, 0, 2, D); break;
+    // footsteps by surface
+    case 'stepHard': nz(t, 0.035, 0.07 * v, 'highpass', 2600, 0, 1, D); tone(t, 180 + Math.random() * 40, 0.05, 'sine', 0.05 * v, 90, D); break;
+    case 'stepCarpet': nz(t, 0.09, 0.035 * v, 'lowpass', 420, 200, 1, D); break;
+    case 'stepWood': nz(t, 0.05, 0.05 * v, 'bandpass', 900, 0, 2, D); tone(t, 120 + Math.random() * 30, 0.09, 'triangle', 0.06 * v, 80, D); break;
+    case 'stepConcrete': nz(t, 0.07, 0.06 * v, 'bandpass', 1500 + Math.random() * 500, 700, 1.2, D); break;
+    case 'stepMetal': tone(t, 300 + Math.random() * 80, 0.18, 'triangle', 0.05 * v, 200, D); nz(t, 0.04, 0.05 * v, 'highpass', 3000, 0, 1, D); break;
+    case 'stepSand': nz(t, 0.12, 0.05 * v, 'highpass', 3500, 1800, 1, D); break;
+    // the building under stress
+    case 'creak': { const f = 70 + Math.random() * 90; tone(t, f, 1.4 + Math.random(), 'sawtooth', 0.05 * v, f * (0.7 + Math.random() * 0.5), D); nz(t, 1.2, 0.03 * v, 'bandpass', 300, 180, 6, D); break; }
+    case 'groan': { tone(t, 42, 3.5, 'sawtooth', 0.09 * v, 30, D); tone(t + 0.3, 63, 3, 'square', 0.03 * v, 48, D); nz(t, 3, 0.05 * v, 'lowpass', 220, 80, 1, D, brownBuf); break; }
+    case 'phone': for (let i = 0; i < 2; i++) for (let k = 0; k < 10; k++) tone(t + i * 0.45 + k * 0.04, k % 2 ? 960 : 1180, 0.035, 'square', 0.025 * v, 0, D); break;
+    case 'breath': nz(t, 0.35, 0.05 * v, 'bandpass', 1300, 700, 0.8, D); nz(t + 0.42, 0.45, 0.04 * v, 'bandpass', 900, 500, 0.8, D); break;
+    case 'drop': nz(t, 0.05, 0.08 * v, 'highpass', 1800, 0, 1, D); break;
     case 'stepWet': nz(t, 0.18, 0.1 * v, 'bandpass', 1100, 400, 1, D); break;
     case 'splash': nz(t, 0.7, 0.3 * v, 'lowpass', 2400, 300, 1, D); break;
     case 'door': nz(t, 0.25, 0.12 * v, 'lowpass', 900, 200, 1, D); tone(t + 0.18, 90, 0.12, 'sine', 0.2 * v, 60, D); break;

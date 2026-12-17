@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 export const canvas = document.getElementById('view');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -35,8 +35,10 @@ function frame(t) {
   time.now += dt; time.dt = dt; time.frame++;
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { time.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
   for (const k of ticks) { try { k.fn(dt, time.now); } catch (e) { console.error(e); } }
-  renderer.render(scene, camera);
+  if (renderHook) renderHook(); else renderer.render(scene, camera);
 }
+let renderHook = null;
+export function setRenderHook(fn) { renderHook = fn; }
 export function start() { requestAnimationFrame(frame); }
 
 // small maths helpers used everywhere
