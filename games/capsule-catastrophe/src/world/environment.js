@@ -83,6 +83,6 @@ export function updateEnvironment(dt, t, cam) {
     near.sort((a, b) => a[0] - b[0]);
     pool.forEach((l, i) => { const n = near[i]; if (!n) { l.userData.f = null; return; } l.userData.f = n[1]; l.position.set(n[1].x, n[1].y, n[1].z); l.color.set(n[1].kind === 'emerg' ? 0xff3020 : n[1].col || 0xffe8c8); l.distance = n[1].big ? 18 : n[1].kind === 'emerg' ? 7 : 10; });
   }
-  pool.forEach(l => { const f = l.userData.f; l.intensity = !f ? 0 : f.kind === 'emerg' ? 0.55 + Math.sin(t * 3) * 0.05 : (f.big ? 1.6 : 0.9) * flick * (P === 'gen' ? 0.75 : 1); });
+  pool.forEach(l => { const f = l.userData.f; l.intensity = !f ? 0 : f.kind === 'emerg' ? 0.55 + Math.sin(t * 3) * 0.05 : (f.big ? 1.6 : 0.9) * flick * (P === 'gen' ? 0.75 : 1) * (f.fk == null ? 1 : f.fk); });
   renderer.toneMappingExposure = 1.0 + (indoor && P === 'out' ? 0.1 : 0);
 }

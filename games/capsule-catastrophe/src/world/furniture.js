@@ -101,7 +101,33 @@ export function painting(F, w, h, ly, seed = 0) {
   const cols = [[0x2a5a7a, 0x8ab8c8, 0xe8d8b0], [0x7a4a2a, 0xd8a060, 0x3a5a3a], [0x1a2a4a, 0x5a7aa8, 0xc8c0b0], [0x8a3a3a, 0xe8c8a0, 0x2a2a3a]][seed % 4];
   F.box(-w / 2, ly, 0.04, w / 2, ly + h, 0.05, 'paint', cols[0]); F.box(-w / 2, ly, 0.05, w / 2, ly + h * 0.45, 0.055, 'paint', cols[1]); F.box(-w / 4 + (seed % 3) * 0.1, ly + h * 0.45, 0.055, w / 8, ly + h * 0.7, 0.06, 'paint', cols[2]);
 }
-export function curtains(F, w, h, ly, col = C.cream) { for (const s of [-1, 1]) F.box(s * w / 2 - 0.35, ly, 0.02, s * w / 2 + 0.35 * (s < 0 ? 0 : 0) + (s < 0 ? 0 : 0.0), ly + h, 0.12, 'fabric', col); F.box(-w / 2 - 0.4, ly + h, 0.0, w / 2 + 0.4, ly + h + 0.05, 0.14, 'metal', C.dark); }
+export function curtains(F, w, h, ly, col = C.cream) {
+  // two drawn-back panels inside the window reveal, folds suggested by alternating depth, on a rail
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = s * (w / 2 - 0.12 * i), b = s * (w / 2 - 0.12 * (i + 1)); F.box(Math.min(a, b), ly, 0.03 + (i % 2) * 0.03, Math.max(a, b), ly + h, 0.1 + (i % 2) * 0.03, 'fabric', col); }
+  F.box(-w / 2 - 0.1, ly + h, 0.02, w / 2 + 0.1, ly + h + 0.04, 0.12, 'metal', C.dark);
+}
+// a luggage rack: folding wooden legs and webbing straps
+export function luggageRack(F, col = C.walnut) {
+  for (const s of [-0.3, 0.27]) { F.rbox(s + 0.015, 0, 0.12, 0.03, 0.62, 0.03, 0, 'gloss', col, 0.35); F.rbox(s + 0.015, 0, 0.33, 0.03, 0.62, 0.03, 0, 'gloss', col, -0.35); }
+  F.box(-0.32, 0.5, 0.05, 0.32, 0.53, 0.4, 'gloss', col); for (const z of [0.1, 0.2, 0.3]) F.box(-0.31, 0.53, z, 0.31, 0.54, z + 0.04, 'fabric', 0x2a2a2a);
+  F.solid(-0.32, 0, 0.05, 0.32, 0.55, 0.4);
+}
+// minibar cabinet with a coffee machine, a kettle and two cups
+export function minibar(F, col = C.walnut) {
+  F.box(-0.32, 0, 0, 0.32, 0.86, 0.45, 'gloss', col, true); F.box(-0.3, 0.86, 0, 0.3, 0.88, 0.47, 'gloss', 0x1a1a1a); F.box(-0.01, 0.08, 0.45, 0.01, 0.8, 0.46, 'paint', C.dark);
+  F.box(-0.26, 0.88, 0.08, -0.06, 1.18, 0.34, 'gloss', C.black); F.box(-0.22, 0.9, 0.3, -0.1, 0.95, 0.38, 'metal', C.chrome); F.cyl(-0.16, 1.18, 0.2, 0.05, 0.03, 'metal', C.chrome, 10);
+  F.cyl(0.14, 0.88, 0.22, 0.08, 0.18, 'metal', C.chrome, 12); F.cyl(0.14, 1.06, 0.22, 0.03, 0.03, 'gloss', C.black, 8);
+  for (const x of [0.02, 0.27]) F.cyl(x, 0.88, 0.38, 0.035, 0.07, 'gloss', 0xffffff, 10);
+}
+// a towel rail with folded towels; along local x on a wall at local z = 0
+export function towels(F, w = 0.6, col = 0xffffff) {
+  F.box(-w / 2, 1.1, 0.02, w / 2, 1.12, 0.08, 'metal', C.chrome);
+  for (let i = 0; i < 2; i++) F.box(-w / 2 + 0.04 + i * (w / 2), 0.7, 0.03, -w / 2 + (i + 1) * (w / 2) - 0.03, 1.13, 0.08, 'fabric', i ? col : 0xf0ece4);
+}
+// a full-length mirror on a wall
+export function wallMirror(F, w = 0.6, h = 1.6, ly = 0.3) { F.box(-w / 2 - 0.03, ly - 0.03, 0, w / 2 + 0.03, ly + h + 0.03, 0.03, 'gloss', C.gold); F.box(-w / 2, ly, 0.03, w / 2, ly + h, 0.035, 'metal', 0xc8d8e0); }
+// a wall-hung TV over a low console
+export function wallTV(F, w = 1.3) { F.box(-w / 2, 0.95, 0, w / 2, 0.95 + w * 0.58, 0.05, 'gloss', C.black); F.box(-w / 2 + 0.03, 0.98, 0.05, w / 2 - 0.03, 0.92 + w * 0.58, 0.052, 'gloss', 0x101418); }
 export function pillar(K, x, z, y0, y1, s = 0.5, mat = 'concrete', col = 0xffffff) { K.box(x - s / 2, y0, z - s / 2, x + s / 2, y1, z + s / 2, mat, col, true); }
 export function pipeRun(K, x0, y, z0, x1, z1, r = 0.08, col = 0x5a7a8a) {
   const len = Math.hypot(x1 - x0, z1 - z0); K.geo(new THREE.CylinderGeometry(r, r, len, 8), (x0 + x1) / 2, y, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0), 'metal', col, 1, 1, 1, Math.PI / 2);

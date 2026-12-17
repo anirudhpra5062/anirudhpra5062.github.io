@@ -78,7 +78,7 @@ export function buildB1({ K, B, M, FU, C }) {
   FU.shelves(K.frame(13.1, y, -6, 1), 2.4, 2, 'linen');
   FU.shelves(K.frame(22, y, -4.1, 2), 2.4, 2, 'linen');
   B.prop('cart', 21, y, -8.5, 0x3a5a8a, 0.4); B.prop('cart', 15, y, -6, 0x8a3a3a, -0.2); B.prop('cart', 22.5, y, -6.8, 0x3a5a8a, 1.2);
-  B.item('fuse2', 'fuse', 24.6, y + 1.04, -11.0, { col: 'blue' });
+  B.item('fuse2', 'fuse', 24.6, y + 0.95, -11.0, { col: 'blue' });
   FU.pipeRun(K, 13, y + 3.2, -11.2, 25, -11.2, 0.15, 0xc8c8c8);
   B.emerg(19, y + 3.66, -8);
 
@@ -123,7 +123,7 @@ export function buildB1({ K, B, M, FU, C }) {
   FU.shelves(K.frame(29.9, y, 3, 3), 2.4, 2.2, 'food'); FU.shelves(K.frame(29.9, y, 8, 3), 2.4, 2.2, 'boxes');
   for (const [x, z] of [[26, 10.8], [26.7, 10.8], [26.3, 10.1]]) FU.crate(K.frame(x, y, z, 0), 0.6);
   B.prop('crate', 26.5, y, 6, 0, 0.3); B.prop('barrel', 26.2, y, 2.2, 0x2a5a8a);
-  B.item('med1', 'medkit', 29.4, y + 1.2, 1.4);
+  B.item('med1', 'medkit', 29.6, y + 1.23, 2.3);
 
   // ---------------------------------------------------------------- maintenance tunnel and pool pump room
   const tf = y, tc = y + 2.4;

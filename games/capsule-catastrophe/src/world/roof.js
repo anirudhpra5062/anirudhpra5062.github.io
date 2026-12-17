@@ -47,7 +47,7 @@ export function buildRoof({ K, B, M, FU, C }) {
   K.box(-9, P - 0.3, -6, 9, P, 10, 'concrete', 0x5a5c60, true);
   for (const [x, z] of [[-8, -5], [8, -5], [-8, 9], [8, 9], [0, 2]]) K.box(x - 0.25, y, z - 0.25, x + 0.25, P - 0.3, z + 0.25, 'metal', 0x6a7076, true);
   // safety net rails
-  for (const [x0, z0, x1, z1] of [[-9.6, -6.6, 9.6, -6.0], [-9.6, 10, -1.2, 10.6], [1.2, 10, 9.6, 10.6], [-9.6, -6.6, -9.0, 10.6], [9.0, -6.6, 9.6, 10.6]]) { K.box(x0, P - 0.35, z0, x1, P - 0.25, z1, 'metal', 0x8a9096, true); K.box(x0, P - 0.25, z0, x1, P + 0.2, z1, 'metal', 0x3a3c40); addSolid(x0, P - 0.25, z0, x1, P + 0.6, z1); }
+  for (const [x0, z0, x1, z1] of [[-9.6, -6.6, 9.6, -6.0], [-9.6, 10, 9.6, 10.6], [-9.6, -6.6, -9.0, 0.8], [-9.6, 3.2, -9.0, 10.6], [9.0, -6.6, 9.6, 10.6]]) { K.box(x0, P - 0.35, z0, x1, P - 0.25, z1, 'metal', 0x8a9096, true); K.box(x0, P - 0.25, z0, x1, P + 0.2, z1, 'metal', 0x3a3c40); addSolid(x0, P - 0.25, z0, x1, P + 0.6, z1); }
   // markings: a circle and an H on a canvas texture
   { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#4a4c50'; g.fillRect(0, 0, 512, 512);
     g.strokeStyle = '#e8e4da'; g.lineWidth = 18; g.beginPath(); g.arc(256, 256, 190, 0, 7); g.stroke(); g.strokeStyle = '#e8b83a'; g.lineWidth = 8; g.strokeRect(14, 14, 484, 484);
@@ -56,9 +56,9 @@ export function buildRoof({ K, B, M, FU, C }) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 })); m.rotation.x = -Math.PI / 2; m.position.set(0, P + 0.012, 2); m.receiveShadow = true; M.group.add(m); }
   for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; K.box(Math.cos(a) * 8.4 - 0.08, P, 2 + Math.sin(a) * 7.6 - 0.08, Math.cos(a) * 8.4 + 0.08, P + 0.1, 2 + Math.sin(a) * 7.6 + 0.08, 'lightNeon', 0x40ff60); }
   M.anchors.padLights = true;
-  // stairs up to the pad from the south side
-  for (let i = 0; i < 8; i++) K.box(-1.2, y, 10 + (7 - i) * 0.32, 1.2, y + (i + 1) * 0.19, 10 + (8 - i) * 0.32, 'metal', 0x6a7076, true);
-  for (const x of [-1.25, 1.15]) K.rbox(x + 0.05, y + 1.0, 11.3, 0.06, 0.06, 2.8, 0, 'metal', 0xe8b83a, Math.atan2(1.5, 2.56));
+  // stairs up to the pad from the west, between the HVAC plant and the pad
+  for (let i = 0; i < 8; i++) K.box(-9 - (8 - i) * 0.32, y, 0.8, -9 - (7 - i) * 0.32, y + (i + 1) * 0.19, 3.2, 'metal', 0x6a7076, true);
+  for (const z of [0.78, 3.22]) { K.rbox(-10.3, y + 1.0 + 0.75, z, 2.8, 0.06, 0.06, 0, 'metal', 0xe8b83a, 0, Math.atan2(1.5, 2.56)); for (const x of [-11.4, -9.1]) K.box(x - 0.03, y + (x < -10 ? 0.2 : 1.5), z - 0.03, x + 0.03, y + (x < -10 ? 1.1 : 2.4), z + 0.03, 'metal', 0xe8b83a); }
   // windsock
   { K.cyl(8.5, P, 9.4, 0.05, 3, 'metal', 0xe8e4da, 8); M.anchors.windsock = [8.5, P + 3, 9.4]; }
   // the beacon: a red/white strobe tower at the pad's north-east corner, and its control box
@@ -66,7 +66,7 @@ export function buildRoof({ K, B, M, FU, C }) {
   { K.box(-1.4, y, 12.4 - 0.4 - 1.6, -0.8, y + 1.3, 12.4 - 0.4 - 1.2, 'metal', 0x5a6068); }
   { K.box(6.2, P, -5.95, 7.2, P + 1.3, -5.65, 'metal', 0x5a6068, true); K.box(6.3, P + 0.6, -5.66, 7.1, P + 1.2, -5.64, 'paint', 0x1a1c20); }
   B.spot('beaconPanel', 6.7, P + 0.95, -5.4, 'Beacon control');
-  B.sign('HELIPAD · MAX 6 t\nKEEP CLEAR OF ROTORS', 0, y + 1.25, 10.62, 's', 2.4, 0.45, { bg: '#b8301f', fg: '#fff' });
+  B.sign('HELIPAD · MAX 6 t\nKEEP CLEAR OF ROTORS', -9.62, y + 1.25, 5.4, 'w', 2.4, 0.45, { bg: '#b8301f', fg: '#fff' });
   M.anchors.pad = { x: 0, y: P, z: 2 };
   M.rooms.push({ f: 'R', name: 'Helipad', r: [-9, -6, 9, 10] });
 }

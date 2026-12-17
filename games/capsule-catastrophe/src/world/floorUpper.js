@@ -56,45 +56,75 @@ export function buildUpper({ K, B, M, FU, C }, lv) {
     const zc = (z0 + z1) / 2;
     K.light(cx, y + 3.66, zc + (side === 'n' ? -1 : 2), 0.5, 0.5, 'main', 0xffe8c8); K.light(doorA + 0.5, y + 3.66, dz + inward * 1.2, 0.3, 0.3, 'main', 0xffe8c8);
     if (w > 6) K.light(cx + 2.5, y + 3.66, zc, 0.5, 0.5, 'main', 0xffe8c8);
-    // bathroom pod next to the entrance
+    // ---- room-local coordinates: u runs across from the door-side wall (u = 0) to the bathroom-side wall (u = 5),
+    // v runs from the corridor wall (v = 0) towards the window (v = D)
+    const D = Math.abs(z1 - z0), Wd = x1 - x0, uS = r.flip ? -1 : 1, uB = r.flip ? x1 : x0, vS = inward;
+    const at = (u, v) => [uB + uS * u, dz + vS * v];
+    const QD = { '+x': 1, '-x': 3, '+z': 0, '-z': 2 };
+    const dirQ = d => QD[d === 'u+' ? (uS > 0 ? '+x' : '-x') : d === 'u-' ? (uS > 0 ? '-x' : '+x') : d === 'v+' ? (vS > 0 ? '+z' : '-z') : (vS > 0 ? '-z' : '+z')];
+    const fr = (u, v, d) => { const [x, z] = at(u, v); return K.frame(x, y, z, dirQ(d)); };
+    const guest = t === 'king' || t === 'twin' || t === 'accessible' || t === 'family';
+    // bathroom pod next to the entrance: shower, toilet, vanity with a mirror, towels
     const bx0 = r.flip ? x0 : x1 - 2.3, bx1 = r.flip ? x0 + 2.3 : x1, bz0 = side === 'n' ? -6.6 : 0, bz1 = side === 'n' ? -4 : 2.6;
-    if (t !== 'housekeeping' && t !== 'office' && t !== 'lounge') {
+    if (guest || t === 'suite') {
       const bz = side === 'n' ? bz0 : bz1, ex = r.flip ? bx1 : bx0;
-      B.wall('x', bz, bx0, bx1, y, H - 0.4, 'tile', 0xffffff, [side === 'n' ? null : null]);
+      B.wall('x', bz, bx0, bx1, y, H - 0.4, 'tile', 0xffffff);
       B.wall('z', ex, bz0, bz1, y, H - 0.4, 'tile', 0xffffff, [{ a: side === 'n' ? -5.1 : 0.4, b: side === 'n' ? -4.2 : 1.3, y0: 0, y1: 2.1 }]);
       B.fin(bx0, bz0, bx1, bz1, y + 0.02, 'tile', 0xf4f4f4);
-      const q = side === 'n' ? 2 : 0;
-      const Fv = K.frame(r.flip ? bx0 + 0.15 : bx1 - 0.15, y, (bz0 + bz1) / 2, r.flip ? 1 : 3); FU.vanity(Fv, 0.9);
-      FU.toilet(K.frame((bx0 + bx1) / 2, y, side === 'n' ? bz0 + 0.12 : bz1 - 0.12, side === 'n' ? 0 : 2));
-      if (t === 'accessible') K.box(bx0 + 0.3, y + 0.8, bz0 + 0.12, bx0 + 0.9, y + 0.84, bz0 + 0.16, 'metal', C.chrome);
-      void q;
+      {
+        FU.vanity(fr(Wd - 0.15, 1.2, 'u-'), 0.9);                     // basin and mirror on the party wall
+        FU.toilet(fr(Wd - 0.6, 2.5, 'v-'));                           // against the bathroom's back wall
+        FU.shower(fr(Wd - 1.75, 2.55, 'v-'));                         // walk-in shower in the far corner
+        FU.towels(fr(Wd - 2.25, 2.05, 'u+'), 0.5);                    // rail inside the door
+        K.light(...(() => { const [x, z] = at(Wd - 1.15, 1.3); return [x, y + 3.25, z]; })(), 0.4, 0.4, 'main', 0xfff4e0);
+        if (t === 'accessible') { const F = fr(Wd - 0.05, 2.1, 'u-'); F.box(-0.3, 0.8, 0, 0.3, 0.84, 0.05, 'metal', C.chrome); F.box(-0.3, 0.8, 0, -0.26, 1.3, 0.05, 'metal', C.chrome); }
+      }
     }
-    // window wall furniture zone and bed zone, in a frame facing into the room from the bathroom wall
-    const back = side === 'n' ? -6.7 : 2.7, win = side === 'n' ? -12 : 12;
-    const fq = side === 'n' ? 2 : 0;
-    const bedX = r.flip ? cx + 0.6 : cx - 0.6;
-    const seat = (q2, x, z) => K.frame(x, y, z, q2);
+    if (guest) {
+      // entry: wardrobe and luggage rack on the door-side wall, a full-length mirror on the bathroom wall
+      FU.wardrobe(fr(0.02, 2.0, 'u+'), 1.4);
+      FU.luggageRack(fr(0.05, 3.15, 'u+'));
+      FU.wallMirror(fr(2.6, 1.95, 'u-'), 0.55, 1.6, 0.25);
+      // someone left in a hurry: an open case on the rack, clothes thrown on the bed
+      const lug = [0x2a3a5a, 0x8a2a2a, 0x3a3a3a, 0xc8a050][r.num % 4];
+      if (r.num % 2) { const F = fr(0.05, 3.15, 'u+'); F.box(-0.3, 0.54, 0.06, 0.3, 0.74, 0.42, 'gloss', lug); F.box(-0.3, 0.74, 0.0, 0.3, 1.3, 0.05, 'gloss', lug);
+        for (let i = 0; i < 3; i++) F.box(-0.26 + i * 0.18, 0.7, 0.1, -0.1 + i * 0.18, 0.76, 0.38, 'fabric', [0xf4f0e6, 0x3a6aa8, 0xd87a62][(i + r.num) % 3]); }
+      else if (R() < 0.8) B.prop('suitcase', ...at(0.4, 3.2 + (R() - 0.5) * 0.3).flatMap((c, k) => k ? [c] : [c, y + 0.56]), [0x2a3a5a, 0x8a2a2a, 0x3a3a3a, 0xc8a050][r.num % 4], dirQ('u+') * Math.PI / 2);
+      // bedroom: beds against the bathroom-side (party) wall, TV and minibar opposite
+      const bedV = side === 'n' ? 5.0 : 5.3;
+      if (t === 'twin') {
+        for (const dv of [-0.9, 0.9]) FU.bed(fr(5, bedV + dv, 'u-'), 1.0, C.linen, pal.throw, pal.head);
+        FU.nightstand(fr(5, bedV, 'u-'), true);
+      } else {
+        const bw = t === 'accessible' ? 1.6 : 1.9;
+        FU.bed(fr(5, bedV, 'u-'), bw, pal === PAL[3] ? 0xffffff : C.linen, pal.throw, pal.head);
+        FU.nightstand(fr(5, bedV - bw / 2 - 0.35, 'u-')); FU.nightstand(fr(5, bedV + bw / 2 + 0.35, 'u-'), t !== 'accessible');
+      }
+      FU.rug(fr(2.4, bedV, 'u+'), 1.4, 2.6, pal.acc);
+      if (R() < 0.6) { const F = fr(5, bedV, 'u-'); for (let i = 0; i < 2; i++) { const lz = 1.3 + R() * 0.6, lx = (R() - 0.5) * 0.8; F.box(lx - 0.24, 0.605, lz - 0.17, lx + 0.24, 0.625, lz + 0.17, 'fabric', [0xe8e4da, 0x2a4a7a, 0xa83a3a, 0x3a3a3a][(i + r.num) % 4]); } }
+      { const F = fr(0.02, bedV, 'u+'); FU.tvUnit(F, 1.6); }
+      FU.minibar(fr(0.02, bedV + 1.35, 'u+'));
+      FU.painting(fr(4.98, bedV, 'u-'), 1.4, 0.6, 1.55, r.num);
+      if (side === 'n') {
+        // window: a writing desk and a reading chair
+        FU.desk(fr(1.1, D - 0.02, 'v-'), 1.2, pal.head, pal.acc);
+        FU.armchair(fr(4.95, D - 0.75, 'u-'), pal.sofa);
+        FU.plant(fr(2.5, D - 0.35, 'v-'), 0.8);
+      } else if (t === 'family') {
+        // a bunk bed for the kids along the party wall and a sofa opposite
+        const F = fr(5, 8.9, 'u-'); F.box(-1.05, 0, 0, 1.05, 0.3, 1.0, 'gloss', C.oak, true); F.box(-1.0, 0.3, 0.05, 1.0, 0.5, 0.95, 'fabric', 0xffffff); F.box(-1.05, 1.4, 0, 1.05, 1.5, 1.0, 'gloss', C.oak); F.box(-1.0, 1.5, 0.05, 1.0, 1.7, 0.95, 'fabric', 0xe8b83a); for (const sx of [-1.05, 1.0]) F.box(sx, 0, 0, sx + 0.05, 2.1, 1.0, 'gloss', C.oak);
+        FU.sofa(fr(0.02, 8.6, 'u+'), 1.8, pal.sofa); FU.coffeeTable(fr(1.5, 8.6, 'u+'), 0.5, 0.9);
+        B.prop('cushion', ...at(2.4, 8.4).flatMap((c, k) => k ? [c] : [c, y + 0.02]), 0xd87a62); B.prop('suitcase', ...at(2.2, 6.9).flatMap((c, k) => k ? [c] : [c, y]), 0xe8b83a, 0.4);
+      } else {
+        // a sitting corner by the balcony doors and a desk on the door-side wall
+        FU.sofa(fr(4.98, 8.7, 'u-'), 1.9, pal.sofa); FU.coffeeTable(fr(3.55, 8.7, 'u-'), 0.9, 0.5);
+        FU.desk(fr(0.02, 9.0, 'u+'), 1.2, pal.head, pal.acc);
+        FU.plant(fr(0.4, 11.5, 'u+'), 0.9);
+      }
+    }
+    void bz0; void bz1;
+    const zc2 = zc; void zc2;
     switch (t) {
-      case 'king': case 'accessible': {
-        const F = K.frame(t === 'accessible' ? cx : bedX, y, back, fq); FU.bed(F, t === 'accessible' ? 1.6 : 1.9, pal === PAL[3] ? 0xffffff : C.linen, pal.throw, pal.head);
-        FU.nightstand(K.frame((t === 'accessible' ? cx : bedX) - 1.35, y, back, fq)); FU.nightstand(K.frame((t === 'accessible' ? cx : bedX) + 1.35, y, back, fq), t !== 'accessible');
-        FU.rug(K.frame(cx, y, back + (side === 'n' ? -2.6 : 2.6), 0), 2.6, 1.8, pal.acc);
-        if (side === 's') { FU.sofa(K.frame(cx, y, win - 2.3, 2), 2.0, pal.sofa); FU.coffeeTable(K.frame(cx, y, win - 3.3, 0), 0.9, 0.5); FU.tvUnit(K.frame(r.flip ? x0 + 0.15 : x1 - 0.15, y, 7.2, r.flip ? 3 : 1), 1.4); }
-        else { FU.desk(K.frame(r.flip ? x0 + 0.1 : x1 - 0.1, y, -10.4, r.flip ? 3 : 1), 1.2, pal.head, pal.acc); FU.armchair(K.frame(r.flip ? x1 - 0.9 : x0 + 0.9, y, -11.0, r.flip ? 3 : 1), pal.sofa); }
-        if (R() < 0.6) B.prop('suitcase', cx + (R() - 0.5) * 2, y, back + inward * 3.4, [0x2a3a5a, 0x8a2a2a, 0x3a3a3a, 0xc8a050][(r.num) % 4], R() * 3);
-        break; }
-      case 'twin': {
-        for (const s of [-1, 1]) { FU.bed(K.frame(cx + s * 1.0 + (r.flip ? 0.3 : -0.3), y, back, fq), 1.0, C.linen, pal.throw, pal.head); }
-        FU.nightstand(K.frame(cx + (r.flip ? 0.3 : -0.3), y, back, fq), true);
-        if (side === 's') { FU.armchair(K.frame(x0 + 0.9, y, win - 1.4, 0), pal.sofa); FU.armchair(K.frame(x1 - 0.9, y, win - 1.4, 0), pal.sofa); FU.table(K.frame(cx, y, win - 1.4, 0), 0.6, 0.6, pal.head, 0.5, true); FU.wardrobe(K.frame(r.flip ? x1 - 0.1 : x0 + 0.1, y, 5.5, r.flip ? 1 : 3), 1.2); }
-        else FU.desk(K.frame(cx, y, -11.9, 0), 1.6, pal.head, pal.acc, true);
-        break; }
-      case 'family': {
-        FU.bed(K.frame(bedX, y, back, fq), 1.8, C.linen, pal.throw, pal.head); FU.nightstand(K.frame(bedX - 1.3, y, back, fq));
-        // bunk bed along the side wall
-        const F = K.frame(r.flip ? x1 - 0.1 : x0 + 0.1, y, 7.6, r.flip ? 1 : 3); F.box(-1.05, 0, 0, 1.05, 0.3, 1.0, 'gloss', C.oak, true); F.box(-1.0, 0.3, 0.05, 1.0, 0.5, 0.95, 'fabric', 0xffffff); F.box(-1.05, 1.4, 0, 1.05, 1.5, 1.0, 'gloss', C.oak); F.box(-1.0, 1.5, 0.05, 1.0, 1.7, 0.95, 'fabric', 0xe8b83a); for (const s of [-1.05, 1.0]) F.box(s, 0, 0, s + 0.05, 2.1, 1.0, 'gloss', C.oak);
-        FU.sofa(K.frame(cx + (r.flip ? -0.6 : 0.6), y, win - 1.2, 2), 1.6, pal.sofa); B.prop('cushion', cx, y + 0.02, 6.4, 0xd87a62); B.prop('suitcase', cx + 1.2, y, 5.8, 0xe8b83a, 0.4);
-        break; }
       case 'housekeeping': {
         FU.shelves(K.frame(x0 + 0.1, y, -8, 3), 2.4, 2.2, 'linen'); FU.shelves(K.frame(x1 - 0.1, y, -8, 1), 2.4, 2.2, 'linen');
         FU.shelves(K.frame(cx, y, -11.9, 0), 3.6, 2.2, 'boxes');

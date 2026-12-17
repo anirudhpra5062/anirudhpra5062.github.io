@@ -37,7 +37,7 @@ export function builder(K, M) {
   // ---------------------------------------------------------------- doors
   // returns the wall opening; the door itself goes in M.doors[id]
   B.door = (id, axis, c, a, y, o = {}) => {
-    const w = o.w || 0.95, h = o.h || 2.15, col = o.col || 0x6a4a30, g = new THREE.Group();
+    const w = o.w || 1.05, h = o.h || 2.15, col = o.col || 0x6a4a30, g = new THREE.Group();
     const pivot = new THREE.Group(); pivot.position.set(axis === 'x' ? a : c, y, axis === 'x' ? c : a); g.add(pivot);
     const panel = new THREE.Mesh(new THREE.BoxGeometry(axis === 'x' ? w - 0.02 : 0.05, h - 0.01, axis === 'x' ? 0.05 : w - 0.02), o.glass ? FU.glassMat : doorMat(col));
     panel.position.set(axis === 'x' ? w / 2 : 0, h / 2, axis === 'x' ? 0 : w / 2); panel.castShadow = true; panel.receiveShadow = true; pivot.add(panel);

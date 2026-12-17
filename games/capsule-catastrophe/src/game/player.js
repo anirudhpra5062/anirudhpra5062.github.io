@@ -10,7 +10,7 @@ import { sfx, AU } from '../engine/audio.js';
 import { waterAt } from '../world/water.js';
 import { FX } from './world.js';
 
-export const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0.36, h: 1.75, face: Math.PI, dist: 3.8, climbing: false, ground: true, yaw: Math.PI, pitch: 0, crouch: 0, hp: 1, breath: 1, down: false, light: true, swim: false, under: false, wade: 0, carry: false, carryN: 1, speed: 0, frozen: false, sens: 1, fov: 72, bob: 0 };
+export const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0.3, h: 1.75, face: Math.PI, dist: 3.8, climbing: false, ground: true, yaw: Math.PI, pitch: 0, crouch: 0, hp: 1, breath: 1, down: false, light: true, swim: false, under: false, wade: 0, carry: false, carryN: 1, speed: 0, frozen: false, sens: 1, fov: 72, bob: 0 };
 let stepT = 0, dragT = 0, model = null, camD = 3.8;
 export function setPlayerColour(col) { if (model) scene.remove(model); model = makeCapsule(col); scene.add(model); }
 const fwd = new THREE.Vector3();
@@ -97,6 +97,7 @@ function camPose(dt, t) {
     const st = P.down ? 5 : P.climbing ? 7 : P.swim ? 3 : P.carry ? 4 : P.speed > 4.4 ? 2 : P.speed > 0.4 ? 1 : 0;
     animCapsule(model, P.speed, t, st, P.crouch); model.userData.light = P.light;
   }
+  if (P.freeCam) return;   // dev: the camera is posed by hand
   // camera: over the right shoulder, pulled in when a wall is in the way
   const sh = FX.shake; FX.shake = Math.max(0, FX.shake - dt * 0.6);
   const px = P.x, py = P.y + (P.down ? 0.8 : 1.55 - P.crouch * 0.45), pz = P.z;
