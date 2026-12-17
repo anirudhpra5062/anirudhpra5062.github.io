@@ -1,0 +1,78 @@
+// Water: the open sea (animated surface, receding and the incoming wave), and indoor flood zones.
+// waterAt(x, y, z) is what the player, props and audio ask: the surface height there, or -Infinity.
+import * as THREE from 'three';
+
+export const W = { sea: -1.2, seaTarget: -1.2, wave: null, zones: [], zoneMap: {}, t: 0, rough: 0.4 };
+let parts = [], waveMesh, foam, group;
+const FOOT = [-30.2, -12.2, 30.2, 12.2];
+
+export function buildWater(scene, M) {
+  group = new THREE.Group(); scene.add(group);
+  // ---------------------------------------------------------------- sea: a grid that is dense near the shore
+  // in pieces around the hotel's footprint, so the sea never shows up inside the rooms
+  const seaMat = new THREE.MeshStandardMaterial({ color: 0x1f4a5c, roughness: 0.18, metalness: 0.35, transparent: true, opacity: 0.93 });
+  for (const [x0, z0, x1, z1, nx, nz] of [[-450, 12.2, 450, 680, 90, 70], [-450, -400, -30.2, 12.2, 30, 30], [30.2, -400, 450, 12.2, 30, 30], [-30.2, -400, 30.2, -12.2, 6, 30]]) {
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const m = new THREE.Mesh(g, seaMat); m.receiveShadow = true; group.add(m); parts.push({ g, base: g.attributes.position.array.slice() });
+  }
+  // ---------------------------------------------------------------- the tsunami: a tall curling wall of water that runs up the beach
+  const wg = new THREE.PlaneGeometry(900, 30, 60, 12); const p = wg.attributes.position;
+  for (let i = 0; i < p.count; i++) { const u = (p.getY(i) + 15) / 30; const z = Math.sin(u * Math.PI * 0.95) * 9 - u * u * 6; p.setXYZ(i, p.getX(i), u, z); }
+  wg.computeVertexNormals();
+  waveMesh = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x2a5a6a, roughness: 0.25, metalness: 0.2, side: THREE.DoubleSide, transparent: true, opacity: 0.96 }));
+  waveMesh.visible = false; group.add(waveMesh);
+  foam = new THREE.Mesh(new THREE.PlaneGeometry(900, 6, 60, 1), new THREE.MeshBasicMaterial({ color: 0xdfeef2, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+  foam.rotation.x = -Math.PI / 2; foam.visible = false; group.add(foam);
+  // ---------------------------------------------------------------- indoor flood zones
+  const inMat = new THREE.MeshStandardMaterial({ color: 0x1c3434, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+  const poolMat = new THREE.MeshStandardMaterial({ color: 0x2aa8c8, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.7, depthWrite: false });
+  for (const z of M.zones) {
+    const zone = Object.assign({ target: z.level, rate: 0.15, meshes: [] }, z);
+    for (const r of z.rects) {
+      // clip indoor zones to inside the walls a little so the surface does not poke through them
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]), z.id === 'pool' ? poolMat : inMat);
+      m.rotation.x = -Math.PI / 2; m.position.set((r[0] + r[2]) / 2, z.level, (r[1] + r[3]) / 2); m.renderOrder = 3; group.add(m); zone.meshes.push(m);
+    }
+    W.zones.push(zone); W.zoneMap[z.id] = zone;
+  }
+  return W;
+}
+const inRect = (r, x, z) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
+export const inFootprint = (x, z) => inRect(FOOT, x, z);
+
+// sea surface height including the passing wave and swell
+export function seaAt(x, z, t = W.t) {
+  let h = W.sea + Math.sin(x * 0.05 + t * 0.9) * 0.18 * W.rough + Math.sin(z * 0.08 - t * 1.3) * 0.25 * W.rough;
+  const wv = W.wave; if (wv && wv.active) { const d = z - wv.z; if (d > -8 && d < 120) h = Math.max(h, wv.h * Math.exp(-Math.max(0, d) / 40) * (d < 0 ? Math.max(0, 1 + d / 8) : 1) + W.sea); }
+  return h;
+}
+export function waterAt(x, y, z) {
+  let best = -Infinity;
+  for (const zn of W.zones) {
+    if (zn.level <= zn.base + 0.01) continue;
+    if (y < zn.base - 0.6 || y > zn.top + 2) continue;
+    for (const r of zn.rects) if (inRect(r, x, z)) { if (zn.level > best) best = zn.level; break; }
+  }
+  if (!inFootprint(x, z) || y > 11.8) best = Math.max(best, seaAt(x, z));
+  return best;
+}
+export function zoneLevel(id) { return W.zoneMap[id] ? W.zoneMap[id].level : -Infinity; }
+
+export function updateWater(dt, t) {
+  W.t = t;
+  W.sea += (W.seaTarget - W.sea) * Math.min(1, dt * 0.08) + Math.sign(W.seaTarget - W.sea) * Math.min(Math.abs(W.seaTarget - W.sea), dt * 0.05);
+  const norm = (t * 10 | 0) % 3 === 0;
+  for (const P of parts) { const a = P.g.attributes.position.array, b = P.base; for (let i = 0; i < a.length; i += 3) a[i + 1] = seaAt(b[i], b[i + 2], t); P.g.attributes.position.needsUpdate = true; if (norm) P.g.computeVertexNormals(); }
+  const wv = W.wave;
+  if (wv && wv.active) {
+    wv.z -= wv.speed * dt; waveMesh.visible = true; waveMesh.position.set(0, W.sea - 1, wv.z); waveMesh.scale.set(1, wv.h + 1, 1);
+    foam.visible = true; foam.position.set(0, W.sea + wv.h + 0.4, wv.z - 2);
+    if (wv.z < wv.end) { wv.active = false; waveMesh.visible = false; foam.visible = false; }
+  }
+  for (const zn of W.zones) {
+    const d = zn.target - zn.level; if (Math.abs(d) > 0.001) zn.level += Math.sign(d) * Math.min(Math.abs(d), zn.rate * dt);
+    const vis = zn.level > zn.base + 0.02;
+    for (const m of zn.meshes) { m.visible = vis; m.position.y = zn.level + Math.sin(t * 1.7 + m.position.x) * 0.015; }
+  }
+}
+export function launchWave(h = 9, speed = 16, startZ = 420, end = -60) { W.wave = { active: true, h, speed, z: startZ, end }; }

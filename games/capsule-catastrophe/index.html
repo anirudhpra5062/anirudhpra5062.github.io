@@ -3,189 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Capsule Catastrophe</title>
+<title>Capsule Catastrophe: Tsunami</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<style>
-:root { --y: #ffd23a; --r: #ff3a2a; --bg: rgba(14, 16, 20, .82); --ln: rgba(255, 255, 255, .14); }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0a0c; color: #fff; font-family: Nunito, system-ui, sans-serif; user-select: none; }
-#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-button { font: 800 15px Nunito, sans-serif; cursor: pointer; border: 0; border-radius: 10px; padding: 11px 18px; background: #2a2e36; color: #fff; transition: transform .08s, background .15s; }
-button:hover { background: #3a404a; } button:active { transform: scale(.97); }
-button.go { background: linear-gradient(#ffd23a, #f2a41c); color: #1a1408; } button.go:hover { background: linear-gradient(#ffe06a, #ffb43a); }
-button.red { background: #c8301f; } button:disabled { opacity: .5; cursor: default; }
-input, select { font: 700 15px Nunito, sans-serif; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ln); background: #14171c; color: #fff; }
-.muted { color: #9aa0a8; font-size: 13px; }
-h1, h2, .bo { font-family: 'Black Ops One', Nunito, sans-serif; font-weight: 400; letter-spacing: 1px; }
-
-/* screens */
-.scr { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; background: radial-gradient(ellipse at center, rgba(0,0,0,.35), rgba(0,0,0,.75)); }
-.scr[hidden] { display: none; }
-.panel { background: var(--bg); border: 1px solid var(--ln); border-radius: 18px; padding: 26px 30px; width: min(560px, 94vw); max-height: 92vh; overflow: auto; backdrop-filter: blur(8px); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
-#title { flex-direction: column; background: linear-gradient(rgba(0,0,0,.15), rgba(0,0,0,.7)), url(title.jpg) center/cover; }
-#title .hero { width: min(720px, 92vw); text-align: center; }
-#title h1 { font-size: clamp(40px, 7vw, 84px); margin: 0; line-height: .95; color: #fff; text-shadow: 0 4px 0 #b8200f, 0 8px 30px rgba(0,0,0,.8); }
-#title h1 span { color: var(--y); }
-#title .tag { font: 900 18px Nunito; letter-spacing: 6px; color: var(--y); margin: 10px 0 22px; text-shadow: 0 2px 8px #000; }
-#title .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
-#title .panel { margin-top: 8px; text-align: left; }
-#nmsg { min-height: 20px; color: #ffb0a0; margin-top: 8px; font-weight: 700; }
-#lobby .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-#lobby label { display: block; font-weight: 800; font-size: 13px; color: #c8ccd4; margin: 10px 0 4px; }
-#lobby select { width: 100%; }
-#lplayers .pl { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: rgba(255,255,255,.05); border-radius: 9px; margin: 5px 0; font-weight: 800; }
-#lplayers .pl i { width: 16px; height: 16px; border-radius: 50%; display: inline-block; border: 2px solid #fff; }
-#hats { display: flex; gap: 6px; flex-wrap: wrap; } #hats button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 3px solid transparent; } #hats button.on { border-color: #fff; }
-#lcode b { font-size: 22px; letter-spacing: 3px; color: var(--y); }
-#how ul { padding-left: 18px; line-height: 1.55; } #how b { color: var(--y); }
-#setbox label { display: grid; grid-template-columns: 1fr 160px 40px; align-items: center; gap: 10px; margin: 8px 0; font-weight: 700; }
-#setbox label.ck { display: flex; } #setbox select { width: 160px; }
-#loading { z-index: 30; background: #0a0a0c; } #loading .bo { font-size: 30px; color: var(--y); }
-#end .et { font-size: 46px; margin: 0 0 6px; color: #ff6a5a; } #end.win .et { color: #7aff9a; }
-#est { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin: 18px 0; }
-#est div { background: rgba(255,255,255,.05); border-radius: 12px; padding: 10px; text-align: center; } #est b { display: block; font-size: 22px; } #est span { font-size: 12px; color: #9aa0a8; font-weight: 800; }
-.g { font-family: 'Black Ops One'; font-size: 30px; } .gS { color: #ffd23a; } .gA { color: #7aff9a; } .gB { color: #7ac8ff; } .gC { color: #c8a8ff; } .gD { color: #ff8a7a; }
-
-/* HUD */
-#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-#hud[hidden] { display: none; }
-#top { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; background: #0c0806; border: 3px solid #2a1a14; border-radius: 10px; padding: 6px 22px 8px; box-shadow: 0 0 30px rgba(255,40,20,.35), inset 0 0 20px rgba(255,30,10,.2); }
-#tdis { font: 900 14px Nunito; color: #ff4a2a; letter-spacing: 2px; } #tdis span { color: #ffb08a; }
-#tclock { font: 400 42px 'Black Ops One', monospace; color: #ff3a2a; line-height: 1; text-shadow: 0 0 14px rgba(255,40,20,.8); letter-spacing: 3px; }
-#tsub { font: 900 11px Nunito; letter-spacing: 3px; color: #fff; }
-#top.urgent { animation: urg 1s infinite; } @keyframes urg { 50% { box-shadow: 0 0 60px rgba(255,40,20,.9); border-color: #ff3a2a; } }
-#obj { position: absolute; top: 60px; left: 12px; width: 330px; max-height: 70vh; overflow: hidden; font-size: 13px; }
-#obj .rt { background: var(--bg); border-left: 4px solid var(--y); border-radius: 8px; padding: 7px 10px; margin-bottom: 6px; }
-#obj .rt b { font-size: 14px; } #obj .rt i { color: var(--y); font-style: normal; font-weight: 900; }
-#obj .rt.coming { border-color: #7ac8ff; } #obj .rt.here { border-color: #7aff9a; animation: here 1s infinite; } @keyframes here { 50% { background: rgba(40,120,60,.75); } }
-#obj .rt.gone { opacity: .45; border-color: #666; text-decoration: line-through; }
-#obj .sp { color: #d8dce4; margin-top: 3px; padding-left: 6px; } #obj .sp.ok { color: #7aff9a; }
-#obj .side { background: var(--bg); border-radius: 8px; padding: 7px 10px; margin-bottom: 6px; color: #ffc8b8; }
-#feed { position: absolute; right: 12px; top: 12px; width: 360px; font-size: 13px; text-align: right; }
-#feed div { background: var(--bg); border-radius: 8px; padding: 6px 10px; margin-bottom: 5px; display: inline-block; float: right; clear: both; max-width: 100%; transition: opacity 1s; } #feed div.old { opacity: .35; }
-#bc { position: absolute; top: 120px; left: 50%; transform: translate(-50%, -10px); background: linear-gradient(90deg, rgba(180,20,10,.0), rgba(180,20,10,.92) 12%, rgba(180,20,10,.92) 88%, rgba(180,20,10,0)); padding: 10px 70px; font: 900 18px Nunito; text-align: center; opacity: 0; transition: opacity .4s, transform .4s; max-width: 90vw; }
-#bc.on { opacity: 1; transform: translate(-50%, 0); } #bc small { font-weight: 700; font-size: 13px; }
-#prompt { position: absolute; left: 50%; bottom: 140px; transform: translateX(-50%); background: var(--bg); border: 2px solid var(--y); padding: 9px 18px; border-radius: 12px; font-weight: 800; font-size: 15px; white-space: nowrap; }
-#prompt.info { border-color: #7a8090; color: #c8ccd4; }
-#ring { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: conic-gradient(var(--y) calc(var(--p, 0) * 360deg), rgba(255,255,255,.15) 0); -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px); mask: radial-gradient(circle, transparent 19px, #000 20px); opacity: 0; }
-#xh { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.7); }
-#me { position: absolute; left: 12px; bottom: 12px; width: 300px; }
-#hp { height: 20px; background: rgba(0,0,0,.6); border-radius: 10px; overflow: hidden; position: relative; border: 1px solid var(--ln); }
-#hpb { height: 100%; background: linear-gradient(90deg, #ff4a3a, #7aff9a); width: 100%; transition: width .2s; } #hpt { position: absolute; inset: 0; text-align: center; font: 900 13px/20px Nunito; }
-#meter { margin-top: 6px; height: 18px; background: rgba(0,0,0,.6); border-radius: 9px; overflow: hidden; position: relative; font: 800 12px/18px Nunito; padding-left: 8px; }
-#meter i { position: absolute; left: 0; top: 0; bottom: 0; background: #3aa0ff; opacity: .55; z-index: -1; } #meter { z-index: 0; isolation: isolate; }
-#inv { position: absolute; right: 12px; bottom: 12px; text-align: right; } #inv .slot { display: inline-block; background: var(--bg); border: 1px solid var(--ln); border-radius: 10px; padding: 8px 12px; margin-left: 6px; font-weight: 800; } #inv i { color: #7a8090; } #inv small { display: block; margin-top: 6px; color: #c8ccd4; font-weight: 700; text-shadow: 0 1px 3px #000; }
-#marks .mk { position: absolute; transform: translate(-50%, -50%); font-size: 20px; text-align: center; filter: drop-shadow(0 2px 3px #000); }
-#marks .mk b { display: block; font: 900 11px Nunito; color: var(--c); }
-#toast { position: absolute; left: 50%; bottom: 190px; transform: translateX(-50%); background: rgba(20,30,40,.92); padding: 9px 16px; border-radius: 10px; font-weight: 800; opacity: 0; transition: opacity .3s; max-width: 80vw; text-align: center; } #toast.on { opacity: 1; }
-#dmg { position: absolute; inset: 0; box-shadow: inset 0 0 160px rgba(255,0,0,.9); opacity: 0; }
-#under { position: absolute; inset: 0; background: radial-gradient(ellipse, rgba(20,80,110,.4), rgba(5,30,50,.95)); opacity: 0; transition: opacity .3s; }
-#spec { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: var(--bg); padding: 12px 20px; border-radius: 12px; font-weight: 900; font-size: 17px; pointer-events: auto; } #spec button { margin-left: 10px; }
-#mapv { position: absolute; inset: 6vh 10vw; background: rgba(0,0,0,.85); border-radius: 16px; padding: 10px; text-align: center; } #mapv canvas { width: 100%; height: calc(100% - 24px); object-fit: contain; } #mapv p { margin: 0; color: #9aa0a8; font-size: 12px; font-weight: 800; }
-
-/* puzzles */
-#pz { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
-#pz[hidden] { display: none; }
-.pzbox { background: #181b21; border: 2px solid #3a404a; border-radius: 16px; padding: 18px 22px; min-width: 380px; max-width: 94vw; box-shadow: 0 20px 60px #000; transition: border-color .3s, box-shadow .3s; }
-.pzbox.won { border-color: #7aff9a; box-shadow: 0 0 40px rgba(122,255,154,.5); }
-.pzh { display: flex; justify-content: space-between; align-items: center; gap: 20px; font-size: 18px; } .pzx { padding: 6px 12px; font-size: 13px; }
-.pzi { color: #b8bcc4; font-size: 13px; margin: 8px 0 14px; max-width: 460px; }
-.pzb { display: flex; justify-content: center; }
-.pzs { text-align: center; font-weight: 900; margin-top: 12px; min-height: 22px; color: #7aff9a; } .pzs.bad { color: #ff6a5a; }
-.pzb .grid { display: grid; gap: 4px; }
-.brk { width: 62px; height: 62px; padding: 0; border-radius: 8px; background: #3a1a18; box-shadow: inset 0 0 0 2px #5a2a24; position: relative; }
-.brk::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #ff3a2a; box-shadow: 0 0 10px #ff3a2a; }
-.brk.on { background: #183a20; box-shadow: inset 0 0 0 2px #2a5a34; } .brk.on::after { background: #4aff7a; box-shadow: 0 0 12px #4aff7a; }
-.pipes { position: relative; padding: 0 30px; } .pin, .pout { position: absolute; font-size: 20px; } .pin { left: 0; } .pout { right: 0; }
-.pp { width: 60px; height: 60px; padding: 0; background: #22262e; border-radius: 6px; } .pp svg { width: 100%; height: 100%; transition: transform .15s; display: block; }
-.pp svg path, .pp svg line, .pp svg rect { stroke: #8a96a4; } .pp.on svg path, .pp.on svg line, .pp.on svg rect { stroke: #3ab8ff; }
-.kp { text-align: center; } .kpd { font: 400 40px 'Black Ops One', monospace; letter-spacing: 12px; background: #0a120c; color: #6aff8a; border-radius: 8px; padding: 6px 16px; margin-bottom: 8px; text-shadow: 0 0 10px #3aff6a; }
-.kpn { font-size: 13px; color: #ffd23a; margin-bottom: 10px; min-height: 18px; }
-.kpk { display: grid; grid-template-columns: repeat(3, 70px); gap: 6px; justify-content: center; } .kpk button { height: 54px; font-size: 22px; }
-.wires { position: relative; display: grid; grid-template-columns: 70px 300px 70px; } .wl, .wr { display: flex; flex-direction: column; } .ws { width: 300px; pointer-events: none; }
-.wl button, .wr button { height: 46px; margin: 5px 0; background: var(--c); border: 3px solid transparent; } .wl button.sel, .wr button.sel { border-color: #fff; box-shadow: 0 0 12px var(--c); }
-.radio { width: 440px; } .scope canvas { width: 100%; background: #08140c; border-radius: 8px; } .radio label { display: grid; grid-template-columns: 120px 1fr; align-items: center; font-weight: 800; margin: 8px 0; } .radio input { padding: 0; }
-.sig { height: 14px; background: #22262e; border-radius: 7px; overflow: hidden; margin-top: 8px; } .sig b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23a, #7aff9a); }
-.seq { display: grid; grid-template-columns: repeat(2, 100px); gap: 10px; } .seq button { height: 100px; border-radius: 14px; background: var(--c); opacity: .35; font-size: 34px; } .seq button.lit { opacity: 1; box-shadow: 0 0 30px var(--c); }
-.seq.temple button { background: #8a7a4a; font-family: serif; } .seq.temple button.lit { background: #ffd88a; box-shadow: 0 0 30px #ffd88a; }
-.press { text-align: center; width: 300px; } .press canvas { background: #0e1014; border-radius: 10px; } .vent { display: block; width: 100%; margin-top: 8px; font-size: 18px; padding: 14px; background: #c8301f; } .vent:active { background: #ff4a2a; }
-@media (max-width: 900px) { #feed { display: none; } #obj { width: 230px; font-size: 11px; } #top { left: auto; right: 12px; transform: none; padding: 4px 12px; } #tclock { font-size: 28px; } #bc { top: 110px; font-size: 15px; padding: 8px 30px; } }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js"}}</script>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="view"></canvas>
+<div id="loading"><div>Building the Azure Cove…</div></div>
 
-<div id="hud" hidden>
-  <div id="under"></div><div id="dmg"></div>
-  <div id="marks"></div>
-  <div id="top"><div id="tdis"></div><div id="tclock">00:00:00</div><div id="tsub"></div></div>
-  <div id="obj"></div><div id="feed"></div><div id="bc"></div>
-  <div id="xh"></div><div id="ring"></div>
-  <div id="prompt" hidden></div><div id="toast"></div>
-  <div id="me"><div id="hp"><div id="hpb"></div><div id="hpt"></div></div><div id="meter" hidden></div></div>
+<div id="hud">
+  <div id="urgency"></div><div id="hurt"></div><div id="under"></div>
+  <div id="top"><div id="clock">40:00</div><div id="where"></div><div class="sub">until the building fails</div></div>
+  <div id="obj"></div>
+  <div id="cross"></div><div id="ring"></div>
+  <div id="prompt"></div>
   <div id="inv"></div>
-  <div id="spec" hidden></div>
-  <div id="mapv" hidden><canvas id="mapc" width="1100" height="800"></canvas><p>Tab to close · yellow: jobs · green: ways out · red: survivors · orange: fire</p></div>
+  <div id="breathBar"><div id="breath"></div><span>breath</span></div>
+  <div id="toasts"></div>
+  <div id="subs"></div>
+  <div id="downed"><h2>YOU ARE DOWN</h2><p>Wait for a teammate to revive you · <b id="downedT">30</b> s · <kbd>R</kbd> respawn (+45 s)</p></div>
+  <div id="keys"><kbd>WASD</kbd> move <kbd>Shift</kbd> run <kbd>C</kbd> crouch/dive <kbd>Space</kbd> jump/swim up <kbd>E</kbd> use <kbd>F</kbd> torch <kbd>M</kbd> map <kbd>J</kbd> objectives</div>
 </div>
-<div id="pz" hidden></div>
+<div id="map"><canvas id="mapc" width="760" height="420"></canvas></div>
+<div id="panel"></div>
+<div id="cctv"><div class="rec">● REC</div><div id="cctvName"></div><div id="cctvTime"></div><div class="help"><kbd>A</kbd>/<kbd>D</kbd> switch camera · <kbd>E</kbd> or <kbd>Esc</kbd> back to the console</div></div>
+<div id="cine"><div class="bar top"></div><div class="bar bot"></div><div id="cineText"></div><div class="skip">Space to skip</div></div>
 
-<div id="title" class="scr">
-  <div class="hero">
+<div id="menu" class="screen show">
+  <div class="card">
     <h1>CAPSULE<br><span>CATASTROPHE</span></h1>
-    <div class="tag">SOLVE • SURVIVE • ESCAPE</div>
-    <div class="panel">
-      <label class="muted">Your name</label>
-      <input id="pname" maxlength="16" placeholder="Survivor" style="width:100%;margin:4px 0 12px">
-      <div class="row" style="justify-content:flex-start"><button class="go" id="bsolo">▶ Play solo</button><button id="bhost">👥 Create a party</button></div>
-      <div class="row" style="justify-content:flex-start"><input id="jcode" placeholder="Party code" maxlength="8" style="width:150px;text-transform:uppercase"><button id="bjoin">Join</button></div>
-      <div class="row" style="justify-content:flex-start"><button id="bhow">❓ How to play</button><button id="bset">⚙ Settings</button></div>
-      <div id="nmsg"></div>
-      <p class="muted">1 to 8 players. Every match is a new place, a new disaster and new puzzles. Party up and talk with voice chat.</p>
-    </div>
+    <div class="tag">TSUNAMI · THE AZURE COVE RESORT</div>
+    <p>A tsunami is about to hit a luxury coastal hotel. Restore power, solve your way up through the flooding building, and get everyone onto the rescue helicopter. Co-op escape, 1–8 players, about 30 minutes.</p>
+    <label>Your name <input id="name" maxlength="14"></label>
+    <button id="bSolo" class="primary">Play solo</button>
+    <div class="row"><button id="bHost">Host a party</button><input id="code" placeholder="Code" maxlength="4" inputmode="numeric"><button id="bJoin">Join</button></div>
+    <button id="bHelp" class="ghost">How to play</button>
+    <div id="menuMsg" class="msg"></div>
   </div>
 </div>
-
-<div id="lobby" class="scr" hidden><div class="panel">
-  <h2 style="margin:0 0 6px">Evacuation briefing</h2>
-  <div id="lcode" class="muted"></div>
-  <div class="grid2">
-    <div><label>Team</label><div id="lplayers"></div><label>Helmet colour</label><div id="hats"></div></div>
-    <div><label>Location</label><select id="lmap"></select><label>Disaster</label><select id="ldis"></select><label>Intensity</label><select id="lint"></select></div>
-  </div>
-  <div class="row" style="display:flex;gap:10px;margin-top:20px"><button class="go" id="lstart">🚨 Start the countdown</button><span id="lwait" class="muted" hidden>Waiting for the party leader to start…</span><button id="lleave" style="margin-left:auto">Leave</button></div>
-</div></div>
-
-<div id="how" class="scr" hidden><div class="panel">
-  <h2 style="margin-top:0">How to play</h2>
+<div id="help" class="screen"><div class="card wide">
+  <h2>How to play</h2>
   <ul>
-    <li>A disaster is coming. The clock at the top counts down to impact, then down to <b>total destruction</b>.</li>
-    <li>Three <b>ways out</b> are open (helicopter, boat, train, bunker, convoy, cable car…). Each has a list of jobs on the left. Finish every job for one of them and it comes for you. Then <b>board it</b>.</li>
-    <li>Jobs are puzzles at stations (yellow markers): power grids, pipes, keypads, wires, radios, gears and pressure valves. Some need items carried to them, like fuel cans or a keycard.</li>
-    <li><b>Keypad codes</b> are written on notes hidden around the map. Every note anyone finds shows up for the whole team.</li>
-    <li>Some jobs need teamwork: valves in two places that must be turned at the same time, rubble and heavy doors that go faster with more hands.</li>
-    <li><b>Tools</b>: crowbar (cracked walls, stuck doors, rubble), extinguisher (fires), medkit (heal or instant revive), wrench (faster repairs).</li>
-    <li>Free trapped <b>survivors</b> and lead them to the ride for a better grade.</li>
-    <li>Every disaster plays differently: rising water, tornadoes, lava, freezing cold, aftershocks that break stairs and open walls, meteors, hurricane winds. Power cuts kill the lights and the lifts.</li>
+    <li><b>Explore first.</b> Read notes and signs: every code and procedure is somewhere in the hotel.</li>
+    <li><b>Power is everything.</b> The basement holds the fuse board, the generator and the breakers. Without power you can't use the security console or call for help.</li>
+    <li><b>Split up.</b> Some jobs need two places at once: drain valves, the shutter release, carrying the fuel drum.</li>
+    <li><b>Watch the water.</b> The basement floods first, then the lobby, then each floor. Underwater your breath runs out fast.</li>
+    <li><b>Get to the roof.</b> Call the coastguard, light the beacon in the pilot's pattern and board the helicopter together.</li>
   </ul>
-  <p><b>WASD</b> move · <b>Mouse</b> look · <b>Shift</b> run · <b>Space</b> jump/swim up · <b>E</b> use (hold for work) · <b>Q</b> drop · <b>H</b> heal · <b>F</b> torch · <b>Tab</b> map · <b>V</b> push to talk · <b>Esc</b> pause</p>
-  <button id="howback">Back</button>
+  <p class="dim"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>C</kbd> crouch/dive · <kbd>Space</kbd> jump/swim up · <kbd>E</kbd> use (hold for some jobs) · <kbd>F</kbd> flashlight · <kbd>Q</kbd> drop · <kbd>H</kbd> medkit · <kbd>M</kbd> floor map · <kbd>J</kbd> objectives · <kbd>Esc</kbd> pause</p>
+  <button id="bHelpBack" class="primary">Back</button>
 </div></div>
+<div id="lobby" class="screen"><div class="card">
+  <h2>Party <span id="lobbyCode" class="code"></span></h2>
+  <div id="lobbyList"></div><div id="lobbyMsg" class="msg"></div>
+  <button id="bStart" class="primary">Start the night</button><button id="bVoice">Voice chat: off</button><button id="bLeave" class="ghost">Leave</button>
+</div></div>
+<div id="pause" class="screen"><div class="card">
+  <h2>Paused</h2><p class="dim" style="margin-top:-6px">In multiplayer the water keeps rising.</p>
+  <label>Master volume <input type="range" id="vMaster" min="0" max="1" step="0.05"></label>
+  <label>Music <input type="range" id="vMusic" min="0" max="1" step="0.05"></label>
+  <label>Announcements <input type="range" id="vVoice" min="0" max="1" step="0.05"></label>
+  <label>Mouse sensitivity <input type="range" id="vSens" min="0.3" max="2.5" step="0.05" value="1"></label>
+  <button id="bResume" class="primary">Resume</button><button id="bQuit" class="ghost">Quit to menu</button>
+</div></div>
+<div id="results" class="screen"><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><button id="bAgain" class="primary">Play again</button><button id="bMenu" class="ghost">Menu</button></div></div>
 
-<div id="settings" class="scr" hidden><div class="panel"><h2 style="margin-top:0">Settings</h2><div id="setbox"></div><button data-back="title">Done</button></div></div>
-<div id="pause" class="scr" hidden><div class="panel" style="text-align:center"><h2 style="margin-top:0">Paused</h2><p class="muted">The disaster doesn't wait. The clock keeps running.</p><div style="display:flex;gap:10px;justify-content:center"><button class="go" id="presume">Resume</button><button id="psettings">Settings</button><button class="red" id="pquit">Quit</button></div></div></div>
-<div id="loading" class="scr" hidden><div style="text-align:center"><div class="bo">⚠ INCOMING</div><p id="loadt" style="font-weight:900;font-size:20px"></p></div></div>
-<div id="end" class="scr" hidden><div class="panel" style="text-align:center"><h1 class="et" id="et"></h1><p id="es" style="font-weight:700"></p><div id="est"></div><div style="display:flex;gap:10px;justify-content:center"><button class="go" id="again">Back to the lobby</button><button id="endleave">Main menu</button></div></div></div>
-
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="party.js?v=1"></script>
-<script src="voice.js?v=1"></script>
-<script src="core.js?v=1"></script>
-<script src="maps.js?v=1"></script>
-<script src="puzzles.js?v=1"></script>
-<script src="disasters.js?v=1"></script>
-<script src="game.js?v=1"></script>
+<script src="vendor/party.js"></script>
+<script src="vendor/voice.js"></script>
+<script type="module" src="src/main.js?v=1"></script>
 <script src="../../back-button.js"></script>
 </body>
 </html>

@@ -40,8 +40,8 @@ const GAMES = [
   {
     title: "Capsule Catastrophe",
     description:
-      "A 3D co-op escape game for 1 to 8 players. A disaster is minutes away: solve puzzles, restore power, fuel the chopper, rescue survivors and get out before the tsunami, tornado, volcano, blizzard, earthquake, meteor storm or hurricane hits. Every match is different.",
-    tags: ["3D", "Co-op 1-8", "Puzzle", "Party + Voice"],
+      "A 3D co-op escape for 1 to 8 players. A tsunami is about to hit a luxury coastal resort: restore power, solve your way up through the flooding hotel, call the coastguard and get everyone onto the rescue helicopter before the building falls.",
+    tags: ["3D", "Co-op 1-8", "Escape Puzzle", "Party + Voice"],
     thumbnail: "images/capsule-catastrophe.jpg",
     folder: "capsule-catastrophe",
   },
