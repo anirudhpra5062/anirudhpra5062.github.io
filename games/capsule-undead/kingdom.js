@@ -39,7 +39,17 @@
   const RM = c => K.remap ? K.remap(c) : c;
   function put(g, lx, ly, lz, ry, c, list) { g.rotateY((ry || 0) + F.rot); g.translate(WX(lx, lz), F.y + ly, WZ(lx, lz)); (list || OUT).push({ g, c: list && (list === GLOW || list === TWINK) ? c : RM(c) }); return g; }
   // decorative box, ly = bottom
-  function box(lx, ly, lz, w, h, d, c, ry, list) { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); return put(g, lx, ly, lz, ry, c, list); }
+  // every prop at least 0.6 tall is solid too (stalls, carts, crates, benches, tables, statues, posts...); colliders know their height,
+  // so you still walk under lintels and signs. K.noCol switches it off for a stretch of building code.
+  function box(lx, ly, lz, w, h, d, c, ry, list) {
+    const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); put(g, lx, ly, lz, ry, c, list);
+    if (!K._model && !K.noCol && ctx && ctx.WLG && list !== GLOW && list !== TWINK && h >= .6 && w >= .12 && d >= .12 && w <= 40 && d <= 40) {
+      const a = (ry || 0) + F.rot, ax = Math.cos(a), az = -Math.sin(a);
+      ctx.gridAddBox(ctx.WLG, { cx: WX(lx, lz), cz: WZ(lx, lz), ax, az, hl: w / 2, hw: d / 2, bot: F.y + ly, top: F.y + ly + h, prop: 1 });
+      K.propN = (K.propN || 0) + 1;
+    }
+    return g;
+  }
   // wall you can't walk through, (ax,az) = direction it runs along
   function wall(lx, lz, ax, az, len, th, bot, top, c) {
     const dx = DX(ax, az), dz = DZ(ax, az), cx = WX(lx, lz), cz = WZ(lx, lz);
@@ -55,7 +65,7 @@
   }
   const floor = (lx, lz, w, d, y, c, th) => plat(lx, lz, 1, 0, w, d, y, y, c, th);
   function col(lx, lz, r, top) { if (K._model) return; const x = WX(lx, lz), z = WZ(lx, lz); ctx.COL[ctx.gidx(x, z)].push({ x, z, r, top: F.y + top }); }
-  function cyl(lx, lz, rb, rt, h, base, c, seg, solid, list) { const g = new THREE.CylinderGeometry(rt, rb, h, seg || 10); g.translate(0, h / 2, 0); put(g, lx, base, lz, 0, c, list); if (solid) col(lx, lz, Math.max(rb, rt) + .1, base + h); }
+  function cyl(lx, lz, rb, rt, h, base, c, seg, solid, list) { const g = new THREE.CylinderGeometry(rt, rb, h, seg || 10); g.translate(0, h / 2, 0); put(g, lx, base, lz, 0, c, list); if (solid) col(lx, lz, Math.max(rb, rt) + .1, base + h); else if (!K.noCol && list !== GLOW && list !== TWINK && base <= 1 && h >= .6 && Math.max(rb, rt) >= .2 && Math.max(rb, rt) <= 8) col(lx, lz, Math.max(rb, rt), base + h); }
   function cone(lx, lz, r, h, base, c, seg, list, ry) { const g = new THREE.ConeGeometry(r, h, seg || 8); g.translate(0, h / 2, 0); put(g, lx, base, lz, ry || 0, c, list); }
   function sph(lx, ly, lz, r, c, sx, sy, sz, det, list, ry) { const g = new THREE.IcosahedronGeometry(r, det == null ? 1 : det); g.scale(sx || 1, sy || 1, sz || 1); put(g, lx, ly, lz, ry || 0, c, list); }
   const crate = (lx, ly, lz) => ctx.addCrate(WX(lx, lz), F.y + ly, WZ(lx, lz));
@@ -116,6 +126,7 @@
       const gap = doors[si], ry = Math.atan2(-az, ax);
       if (gap) {
         const seg = (len - gap) / 2;
+        if (!K._model) (K.doorPts || (K.doorPts = [])).push({ x: WX(cx, cz), z: WZ(cx, cz), y: F.y + bot, nx: DX(nx, nz), nz: DZ(nx, nz), gap });
         for (const s of [-1, 1]) wall(cx + ax * s * (gap / 2 + seg / 2), cz + az * s * (gap / 2 + seg / 2), ax, az, seg, th, bot, bot + h, c);
         if (h > dh) { wall(cx, cz, ax, az, gap, th, bot + dh, bot + h, c); if (o.frame !== false) { for (const s of [-1, 1]) box(cx + ax * s * (gap / 2 + .1), bot, cz + az * s * (gap / 2 + .1), .22, dh, th + .14, C.beam, ry); box(cx, bot + dh - .05, cz, gap + .45, .26, th + .14, C.beam, ry); } }
       } else {

@@ -166,7 +166,7 @@
     I.fires = [];
     const cat = KG.pois.find(p => p.id === 'cathedral') || { x: 188, y: 2, z: -3 };
     for (let i = 0; i < 9; i++) { const a = i / 9 * T2, d = rr(6, 16), x = cat.x + Math.cos(a) * d, z = cat.z + Math.sin(a) * d; flame(x, gy(x, z, cat.y + 40), z, rr(1.4, 2.6)).set = 'cat'; }
-    for (let i = 0; i < 7; i++) { const x = rr(-30, 30), z = 103 + rr(-26, 26); flame(x, gy(x, z, 40), z, rr(1, 2)).set = 'mkt'; }
+    for (let i = 0; i < 7; i++) { let x = rr(-30, 30), z = 103 + rr(-26, 26); while (Math.abs(x) < 11 && z > 78) { x = rr(-30, 30); z = 103 + rr(-26, 26); } flame(x, gy(x, z, 40), z, rr(1, 2)).set = 'mkt'; }
     I.gf = []; for (let i = 0; i < 16; i++) { const f = flame(0, 0, 0, rr(1.6, 3), 0x5aff6a); f.set = 'drg'; I.gf.push(f); }
     // meteors
     I.met = []; I.metT = 0;
@@ -178,6 +178,12 @@
     const th = KG.pois.find(p => p.id === 'throne') || { x: -37, y: 3, z: -184 }; I.perch = V(th.x, gy(th.x, th.z, 200) + 3, th.z);
     // a bolt of lightning we can redraw
     I.lt = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 3), 3)), new THREE.LineBasicMaterial({ color: 0xe8fff0, transparent: true, opacity: 0, fog: false })); I.lt.frustumCulled = false; g.add(I.lt);
+    // the dead being eaten: bodies, the zombies crouched over them, and blood on the stones
+    I.corpse = []; for (let i = 0; i < 8; i++) { const o = pill(i + 11, ['classic', 'royal', 'classic', 'warden'][i % 4]); o.rotation.order = 'YXZ'; o.visible = false; I.corpse.push({ o }); }
+    I.feed = []; for (let i = 0; i < 16; i++) { const o = zom(i % 4 === 3 ? 'runner' : 'walker'); o.visible = false; I.feed.push({ o, ph: rnd() * 9 }); }
+    const poolM = new THREE.MeshBasicMaterial({ color: 0x3a0306, transparent: true, opacity: .88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    I.pools = []; for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2), poolM); m.visible = false; g.add(m); I.pools.push(m); }
+    for (const q of I.vil) q.o.rotation.order = 'YXZ';
     I.cy = cy;
   }
 
@@ -216,9 +222,32 @@
   const cp = V(0, 0, 0), cl = V(0, 0, 0);
   function lerpV(a, b, e) { return V(mix(a.x, b.x, e), mix(a.y, b.y, e), mix(a.z, b.z, e)); }
   function along(path, e) { const n = path.length - 1, f = clp(e, 0, 1) * n, i = Math.min(n - 1, f | 0); return lerpV(path[i], path[i + 1], f - i); }
-  function place(list, n, fn) { list.forEach((q, i) => { if (i < n) { q.o.visible = true; fn(q, i); } else q.o.visible = false; }); }
-  function walkTo(q, tx, tz, sp, dt) { const p = q.o.position, dx = tx - p.x, dz = tz - p.z, d = H(dx, dz); if (d > .4) { p.x += dx / d * Math.min(d, sp * dt); p.z += dz / d * Math.min(d, sp * dt); q.o.rotation.y = Math.atan2(dx, dz); } p.y = gy(p.x, p.z, p.y + 3); const b = q.o.userData.body; if (b) { b.position.y = Math.abs(Math.sin(I.t * sp * 3 + (q.ph || 0))) * .14; b.rotation.z = Math.sin(I.t * sp * 1.6 + (q.ph || 0)) * .06; } }
+  function place(list, n, fn) { list.forEach((q, i) => { q.down = 0; q.eat = null; q.chase = 0; if (q.o.rotation.order === 'YXZ') q.o.rotation.x = 0; const b = q.o.userData.body; if (b) { b.rotation.x = 0; b.position.y = 0; } if (i < n) { q.o.visible = true; fn(q, i); } else q.o.visible = false; }); }
+  function walkTo(q, tx, tz, sp, dt) { if (q.down || q.eat) return; const p = q.o.position, dx = tx - p.x, dz = tz - p.z, d = H(dx, dz); if (d > .4) { const w = { x: p.x, z: p.z, side: q.side }, h = window.walkStep ? walkStep(w, dx / d, dz / d, Math.min(d, sp * dt), p.y) : Math.atan2(dx, dz); q.side = w.side; if (window.walkStep) { p.x = w.x; p.z = w.z; } else { p.x += dx / d * Math.min(d, sp * dt); p.z += dz / d * Math.min(d, sp * dt); } if (h != null) q.o.rotation.y = h; } p.y = gy(p.x, p.z, p.y + 3); const b = q.o.userData.body; if (b) { b.position.y = Math.abs(Math.sin(I.t * sp * 3 + (q.ph || 0))) * .14; b.rotation.z = Math.sin(I.t * sp * 1.6 + (q.ph || 0)) * .06; } }
   function hordeAt(cx, cz, w, d, ang, n) { place(I.hord, n, (q, i) => { const c = Math.cos(ang), s = Math.sin(ang), lx = rr(-w, w), lz = rr(0, d); q.o.position.set(cx + lx * c + lz * s, 0, cz - lx * s + lz * c); q.o.position.y = gy(q.o.position.x, q.o.position.z); q.tx = q.o.position.x - s * 60; q.tz = q.o.position.z - c * 60; q.sp = rr(1.4, 2.6); }); }
+  // bodies on the ground with the dead feeding on them: spots = [[x, z], ...]
+  function pool(x, z, r) { const m = I.pools.find(p => !p.visible); if (!m) return; m.visible = true; m.position.set(x, gy(x, z, 40) + .04, z); m.scale.setScalar(r || 1.2); }
+  function lie(o, x, z, yaw) { o.visible = true; o.rotation.set(-Math.PI / 2, yaw, 0); o.position.set(x, gy(x, z, 40) + .45, z); }
+  function feedAt(spots) {
+    hide(I.corpse, I.feed); for (const p of I.pools) p.visible = false; let fi = 0;
+    spots.forEach(([x, z], i) => { const c = I.corpse[i]; if (!c) return; const yaw = rr(0, T2); lie(c.o, x, z, yaw); pool(x, z, rr(1, 1.5));
+      const n = i % 3 === 0 ? 3 : 2; for (let k = 0; k < n && fi < I.feed.length; k++, fi++) { const f = I.feed[fi], a = yaw + k * T2 / n + rr(-.3, .3), fx = x + Math.sin(a) * 1.25, fz = z + Math.cos(a) * 1.25; f.o.visible = true; f.o.position.set(fx, gy(fx, fz, 40), fz); f.o.rotation.y = Math.atan2(x - fx, z - fz); f.on = c; } });
+  }
+  // a zombie bent over its meal: the head goes down again and again, blood flies
+  function eatPose(q, t, x, z) { const b = q.o.userData.body, ud = q.o.userData; if (b) { b.rotation.x = .95 + Math.sin(t * 12 + (q.ph || 0)) * .25; b.position.y = -.45 + Math.abs(Math.sin(t * 12 + (q.ph || 0))) * .08; } if (ud.arms) for (const a of ud.arms) a.rotation.x = -1.9 + Math.sin(t * 9 + (q.ph || 0)) * .35;
+    if (rnd() < I.dt * 2.2) part(x + rr(-.4, .4), gy(x, z, 40) + .6, z + rr(-.4, .4), 0x6a0008, 3, 2.6, .5, .32, { smoke: 1, g: 9, up: 1 }); }
+  function feedTick(t) { for (const f of I.feed) if (f.o.visible && f.on) eatPose(f, t, f.on.o.position.x, f.on.o.position.z);
+    for (const c of I.corpse) if (c.o.visible) { const b = c.o.userData.body; if (b) b.rotation.z = Math.sin(t * 17 + c.o.position.x) * .04; }
+    for (const q of I.hord) if (q.o.visible && q.eat) eatPose(q, t, q.eat.o.position.x, q.eat.o.position.z); }
+  // the slowest villager gets caught: they go down, and the dead around them stop to feed
+  function catchTick() {
+    for (const q of I.hord) if (q.chase && q.o.visible && !q.eat) { let b = null, bd = 18; for (const v of I.vil) if (v.o.visible && !v.down) { const d = H(v.o.position.x - q.o.position.x, v.o.position.z - q.o.position.z); if (d < bd) { bd = d; b = v; } } if (b) { q.tx = b.o.position.x; q.tz = b.o.position.z; } }
+    for (const v of I.vil) { if (!v.o.visible || v.down) continue; const vp = v.o.position;
+      for (const q of I.hord) { if (!q.o.visible || q.eat) continue; const zp = q.o.position; if (H(zp.x - vp.x, zp.z - vp.z) > 1.2) continue;
+        v.down = 1; lie(v.o, vp.x, vp.z, v.o.rotation.y); pool(vp.x, vp.z, 1.3); part(vp.x, vp.y + .8, vp.z, 0x8a000a, 14, 4, .6, .4, { smoke: 1, g: 10 }); q.eat = v;
+        let n = 0; for (const r of I.hord) if (r !== q && r.o.visible && !r.eat && n < 2 && H(r.o.position.x - vp.x, r.o.position.z - vp.z) < 6) { r.eat = v; n++; const a = rnd() * T2; r.o.position.set(vp.x + Math.sin(a) * 1.2, r.o.position.y, vp.z + Math.cos(a) * 1.2); r.o.rotation.y = Math.atan2(-Math.sin(a), -Math.cos(a)); }
+        if (AC && OUT) M.roar(AC.currentTime, .06); break; } }
+  }
   function hide(...lists) { for (const l of lists) for (const q of l) (q.o || q).visible = false; }
   function showFires(set, on) { for (const f of I.fires) if (f.set === set) f.g.visible = on; }
   const MKT = V(0, 3, 103), CAT = () => { const c = KG.pois.find(p => p.id === 'cathedral'); return c ? V(c.x, c.y, c.z) : V(188, 2, -3); };
@@ -236,9 +265,9 @@
       () => { const c = I.cem; place(I.risen, 16, (q, i) => { const a = i / 16 * T2 + rr(-.2, .2), d = rr(3, 13), x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d; q.g0 = gy(x, z, c.y + 6); q.o.position.set(x, q.g0 - 2.6, z); q.o.rotation.y = Math.atan2(I.cam.x - x, I.cam.z - z) + rr(-.6, .6); q.dl = rr(0, 3); }); I.metFocus = c; if (!I.gl) { I.gl = new THREE.PointLight(0x5aff7a, 0, 60, 1.2); I.g.add(I.gl); } I.gl.position.set(c.x, c.y + 8, c.z); I.gl.intensity = 3.2; for (let i = 0; i < 3; i++) setTimeout(() => I && meteor(c.x + rr(-10, 10), c.z + rr(-10, 10), 1), i * 900); },
       (k, dt, t) => { const lt = t - 36; for (const q of I.risen) { const e = sm(q.dl, q.dl + 1.6, lt); q.o.position.y = q.g0 - 2.6 + e * 2.6; const b = q.o.userData.body; if (b) b.rotation.x = (1 - e) * .5 + Math.sin(t * 4 + q.dl) * .05; if (e > 0 && e < 1 && rnd() < dt * 6) part(q.o.position.x, q.g0, q.o.position.z, 0x3a2a20, 1, 1.4, 1, 1.4, { smoke: 1 }); } }],
     // 6. montage: villagers flee through the streets
-    [42, 44, () => ({ p: V(2, 3.6, 92), l: V(0, 2.5, 120) }), () => { hide(I.risen); if (I.gl) I.gl.intensity = 0; place(I.vil, 18, (q, i) => { q.o.position.set(rr(-6, 6), 0, rr(100, 126)); q.tx = rr(-3, 3); q.tz = 70; q.sp = rr(5, 7); }); hordeAt(0, 132, 9, 18, 0, 26); for (const q of I.hord) { q.tx = q.o.position.x; q.tz = 70; } showFires('mkt', true); }, (k, dt) => { for (const q of I.vil) walkTo(q, q.tx, q.tz, q.sp, dt); for (const q of I.hord) if (q.o.visible) walkTo(q, q.tx, q.tz, q.sp, dt); }],
+    [42, 44, () => ({ p: V(2, 3.6, 92), l: V(0, 2.5, 120) }), () => { hide(I.risen); if (I.gl) I.gl.intensity = 0; place(I.vil, 18, (q, i) => { const lag = i < 4; q.o.position.set(rr(-6, 6), 0, lag ? rr(124, 128) : rr(100, 122)); q.tx = rr(-3, 3); q.tz = 70; q.sp = lag ? rr(1.6, 2.4) : rr(5, 7); }); hordeAt(0, 132, 9, 18, 0, 26); I.hord.forEach((q, i) => { q.tx = q.o.position.x; q.tz = 70; if (i < 8) { q.o.position.z = rr(131, 134); q.sp = rr(6.5, 8); q.chase = 1; } }); feedAt([[-3.2, 99], [3.6, 104.5], [-1.5, 112]]); showFires('mkt', true); }, (k, dt, t) => { for (const q of I.vil) walkTo(q, q.tx, q.tz, q.sp, dt); for (const q of I.hord) if (q.o.visible) walkTo(q, q.tx, q.tz, q.sp, dt); catchTick(); }],
     // 7. soldiers hold the castle gate
-    [44, 46, (k) => ({ p: lerpV(V(-15, 4.6, 73), V(-14, 4.2, 75), k), l: V(2, 2.6, 72) }), () => { hide(I.vil); const g = I.g1; place(I.sol, 10, (q, i) => { const x = (i % 5 - 2) * 1.7, z = g.z + 5 + (i / 5 | 0) * 1.5; q.o.position.set(x, gy(x, z, g.y + 5), z); q.o.rotation.y = 0; }); place(I.hord, 30, (q) => { const x = rr(-8, 8), z = g.z + rr(12, 28); q.o.position.set(x, gy(x, z), z); q.o.rotation.y = Math.PI; q.tx = x; q.tz = g.z + 8.5; q.sp = rr(1.4, 2.4); }); },
+    [44, 46, (k) => ({ p: lerpV(V(-15, 4.6, 73), V(-14, 4.2, 75), k), l: V(2, 2.6, 72) }), () => { hide(I.vil); const g = I.g1; feedAt([[-6.5, g.z + 13], [5.5, g.z + 16]]); place(I.sol, 10, (q, i) => { const x = (i % 5 - 2) * 1.7, z = g.z + 5 + (i / 5 | 0) * 1.5; q.o.position.set(x, gy(x, z, g.y + 5), z); q.o.rotation.y = 0; }); place(I.hord, 30, (q) => { const x = rr(-8, 8), z = g.z + rr(12, 28); q.o.position.set(x, gy(x, z), z); q.o.rotation.y = Math.PI; q.tx = x; q.tz = g.z + 8.5; q.sp = rr(1.4, 2.4); }); },
       (k, dt, t) => { for (const q of I.hord) if (q.o.visible) walkTo(q, q.tx, q.tz, q.sp, dt); for (const q of I.sol) { const b = q.o.userData.body; if (b) b.rotation.x = Math.max(0, Math.sin(t * 9 + q.o.position.x)) * .4; } if (rnd() < dt * 8) part(rr(-6, 6), I.g1.y + 1.5, I.g1.z + 8, 0xffd8a0, 3, 4, .3, .7); }],
     // 8. the dead climb the walls
     [46, 48, (k) => { const a = 1.85; return { p: V(Math.cos(a) * 84, 9, Math.sin(a) * 84), l: V(Math.cos(a) * 62, mix(8, 11, k), Math.sin(a) * 62) }; }, () => { hide(I.sol, I.hord); place(I.climb, 9, (q, i) => { const a = 1.85 + (i - 4) * .045; q.a = a; q.o.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); const b = q.o.userData.body; if (b) b.rotation.x = -.5; }); hordeAt(Math.cos(1.85) * 70, Math.sin(1.85) * 70, 12, 8, 1.85 + Math.PI / 2, 22); for (const q of I.hord) { q.tx = q.o.position.x * .93; q.tz = q.o.position.z * .93; } },
@@ -262,8 +291,8 @@
     [60, 62, (k) => ({ p: V(62, 15, 50), l: V(mix(70, 79, k), 7, mix(66, 79, k)) }), () => { hide(I.arch, I.hord); const x = 79, z = 79; I.giant.visible = true; I.giant.position.set(x, gy(x, z), z); I.giant.rotation.set(0, Math.atan2(-1, -1), 0); I.bolt.visible = true; I.bolt.position.set(58, 14, 50); I.boltHit = 0; },
       (k, dt) => { const a = V(58, 14, 50), b = V(79, gy(79, 79) + 9, 79), e = sm(.05, .5, k); if (!I.boltHit) { I.bolt.position.copy(lerpV(a, b, e)); I.bolt.lookAt(b); if (e >= 1) { I.boltHit = 1; part(b.x, b.y, b.z, 0x8a1a1a, 20, 6, .8, 1.2); I.shake = .8; if (AC && OUT) M.boom(AC.currentTime, .35, 900); } } else { const g = I.giant; g.rotation.x = Math.min(1.45, g.rotation.x + dt * 1.6); if (g.rotation.x > 1.4 && !I.gFell) { I.gFell = 1; I.shake = 1.2; part(g.position.x - 6, g.position.y + 1, g.position.z - 6, 0x8a8478, 26, 7, 1.6, 5, { smoke: 1, spread: 10 }); } } }],
     // 16. the last retreat
-    [62, 68, (k) => ({ p: lerpV(V(3, 6, 96), V(1.5, 7, 60), k), l: lerpV(V(0, 3, 60), V(0, 4, 10), k) }), () => { I.giant.visible = false; I.bolt.visible = false; place(I.vil, 14, (q, i) => { q.o.position.set(rr(-4, 4), 0, rr(60, 70)); q.tx = rr(-8, 8); q.tz = rr(-10, 6); q.sp = rr(5.5, 6.5); }); place(I.sol, 10, (q, i) => { q.o.position.set(rr(-5, 5), 0, rr(72, 80)); q.o.rotation.set(0, Math.PI, 0); q.tx = rr(-6, 6); q.tz = rr(0, 14); q.sp = rr(5, 6); q.ph = i; }); hordeAt(0, 96, 9, 24, Math.PI, 40); for (const q of I.hord) { q.tx = q.o.position.x * .5; q.tz = 40; q.sp = rr(3.8, 4.8); } showFires('mkt', true); },
-      (k, dt) => { for (const q of I.vil) if (q.o.visible) walkTo(q, q.tx, q.tz, q.sp, dt); for (const q of I.sol) walkTo(q, q.tx, q.tz, q.sp, dt); for (const q of I.hord) if (q.o.visible) walkTo(q, q.tx, q.tz, q.sp, dt); }],
+    [62, 68, (k) => ({ p: lerpV(V(3, 6, 96), V(1.5, 7, 60), k), l: lerpV(V(0, 3, 60), V(0, 4, 10), k) }), () => { I.giant.visible = false; I.bolt.visible = false; place(I.vil, 14, (q, i) => { const lag = i < 3; q.o.position.set(rr(-4, 4), 0, lag ? rr(88, 92) : rr(60, 70)); q.tx = rr(-8, 8); q.tz = rr(-10, 6); q.sp = lag ? rr(2, 2.6) : rr(5.5, 6.5); }); feedAt([[4, 84], [-5, 90]]); place(I.sol, 10, (q, i) => { q.o.position.set(rr(-5, 5), 0, rr(72, 80)); q.o.rotation.set(0, Math.PI, 0); q.tx = rr(-6, 6); q.tz = rr(0, 14); q.sp = rr(5, 6); q.ph = i; }); hordeAt(0, 96, 9, 24, Math.PI, 40); I.hord.forEach((q, i) => { q.tx = q.o.position.x * .5; q.tz = 40; q.sp = rr(3.8, 4.8); if (i < 6) { q.sp = rr(6, 7); q.chase = 1; } }); showFires('mkt', true); },
+      (k, dt) => { for (const q of I.vil) if (q.o.visible) walkTo(q, q.tx, q.tz, q.sp, dt); for (const q of I.sol) walkTo(q, q.tx, q.tz, q.sp, dt); for (const q of I.hord) if (q.o.visible) walkTo(q, q.tx, q.tz, q.sp, dt); catchTick(); }],
     // 17. the dragon comes out of the storm
     [68, 71.5, (k) => ({ p: V(-24, 9, -118), l: lerpV(V(-30, 150, -170), I.drg.position, .7) }), () => { hide(I.vil, I.sol, I.hord); I.drg.visible = true; I.drgP = [V(-90, 330, -320), V(-40, 160, -200), V(40, 90, -150)]; I.metOn = 0; }, (k, dt) => { const p = along(I.drgP, sm(0, 1, k)), q = along(I.drgP, Math.min(1, sm(0, 1, k) + .02)); I.drg.position.copy(p); I.drg.lookAt(q.x + (q.x - p.x) * 20, q.y + (q.y - p.y) * 20, q.z + (q.z - p.z) * 20); }],
     // 18. green fire across the kingdom
@@ -370,6 +399,7 @@
     for (const fl of I.fires) if (fl.g.visible) { const s = 1 + Math.sin(tt * 13 + fl.x) * .12; fl.a.scale.set(s, 1 + Math.sin(tt * 9 + fl.z) * .2, s); fl.b.scale.set(1, 1 + Math.sin(tt * 17 + fl.x) * .25, 1); if (fl.smoke && rnd() < dt * 3) part(fl.x, fl.y + 4 * fl.s, fl.z, 0x1a1414, 1, 2, 3, 6 * fl.s, { smoke: 1, spread: 2 }); else if (rnd() < dt * 4) part(fl.x, fl.y + 3 * fl.s, fl.z, fl.c, 1, 2, .7, 1.4); }
     // zombies sway
     for (const q of I.hord) if (q.o.visible) { const ud = q.o.userData; if (ud.arms) for (const a of ud.arms) a.rotation.x = -1.35 + Math.sin(tt * 5 + q.ph) * .2; }
+    I.dt = dt; if (!(t >= 42 && t < 46) && !(t >= 62 && t < 68)) { if (I.feed[0] && (I.feed.some(f => f.o.visible) || I.corpse.some(c => c.o.visible))) { hide(I.corpse, I.feed); for (const p of I.pools) p.visible = false; } } else feedTick(t);
     partsTick(dt);
     // the player waits in the courtyard; the round waits for the film
     if (!I.lobby) { const ce = $('cine'); if (ce) { ce.classList.add('off'); ce.classList.remove('t'); } if (I.me && typeof me !== 'undefined' && me) { me.x = I.me.x; me.z = I.me.z; me.y = I.me.y; me.vy = 0; } const P = X(); if (P.isH() && P.R.n === 0) P.R.t = Math.max(P.R.t, 10.5); mouse.down = false; }

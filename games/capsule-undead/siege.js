@@ -22,6 +22,17 @@
   const E = 'Press E', HOLD = 'Hold E';
   const isH = () => X().isH();
 
+  // one step for anything that walks on its own (NPCs, the film's cast): it slides around walls, props and pillars instead of through them.
+  // p has x, z (and keeps a .side); returns the heading it took, or null if it had to wait.
+  window.walkStep = function (p, ux, uz, dist, y, r) {
+    r = r || .45; const look = Math.max(dist, .9);
+    const free = (x, z) => { if (wallHit(x, z, y + 1) || wallHit(x, z, y + .35)) return false; let b = false; near(COL, x, z, c => { if (!b && H(x - c.x, z - c.z) < c.r + r && c.top > y + .5) b = true; }); return !b; };
+    const stuck = !free(p.x, p.z), base = Math.atan2(ux, uz), sd = p.side || (p.side = rnd() < .5 ? 1 : -1);
+    for (const k of [0, .45, -.45, .9, -.9, 1.5, -1.5, 2.2, -2.2]) { const a = base + k * sd, sx = Math.sin(a), sz = Math.cos(a);
+      if (stuck || free(p.x + sx * look, p.z + sz * look)) { p.x += sx * dist; p.z += sz * dist; return a; } }
+    p.side = -sd; return null;
+  };
+
   // ================================================================== the look: mist that pools in the low streets and the gorges
   // (patched into three.js's fog chunks before any material compiles; Capsule Undead only loads this file)
   (function heightFog() {
@@ -102,6 +113,7 @@
       allies: [], zf: [], sp: [], ht: [], tel: [], phx: 0, kick: 0, shake: 0, bi: null, endc: null, lastHp: 100, bloodT: 0, ui: null, obSeen: {}, decals: [], dn: 0, boxLuck: .08, chQ: [], bride: null, lt: 0, soul: 0 };
   }
   SG.st = () => S;
+  SG.UPS = UPS; SG.bridgeSet = v => bridgeSet(v); SG.kpAdd = (n, why) => kpAdd(n, why); SG.applyUpHook = null;
   SG.minR = MINR;
   SG.costMul = k => S && S.ups.crafting ? .8 : 1;
   SG.forgeMax = () => S && S.ups.forge ? 2 : 1;
@@ -261,7 +273,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
       sgInt({ sk: 'winch', i: s < 0 ? 0 : 1, x, y: g.position.y, z, r: 2.6, hold: 4 }); }
     // the War Table, the merchant, the fortune well, the coin fountain
     if (CY.war) sgInt({ sk: 'war', x: CY.war[0], y: gy(CY.war[0], CY.war[2], y0 + 2), z: CY.war[2], r: 3.4 });
-    if (CY.merchant) { const c = CY.merchant, x = c[0] - Math.sin(c[3]) * 2.4, z = c[2] - Math.cos(c[3]) * 2.4; sgInt({ sk: 'shop', x, y: gy(x, z, y0 + 2), z, r: 2.8 }); const n = npc(7, 'mage', c[0] + Math.sin(c[3]) * .4, c[2] + Math.cos(c[3]) * .4, c[3] + Math.PI); n.k = 'idle'; const l = textS('Merchant', '#e6c8ff', 3); l.position.y = 3.4; n.o.add(l); }
+    if (CY.merchant) { const c = CY.merchant, x = c[0] - Math.sin(c[3]) * 2.4, z = c[2] - Math.cos(c[3]) * 2.4; sgInt({ sk: 'shop', x, y: gy(x, z, y0 + 2), z, r: 2.8 }); const n = npc(7, 'mage', c[0] + Math.sin(c[3]) * .4, c[2] + Math.cos(c[3]) * .4, c[3] + Math.PI); n.k = 'idle'; n.mer = 1; const l = textS('Merchant', '#e6c8ff', 3); l.position.y = 3.4; n.o.add(l); }
     if (CY.fortune) { const c = CY.fortune; sgInt({ sk: 'fortune', x: c[0], y: gy(c[0], c[2], y0 + 2), z: c[2], r: 3.2 }); const l = textS('Fountain of Fortune · random perk', '#9fe8ff', 4.4); add(l, c[0], y0 + 5, c[2]); }
     if (CY.fountain) sgInt({ sk: 'coin', x: CY.fountain[0], y: y0, z: CY.fountain[2], r: 6.5 });
     // the four beacon pillars (cold until the upgrade)
@@ -335,6 +347,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
     ann(`${u.ic} ${u.n}`, `${who} spent ${fmtN(u.c)} Kingdom Points. ${u.d}`); sfx('build'); X().musicSting(null);
     if (k === 'beacons') for (const b of S.beacon) { b.fl.visible = b.gs.visible = true; }
     if (k === 'bridges') bridgeSet(true);
+    if (SG.applyUpHook) SG.applyUpHook(k, slot);
     if (k === 'walls' || k === 'gates') for (let i = 0; i < 10; i++) puff(rr(-50, 50), CY.y + 3, rr(-50, 50), '#9a948a', 6, 3, .8);
     if (S.ui) renderPanel();
   }
@@ -858,13 +871,13 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
   SG.tick = function (dt) {
     if (!S || !me) return; const P = X();
     // armour from the upgrade, health bonus kept straight
-    const base = (P.perks.heart ? 200 : 100) * (S.ups.doors ? 1.25 : 1); if (me.max !== base) { me.hp = me.hp * base / me.max; me.max = base; }
+    const base = (P.perks.heart ? 200 : 100) * (S.ups.doors ? 1.25 : 1) + (SG.maxAdd ? SG.maxAdd() : 0); if (me.max !== base) { me.hp = me.hp * base / me.max; me.max = base; }
     // healing places
     if (me.alive && !P.down) { const inC = H(me.x, me.z) < 60 && me.y < CY.y + 6; if (S.ups.beacons && inC && me.hp < me.max) me.hp = Math.min(me.max, me.hp + 8 * dt); if (S.ups.fountains && CY.fountain && H(me.x - CY.fountain[0], me.z - CY.fountain[2]) < 7.5 && me.hp < me.max) { me.hp = Math.min(me.max, me.hp + 18 * dt); me.st.poison = 0; me.st.burn = 0; } }
     // blood on the screen when you're hit
     if (me.hp < S.lastHp - 4) { S.bloodT = Math.min(1, S.bloodT + (S.lastHp - me.hp) / 40); shake(.25); } S.lastHp = me.hp; S.bloodT = Math.max(0, S.bloodT - dt * .8); DOM.blood.style.opacity = S.bloodT.toFixed(2);
     // the bride walks to her grave
-    if (S.bride && S.bride.ph === 1) { const b = S.bride, t = b.to, dx = t.x - b.x, dz = t.z - b.z, d = H(dx, dz); if (d > 1.5) { const near = H(me.x - b.x, me.z - b.z) < 16; if (near) { b.x += dx / d * 3.4 * dt; b.z += dz / d * 3.4 * dt; } } else { b.ph = 2; toast('She sinks into a grave. Lay the ring.'); } b.y = gy(b.x, b.z, b.y + 3); b.o.position.set(b.x, b.y + Math.sin(gameT * 2) * .2, b.z); Object.assign(b.it, { x: b.x, y: b.y, z: b.z }); }
+    if (S.bride && S.bride.ph === 1) { const b = S.bride, t = b.to, dx = t.x - b.x, dz = t.z - b.z, d = H(dx, dz); if (d > 1.5) { const near = H(me.x - b.x, me.z - b.z) < 16; if (near) walkStep(b, dx / d, dz / d, 3.4 * dt, b.y != null ? b.y : groundAt(b.x, b.z, 60)); } else { b.ph = 2; toast('She sinks into a grave. Lay the ring.'); } b.y = gy(b.x, b.z, b.y + 3); b.o.position.set(b.x, b.y + Math.sin(gameT * 2) * .2, b.z); Object.assign(b.it, { x: b.x, y: b.y, z: b.z }); }
     // custom projectiles
     for (let i = S.sp.length; i--;) {
       const p = S.sp[i]; p.life -= dt;
@@ -880,7 +893,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
     // fire trails from the greatbow burn whatever walks through
     for (let i = S.zf.length; i--;) { const f = S.zf[i]; f.t -= dt; f.o.material.opacity = Math.min(.7, f.t * .3); f.tk = (f.tk || 0) - dt; if (f.tk <= 0) { f.tk = .4; for (const z of P.Zs) if (!z.dead && H(z.x - f.x, z.z - f.z) < 1.6) P.hitZ(z, 30 + P.R.n * 6, 0); } if (f.t <= 0) { SGG.remove(f.o); S.zf.splice(i, 1); } }
     // the tome's risen dead fight for you
-    for (let i = S.allies.length; i--;) { const a = S.allies[i]; a.t -= dt; const tz = ZM.nearZ(a, 30); if (tz) { const dx = tz.x - a.x, dz = tz.z - a.z, d = H(dx, dz) || 1; if (d > 1.6) { a.x += dx / d * 6 * dt; a.z += dz / d * 6 * dt; } else { a.cd -= dt; if (a.cd <= 0) { a.cd = .8; const z = P.Zs.find(q => !q.dead && H(q.x - tz.x, q.z - tz.z) < .5); if (z) P.hitZ(z, 60 + P.R.n * 10, 0); } } a.yaw = Math.atan2(dx, dz); } a.y = gy(a.x, a.z, a.y + 1.5); a.o.position.set(a.x, a.y, a.z); a.o.rotation.y = a.yaw; if (a.t <= 0) { puff(a.x, a.y + 1, a.z, '#c86bff', 12, 3, .5); SGG.remove(a.o); S.allies.splice(i, 1); } }
+    for (let i = S.allies.length; i--;) { const a = S.allies[i]; a.t -= dt; const tz = ZM.nearZ(a, 30); if (tz) { const dx = tz.x - a.x, dz = tz.z - a.z, d = H(dx, dz) || 1; if (d > 1.6) walkStep(a, dx / d, dz / d, 6 * dt, a.y != null ? a.y : groundAt(a.x, a.z, 60)); else { a.cd -= dt; if (a.cd <= 0) { a.cd = .8; const z = P.Zs.find(q => !q.dead && H(q.x - tz.x, q.z - tz.z) < .5); if (z) P.hitZ(z, 60 + P.R.n * 10, 0); } } a.yaw = Math.atan2(dx, dz); } a.y = gy(a.x, a.z, a.y + 1.5); a.o.position.set(a.x, a.y, a.z); a.o.rotation.y = a.yaw; if (a.t <= 0) { puff(a.x, a.y + 1, a.z, '#c86bff', 12, 3, .5); SGG.remove(a.o); S.allies.splice(i, 1); } }
     if (S.wellBack && me.y > 200 && H(me.x - S.loft.x, me.z - S.loft.z) > 13) { const b = S.wellBack; me.x = b.x; me.z = b.z; me.y = b.y + .5; me.vy = 0; }
     // escape: through the portal
     if (S.fin.ph === 5 && S.portal && !S.escaped && me.alive && !P.down && H(me.x - S.portal.o.position.x, me.z - S.portal.o.position.z) < 4.2) { S.escaped = 1; if (isH()) P.emit('win', S.crown >= 0 ? 'crown' : 'escape'); else actS('esc'); }
@@ -902,7 +915,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
       if (n.k === 'priest') { if (b) { b.rotation.x = .35 + Math.sin(ph * .8) * .12; } continue; }
       if (n.k === 'hide') { const zn = P.Zs.some(z => !z.dead && H(z.x - n.o.position.x, z.z - n.o.position.z) < 20); if (b) { b.rotation.x = zn ? .55 : .2; b.rotation.z = zn ? Math.sin(t * 30 + n.ph) * .05 : 0; } continue; }
       if (n.k === 'run') { n.a += dt * n.dir * 7.5 / n.r; const x = Math.cos(n.a) * n.r, z = Math.sin(n.a) * n.r; o.position.set(x, gy(x, z, y0 + 2), z); o.rotation.y = Math.atan2(-Math.sin(n.a) * n.dir, Math.cos(n.a) * n.dir); if (b) { b.rotation.x = .25; b.position.y = Math.abs(Math.sin(t * 12 + n.ph)) * .15; } continue; }
-      if (n.k === 'carry') { const pth = n.path, A = pth[n.pt % pth.length], B = pth[(n.pt + 1) % pth.length], dx = B[0] - o.position.x, dz = B[1] - o.position.z, d = H(dx, dz); if (d < .8) n.pt++; else { o.position.x += dx / d * 2.4 * dt; o.position.z += dz / d * 2.4 * dt; o.rotation.y = Math.atan2(dx, dz); } o.position.y = gy(o.position.x, o.position.z, y0 + 2); if (b) b.position.y = Math.abs(Math.sin(t * 7 + n.ph)) * .08; void A; continue; }
+      if (n.k === 'carry') { const pth = n.path, A = pth[n.pt % pth.length], B = pth[(n.pt + 1) % pth.length], dx = B[0] - o.position.x, dz = B[1] - o.position.z, d = H(dx, dz); if (d < .8) n.pt++; else { const q = { x: o.position.x, z: o.position.z, side: n.side }, h = walkStep(q, dx / d, dz / d, 2.4 * dt, o.position.y); n.side = q.side; if (h != null) { o.position.x = q.x; o.position.z = q.z; o.rotation.y = h; } if ((n.stk = h == null ? (n.stk || 0) + dt : 0) > 3) { n.pt++; n.stk = 0; } } o.position.y = gy(o.position.x, o.position.z, y0 + 2); if (b) b.position.y = Math.abs(Math.sin(t * 7 + n.ph)) * .08; void A; continue; }
       if (n.k === 'idle') { if (b) b.rotation.z = Math.sin(ph * .7) * .04; if (me && H(me.x - o.position.x, me.z - o.position.z) < 8) o.rotation.y = mix(o.rotation.y, Math.atan2(me.x - o.position.x, me.z - o.position.z), dt * 3); }
     }
     for (const a of S.archers || []) { if (!S.ups.towers) break; a.cd -= dt; if (a.cd <= 0) { a.cd = rr(1.4, 2.6); arrowFx(new THREE.Vector3(a.x, a.y + .4, a.z), 70); } }

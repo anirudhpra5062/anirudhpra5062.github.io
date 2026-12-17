@@ -20,7 +20,20 @@ Open `index.html` in a web browser (Chrome, Edge, Firefox or Safari). An interne
 - Earn titles, calling cards, weapon skins and Undead capsule skins by playing. Nothing is for sale. Your best nights go in the Hall of Survivors.
 
 ## The opening
-Every new game opens with a short film of how the Eternal Kingdom fell: the sunset, the storm, the rift over Dragon's Peak, the dead rising, the last stand at the walls and the Undead Dragon taking the throne tower. Press Space, Escape or Skip Intro to jump straight to the courtyard. Watch Intro on the title screen plays it any time.
+Every new game opens with a short film of how the Eternal Kingdom fell: the sunset, the storm, the rift over Dragon's Peak, the dead rising, the last stand at the walls and the Undead Dragon taking the throne tower. Press Space, Escape or Skip Intro to jump straight to the courtyard. Watch Intro on the title screen plays it any time. Win, and a second film plays: the storm breaks, the dragon falls, the sun rises, the survivors come out, the bells ring and the credits roll.
+
+## The war for the kingdom
+The kingdom is the main character. The panel on the left shows the time of night, how much of the kingdom still stands, and the garrison.
+- **Soldiers fight beside you, and die.** 80 at sunset. Upgrade them at the War Table: Archers → Crossbowmen → Elite Rangers, Knights → Paladins (they heal you) → Dragon Knights (they breathe fire), Blacksmith → Master → Legendary Smith.
+- **Sieges** on rounds 6, 12, 18 and 24: a battering ram, ladders the dead climb, plague catapults, skeleton archers and brutes at one gate. On 18 and 24 two gates are attacked at once and you choose which to hold. If a gate breaks, the dead pour in; repair it between rounds (hold E, 300).
+- **King Aldric** is wounded but alive. Stand near him for +15% damage. On round 25 he walks out of the South Gate to save his people.
+- **Districts fall** if you ignore them: the Marketplace (villagers, by round 9) takes the shop with it, the Barracks (ballistae, round 11) take 20 soldiers, the Library (crystals, round 13) burns with its shrine. The panel warns you two rounds before.
+- **Fire** spreads between buildings, rain puts it out, and smoke closes in. The night runs from sunset to dawn; the power runes can go dark.
+- **Champions of the dead:** the Executioner Captain, the Dark Knight, the Necromancer Apprentice, the Giant Wolf and the Spider Queen Hatchling. Zombies grow armour (round 8), mutate (16) and turn into nightmares (25); some retreat, scream for the horde or climb the walls.
+- **The dragon** attacks the castle on round 30, flees to the peak, tears down the bridge, and is finished on the summit.
+- **One legendary artifact** per match (the King's Crown, the Dragon Egg, the Holy Grail, the Ancient Banner or Excalibur), a hidden cache in a different house every night, and a travelling merchant who stays two minutes.
+- **Grades** from S to D at the end. Escape once to unlock the seasons: Winter, Autumn, Spring and Halloween.
+
 
 ## The guide
 The top of the screen always shows one objective, with a yellow diamond (or an arrow at the edge of the screen) pointing to it. If it's behind a gate you haven't opened, it tells you which gate to buy first. Press J for the whole roadmap and G for the briefing. Zombies have a red ring under their feet; friendly soldiers and villagers have a blue Ally tag.
@@ -31,4 +44,4 @@ The top of the screen always shows one objective, with a yellow diamond (or an a
 - Space: jump · Shift: dash · M: big map · Z: ping · Esc: pause and settings
 
 ## Files
-`index.html` is the engine (shared roots with Capsule Royale), `kingdom.js` the building kit, `zmap.js` the Eternal Kingdom map, `court.js` the courtyard and Dragon's Peak, `zombies.js` the survival game, `guide.js` the one-objective-at-a-time guide, `intro.js` the opening film and its score, `siege.js` chapters, upgrades, events, wonder weapons, raid bosses, secrets and the ending, `party.js` and `voice.js` the party and voice chat.
+`index.html` is the engine (shared roots with Capsule Royale), `kingdom.js` the building kit, `zmap.js` the Eternal Kingdom map, `court.js` the courtyard and Dragon's Peak, `zombies.js` the survival game, `guide.js` the one-objective-at-a-time guide, `intro.js` the opening film and its score, `war.js` the war for the kingdom (sieges, soldiers, the King, fire, night, champions, artifacts, grades, seasons), `outro.js` the ending film, `siege.js` chapters, upgrades, events, wonder weapons, raid bosses, secrets and the ending, `party.js` and `voice.js` the party and voice chat.
