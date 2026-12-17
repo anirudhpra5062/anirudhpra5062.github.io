@@ -125,7 +125,10 @@ function fx(e, S, me) {
     case 'impact': case 'impact2': FX.shake = e.id === 'impact' ? 2.2 : 1.2; sfx('wave', { v: 1.6 }); sfx('crash', { v: 1.3 }); setTimeout(() => sfx('creak'), 1500); break;
     case 'liftDrop': sfx('crash', { x: -2, y: 0, z: -10.8, range: 60, v: 1.5 }); sfx('metal', { x: -2, y: -4, z: -10.8, range: 50 }); FX.shake = 0.5; break;
     case 'pipeBurst': sfx('crash', { x: 20, y: -2, z: -2, range: 40, v: 0.6 }); FX.pipe = { x: 20, y: -1, z: -2, until: S.t + 300 }; break;
-    case 'debrisB1': case 'debrisL': case 'debrisF2': case 'debrisF3': { const k = e.id.slice(6).toLowerCase(); const r = D.debris[k]; if (r) { sfx('crash', { x: (r[0] + r[3]) / 2, y: r[1] + 1, z: (r[2] + r[4]) / 2, range: 50, v: 1.2 }); FX.shake = Math.max(FX.shake, 0.6); } break; }
+    case 'debrisB1': case 'debrisL': case 'debrisF2': case 'debrisF3': { const k = e.id.slice(6).toLowerCase(); const r = D.debris[k]; if (r) { sfx('crash', { x: (r[0] + r[3]) / 2, y: r[1] + 1, z: (r[2] + r[4]) / 2, range: 50, v: 1.2 }); FX.shake = Math.max(FX.shake, 0.6);
+      const where = { b1: 'the basement service corridor', l: 'the ground-floor east corridor, by Stair A', f2: 'the floor 2 west corridor', f3: 'the floor 3 east corridor' }[k];
+      const alt = { b1: 'Clear it (hold E, faster with a crowbar), or come down Stair A to reach the east end.', l: 'Clear it (hold E, faster with a crowbar), or use Stair B at the west end.', f2: 'Clear it (hold E, faster with a crowbar), or use Stair B.', f3: 'Clear it (hold E, faster with a crowbar), or use Stair A.' }[k];
+      FX.subtitle = { text: `The ceiling has come down in ${where}. ${alt}`, until: performance.now() + 9000, who: 'Collapse' }; } break; }
     case 'stairCollapse': sfx('crash', { x: 0, y: 2, z: 3, range: 70, v: 1.6 }); sfx('rumble'); FX.shake = 1; break;
     case 'jamComms': sfx('creak', { x: 16.5, y: 13, z: -6, range: 30 }); break;
     case 'glassF2': case 'glassF3': FX.shake = 0.6; sfx('rumble'); break;

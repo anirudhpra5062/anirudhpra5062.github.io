@@ -36,7 +36,7 @@ export function updateInteract(dt, S, eDown, ePressed) {
     const score = d * (1.6 - dot) * (c.type === 'door' ? 1.3 : 1);
     if (score >= bestScore) continue;
     // something solid in the way?
-    if (d > 0.7) { const hit = rayHit(eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, d - 0.35, c.type === 'door' ? 'door' : null); if (hit < d - 0.45) continue; }
+    if (d > 0.7) { const hit = rayHit(eye.x, eye.y, eye.z, dx / d, dy / d, dz / d, d - 0.35, c.type === 'door' ? 'door' : c.type === 'debris' ? 'debris' : null); if (hit < d - 0.45) continue; }
     best = c; bestScore = score;
   }
   if (!best || (I.target && (I.target.type !== best.type || I.target.id !== best.id))) { I.hold = 0; }
@@ -61,7 +61,7 @@ function describe(c, S) {
     }
     return { label: `Pick up ${itemName(S, c.id)}`, run: () => send({ k: 'pick', id: c.id }) };
   }
-  if (c.type === 'debris') { const crow = holds(S, pid, 'crowbar'); return { label: 'Clear the debris: hold E', sub: crow ? 'Crowbar: faster' : 'Faster with a crowbar or a second pair of hands', hold: 0.25, rate: 1, run: () => send({ k: 'work', id: c.id, amt: crow ? 0.06 : 0.025 }) }; }
+  if (c.type === 'debris') { const crow = holds(S, pid, 'crowbar'); return { label: 'Clear the debris: hold E', sub: crow ? 'Crowbar: faster' : 'Faster with a crowbar or a second pair of hands', hold: 0.25, rate: 1, run: () => send({ k: 'work', id: c.id, amt: crow ? 0.1 : 0.042 }) }; }
   if (c.type === 'revive') return { label: `Revive ${c.name}: hold E`, hold: 3, run: () => send({ k: 'revive', who: c.id }) };
   if (c.type === 'heli') return { label: 'Board the helicopter', run: () => send({ k: 'board' }) };
   if (c.type === 'door') {
