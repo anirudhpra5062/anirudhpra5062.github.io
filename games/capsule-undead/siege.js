@@ -316,8 +316,8 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
       for (const h of [3, 6]) { const pl = mesh(new THREE.BoxGeometry(5.6, .12, 1.6), 0x7a5a3a); pl.position.set(Math.cos(a) * (R0 - 1.3), y + h, Math.sin(a) * (R0 - 1.3)); pl.rotation.y = -a - Math.PI / 2; v.b.add(pl); } } }
     // gates: smashed doors, then iron-bound ones standing open
     { const v = grp('gates'); for (const gid of ['g1', 'g2', 'g3', 'g4']) { const g = X().G.gates.find(q => q.id === gid); if (!g) continue; const ax = -g.nz, az = g.nx, y = g.y || y0;
-      for (let k = 0; k < 4; k++) { const p = mesh(new THREE.BoxGeometry(.5, .12, 3), 0x4a3424); p.position.set(g.x - g.nx * (2 + k) + ax * rr(-2, 2), y + .06, g.z - g.nz * (2 + k) + az * rr(-2, 2)); p.rotation.y = rnd() * 3; v.a.add(p); }
-      for (const s of [-1, 1]) { const d = mesh(new THREE.BoxGeometry(3, 5.6, .3), 0x3a281c); d.position.set(g.x - g.nx * 2 + ax * s * 4.6, y + 2.8, g.z - g.nz * 2 + az * s * 4.6); d.rotation.y = Math.atan2(-g.nz, g.nx); v.b.add(d); for (const h of [1, 4.4]) { const b = mesh(new THREE.BoxGeometry(3.05, .22, .35), 0x2a2a30); b.position.copy(d.position); b.position.y = y + h; b.rotation.y = d.rotation.y; v.b.add(b); } } } }
+      for (let k = 0; k < 4; k++) { const p = mesh(new THREE.BoxGeometry(.5, .12, 3), 0x4a3424); p.position.set(g.x - g.nx * (2 + k) + ax * rr(-2, 2), 0, g.z - g.nz * (2 + k) + az * rr(-2, 2)); p.position.y = gy(p.position.x, p.position.z, y + 2) + .06; p.rotation.y = rnd() * 3; v.a.add(p); }
+      for (const s of [-1, 1]) { const d = mesh(new THREE.BoxGeometry(3, 5.6, .3), 0x3a281c); d.position.set(g.x - g.nx * 2 + ax * s * 4.6, 0, g.z - g.nz * 2 + az * s * 4.6); d.position.y = gy(d.position.x, d.position.z, y + 2) + 2.8; d.rotation.y = Math.atan2(-g.nz, g.nx); v.b.add(d); for (const h of [1, 4.4]) { const b = mesh(new THREE.BoxGeometry(3.05, .22, .35), 0x2a2a30); b.position.copy(d.position); b.position.y = d.position.y - 2.8 + h; b.rotation.y = d.rotation.y; v.b.add(b); } } } }
     // barricades by the gates
     { const v = grp('barricades'); S.spikes = []; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; for (const s of [-1, 1]) { const x = Math.cos(a) * 47 - Math.sin(a) * s * 6, z = Math.sin(a) * 47 + Math.cos(a) * s * 6, y = gy(x, z, y0 + 2); const g = new THREE.Group(); const beam = mesh(new THREE.CylinderGeometry(.18, .18, 4, 6).rotateZ(Math.PI / 2), 0x5a3a22); beam.position.y = .7; g.add(beam); for (let t = -1.6; t <= 1.6; t += .8) for (const r of [-.8, .8]) { const sp = mesh(new THREE.ConeGeometry(.1, 2.2, 5), 0x6a4a2a); sp.position.set(t, .7, 0); sp.rotation.x = r; g.add(sp); } g.rotation.y = -a + Math.PI / 2; g.position.set(x, y, z); v.b.add(g); S.spikes.push([x, z]); } } }
     // towers: roofs, fires and archers
@@ -830,14 +830,14 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
     // chapters: when anyone first steps into a district
     for (const u of P.livingH()) { const s = P.sec(u.x, u.z, u.y), i = CH.findIndex(c => c[0] === s); if (i > 0 && !S.chSeen.has(s)) { S.chSeen.add(s); emitS('ch', i); kpAdd(200, 'reaching ' + CH[i][1]); } }
     // soldiers on the wall shoot, and fall
-    S.solHit = (S.solHit || 0) - dt; if (S.solHit <= 0) { S.solHit = 1.2; const live = S.sol.filter(s => s.alive).length + (S.ups.towers ? 8 : 0); if (live) for (let k = 0; k < Math.min(3, live); k++) { const z = Zs[rnd() * Zs.length | 0]; if (z && !z.dead && z.rise <= 0 && !ZT[z.type].boss && H(z.x, z.z) < 90) P.hurtZ(z, (14 + R.n * 4) * (S.ups.towers ? 2 : 1), -1, 0); } }
+    S.solHit = (S.solHit || 0) - dt; if (S.solHit <= 0) { S.solHit = 2.2; const live = S.sol.filter(s => s.alive).length + (S.ups.towers ? 8 : 0); if (live) for (let k = 0; k < Math.min(2, live); k++) { const z = Zs[rnd() * Zs.length | 0]; if (z && !z.dead && z.rise <= 0 && !ZT[z.type].boss && H(z.x, z.z) < 90) P.softHurt(z, (8 + R.n * 2.5) * (S.ups.towers ? 1.6 : 1)); } }
     if (R.ph === 'wave' && R.n >= 3) { S.soldT -= dt; if (S.soldT <= 0) { S.soldT = rr(25, 55) * (S.ups.towers ? 1.6 : 1); const live = S.sol.filter(s => s.alive); if (live.length) emitS('sd', live[rnd() * live.length | 0].i); } }
     // the courtyard's defences
     const wardR = ((P.G || {}).R0 || 62) - 3;
     for (const z of Zs) {
       if (z.dead || z.rise > 0 || ZT[z.type].boss || ZT[z.type].orb) continue; const d = H(z.x, z.z);
-      if (S.ups.magic && d < wardR) { z.hp -= z.max * .05 * dt; if (z.hp <= 0) P.hurtZ(z, 1, -1, 0); z.st.burn = Math.max(z.st.burn, .2); }
-      if (S.ups.barricades) for (const s of S.spikes) if (H(z.x - s[0], z.z - s[1]) < 3) { z.st.slow = Math.max(z.st.slow, 1); z.hp -= z.max * .1 * dt; if (z.hp <= 0) P.hurtZ(z, 1, -1, 0); }
+      if (S.ups.magic && d < wardR) { P.softHurt(z, z.max * .04 * dt); z.st.slow = Math.max(z.st.slow, .3); }
+      if (S.ups.barricades) for (const s of S.spikes) if (H(z.x - s[0], z.z - s[1]) < 3) { z.st.slow = Math.max(z.st.slow, 1); P.softHurt(z, z.max * .08 * dt); }
       if (S.ups.gates && d > 44 && d < 60) z.st.slow = Math.max(z.st.slow, .6);
       if (ZT[z.type].golden) { const live = P.livingH(); let fx = 0, fz = 0; for (const u of live) { const ex = z.x - u.x, ez = z.z - u.z, e = H(ex, ez) || 1; if (e < 30) { fx += ex / e; fz += ez / e; } } const l = H(fx, fz); if (l > .01) { const nx = z.x + fx / l * z.sp * 2 * dt, nz = z.z + fz / l * z.sp * 2 * dt; if (!wallHit(nx, nz, z.y + 1)) { z.x = nx; z.z = nz; } } z.gold = (z.gold || 40) - dt; if (z.gold <= 0) { z.dead = 1; z.dieT = 0; } }
       if (ZT[z.type].orb) { }

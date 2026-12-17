@@ -1429,6 +1429,9 @@
     mx.strokeStyle = '#2a1e18'; mx.lineWidth = Math.max(1.5, 1.2 * k2 * 2); mx.lineCap = 'round';
     for (const p of K.pois) { if (p.label) continue; const [a, b] = tw(p.x, p.z); mx.fillStyle = 'rgba(255,230,180,.18)'; mx.beginPath(); mx.arc(a, b, p.r * k2, 0, TAU); mx.fill(); }
     mx.beginPath(); for (const w of K.walls) { const [a, b] = tw(w[0], w[1]), [c, d] = tw(w[2], w[3]); mx.moveTo(a, b); mx.lineTo(c, d); } mx.stroke();
+    // the courtyard gates by name
+    if (K.zgeo) { const L = { g1: 'S', g2: 'E', g3: 'W', g4: 'N' }; mx.textAlign = 'center'; mx.textBaseline = 'middle';
+      for (const g of K.zgeo.gates) { if (!L[g.id]) continue; const [a, b] = tw(g.x * 1.18, g.z * 1.18), r = Math.max(9, 7 * k2 * 2); mx.fillStyle = g.id === 'g4' ? '#c8301f' : '#2a1e18'; mx.beginPath(); mx.arc(a, b, r, 0, TAU); mx.fill(); mx.fillStyle = '#ffe08a'; mx.font = `900 ${Math.round(r * 1.3)}px Nunito, sans-serif`; mx.fillText(L[g.id], a, b + 1); } }
   };
 
   // ---------------------------------------------------------------- sky: a stormy dusk

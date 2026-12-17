@@ -175,7 +175,7 @@
     return [p[0] + inX + (g.z ? lat : 0), p[1] + inZ + (g.x ? lat : 0)];
   }
   function squadTick(dt, t) {
-    const n = Math.min(10, Math.ceil(A.gar / 8)), ta = tierA(), tk = tierK(), ban = A.art && A.art.k === 'banner' && A.art.taken ? 1.5 : 1, Zs = X().Zs;
+    const n = Math.min(6, Math.ceil(A.gar / 12)), ta = tierA(), tk = tierK(), ban = A.art && A.art.k === 'banner' && A.art.taken ? 1.5 : 1, Zs = X().Zs;
     A.squad.forEach((q, i) => {
       const on = i < n; if (!on) { q.o.visible = false; return; } if (!q.o.visible) { q.o.visible = true; q.hp = 160; const p = squadPost(q, t); q.x = p[0] + rr(-2, 2); q.z = p[1] + rr(-2, 2); }
       const tier = q.arch ? ta : tk; if (q.tier !== tier) { q.tier = tier; const nm = q.arch ? ['Archer', 'Crossbowman', 'Elite Ranger'][tier] : ['Knight', 'Paladin', 'Dragon Knight'][tier]; q.o.remove(q.tag); q.tag = text(nm, ['#9fd8ff', '#ffd890', '#7dffc0'][tier], 3.4); q.tag.position.y = 2.9; q.o.add(q.tag);
@@ -187,11 +187,11 @@
       q.o.position.set(q.x, y, q.z); if (tg) q.o.rotation.y = Math.atan2(tg.x - q.x, tg.z - q.z); else if (d > 1) q.o.rotation.y = Math.atan2(dx, dz);
       const b = q.o.userData.body; if (b) b.position.y = Math.abs(Math.sin(t * 9 + i)) * (d > 1 || tg ? .1 : 0);
       q.cd -= dt; if (tg && q.cd <= 0) {
-        q.cd = q.arch ? [1.1, .8, .6][ta] : .9;
-        const dmg = (q.arch ? [22, 34, 48][ta] : [30, 42, 60][tk]) * (1 + X().R.n * .07) * ban;
+        q.cd = q.arch ? [1.6, 1.25, 1][ta] : 1.3;
+        const dmg = (q.arch ? [11, 17, 24][ta] : [15, 21, 30][tk]) * (1 + X().R.n * .05) * ban;
         if (q.arch) arrow(q.x, y + 1.6, q.z, tg.x, tg.y + 1.2, tg.z, [0xd8c8a0, 0xbfd8ff, 0x7dff8a][ta]); else { puff(tg.x, tg.y + 1, tg.z, '#cfd8e0', 3, 2, .3); if (b) b.rotation.x = -.5; }
-        if (isH()) { X().hurtZ(tg, dmg, -1, 0); if (q.arch && ta === 2) { const t2 = Zs.find(z => z !== tg && !z.dead && H(z.x - tg.x, z.z - tg.z) < 3); if (t2) X().hurtZ(t2, dmg * .7, -1, 0); } }
-        if (!q.arch && tk === 2) { puff(q.x + Math.sin(q.o.rotation.y) * 2, y + 1.4, q.z + Math.cos(q.o.rotation.y) * 2, '#ff8a2a', 6, 4, .5); if (isH()) for (const z of Zs) if (!z.dead && H(z.x - q.x, z.z - q.z) < 4.5 && z !== tg) X().hurtZ(z, dmg * .4, -1, 0); }
+        if (isH()) { X().softHurt(tg, dmg); if (q.arch && ta === 2) { const t2 = Zs.find(z => z !== tg && !z.dead && H(z.x - tg.x, z.z - tg.z) < 3); if (t2) X().softHurt(t2, dmg * .7); } }
+        if (!q.arch && tk === 2) { puff(q.x + Math.sin(q.o.rotation.y) * 2, y + 1.4, q.z + Math.cos(q.o.rotation.y) * 2, '#ff8a2a', 6, 4, .5); if (isH()) for (const z of Zs) if (!z.dead && H(z.x - q.x, z.z - q.z) < 4.5 && z !== tg) X().softHurt(z, dmg * .4); }
       }
       // paladins heal you
       if (!q.arch && tk >= 1 && me && me.alive && H(me.x - q.x, me.z - q.z) < 8) me.hp = Math.min(me.max, me.hp + 6 * dt);
@@ -320,8 +320,17 @@
       ann(`💥 The ${SIDES[g.id]} has fallen!`, 'The dead pour into the courtyard!'); say(WHO.cap, pick(LINES.breach), speaker('cap')); if (isH()) { if (!g.open) X().emit('g', g.id, -1); A.gar = Math.max(0, A.gar - 5); em('gar', A.gar); } A.breach++; return; }
     if (k === 'sge') { ann(a[0] ? '⚔ The siege is over' : '⚔ The siege is broken!', a[0] ? 'The walls are breached, but the castle still stands.' : 'Not one of them got through. The garrison cheers.'); if (isH()) SGx().kpAdd(a[0] ? 200 : 600, 'breaking the siege'); if (A.horde) A.horde.on = 0; A.siege = null; if (!a[0]) { A.gar = Math.min(99, A.gar + 4); } return; }
   }
+  // a big name over every courtyard gate, so 'the North Gate is under attack' means something
+  function gateSigns() {
+    if (A.signs) return; const P = X(); A.signs = []; const ARW = { g1: '⬇', g2: '➡', g3: '⬅', g4: '⬆' };
+    for (const id of ['g1', 'g2', 'g3', 'g4']) { const g = P.G.gates.find(q => q.id === id); if (!g) continue; const d = H(g.x, g.z) || 1, x = g.x - g.x / d * 4, z = g.z - g.z / d * 4, y = gy(x, z) + 8.5;
+      const s = P.textS(`${ARW[id]} ${SIDES[id].toUpperCase()}`, '#ffe08a', 14); s.position.set(x, y, z); s.renderOrder = 5; A.g.add(s);
+      const b = P.glowS(0xffb040, 9, .35); b.position.set(x, y, z); A.g.add(b); A.signs.push({ s, b, id }); }
+  }
   // break time: the gates get mended
   function repairItems() {
+    gateSigns();
+    if (A.signs) for (const q of A.signs) { const sg = A.siege && A.siege.sides.find(v => v.g.id === q.id); q.b.material.color.setHex(sg ? 0xff3a2a : 0xffb040); q.b.material.opacity = sg ? .5 + Math.sin(A.t * 6) * .25 : .3; }
     const P = X(); if (!A.gateIt) { A.gateIt = []; for (const id of ['g1', 'g2', 'g3', 'g4']) { const g = P.G.gates.find(q => q.id === id); if (!g) continue; const p = g.pts.castle; const it = { kind: 'sg', wr: 'repair', g: id, x: p[0], y: gy(p[0], p[1]), z: p[1], r: 3.4, hold: 2, gone: 1 }; P.INT.push(it); A.gateIt.push(it); } }
     for (const it of A.gateIt) it.gone = !(A.gateHP && A.gateHP[it.g] < 1);
   }

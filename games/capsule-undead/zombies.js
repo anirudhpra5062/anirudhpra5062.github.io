@@ -637,6 +637,7 @@
     const z = zByid.get(id); if (!z) return; z.dead = 1; z.dieT = 1.2;
     puff(z.x, z.y + 1, z.z, '#5a7a4a', 14, 6, .8); puff(z.x, z.y + 1.2, z.z, '#2a1a1a', 8, 4, .6);
     if (U[by] === me) { kills++; if (hs) heads++; addPts(ZT[z.type].pts + (hs ? 40 : 0), z.x, z.y, z.z); sfx('kill', .5); }
+    else if (me && me.alive) { const pv = ZT[z.type].pts || 60; if (z.mh && performance.now() - z.mh < 6000) addPts(Math.round(pv * .6), z.x, z.y, z.z); else if (by === -1 && H(me.x - z.x, me.z - z.z) < 60) addPts(Math.round(pv * .25), z.x, z.y, z.z); }
     if (z.type === 'bloater' && isH()) emit('bxx', z.x, z.y, z.z);
     if (SGo()) SGo().kill(z, by, hs);
     if (ZT[z.type].boss) { $('boss').hidden = true;  ann(`👑 ${ZT[z.type].n} has fallen!`, z.type === 'bdragon' ? 'Wake the ancient portal on the summit!' : 'Its treasure lies where it fell.'); }
@@ -746,6 +747,12 @@
     }
   }
   let pwSeq = 0, pwRound = 0;
+  // the garrison and the castle's defences wear the dead down, but leave the kill to a player who is close by
+  function softHurt(z, d) {
+    if (!z || z.dead) return; const near = livingH().some(u => H(u.x - z.x, u.z - z.z) < 45);
+    if (near) d = Math.min(d, Math.max(0, z.hp - z.max * (ZT[z.type].boss ? .3 : .22)));
+    if (d > 0) hurtZ(z, d, -1, 0);
+  }
   function hurtZ(z, d, by, hs) {
     if (z.dead) return; z.hp -= d; z.lastBy = by; if (z.hp <= 0) { z.hp = 0; emit('k', z.id, by, hs ? 1 : 0); if (!ZT[z.type].boss && pwRound < 4 && Math.random() < .035) { pwRound++; const ks = Object.keys(PWR); emit('pw', ++pwSeq, ks[Math.random() * ks.length | 0], z.x, z.y, z.z); } }
   }
@@ -942,7 +949,7 @@
         if (insta > 0 && !t.boss) d = 1e9;
         if (p.m && p.m.fire) z.st.burn = 3; if (p.m && p.m.ice) z.st.slow = 1.5; if (p.m && p.m.shock) z.st.stun = .4;
         if (perks.fang) me.hp = Math.min(me.max, me.hp + Math.min(d, z.hp) * .04);
-        addPts(10, z.x, z.y + hh * .3, z.z); me.hitsN = (me.hitsN || 0) + 1; me.dmgOut = (me.dmgOut || 0) + Math.min(d, z.hp);
+        z.mh = performance.now(); addPts(10, z.x, z.y + hh * .3, z.z); me.hitsN = (me.hitsN || 0) + 1; me.dmgOut = (me.dmgOut || 0) + Math.min(d, z.hp);
         if (hs) popPts('💥', z.x, z.y + hh * .6, z.z);
         if (isH()) hurtZ(z, d, me.slot, hs); else { z.hp -= d; hitQ.push([++seqC, z.id, Math.round(Math.min(d, 1e7)), hs ? 1 : 0]); if (z.hp <= 0) z.ldead = 1; }
         if (p.m && p.m.boom) ZM.boom(p, z);
@@ -955,7 +962,7 @@
   ZM.boom = function (p, skip) {
     if (!ZM.on || !(p.m && p.m.boom) || p._zb) return; p._zb = 1; puff(p.x, p.y, p.z, '#ff8a2a', 30, 9, .7); puff(p.x, p.y, p.z, '#3a2a22', 14, 5, .8);
     if (p.o !== (me && me.slot)) return; const r = 2.5 + 1.5 * p.m.boom, w = W.slots[W.cur], dmg = WEAP[w.id].dmg * (1 + (w.up || 0)) * .7;
-    for (const z of Zs) { if (z === skip || z.dead || z.ldead) continue; const d = H(z.x - p.x, z.z - p.z); if (d > r) continue; const dd = dmg * (1 - d / r * .5); addPts(10, z.x, z.y, z.z); if (isH()) hurtZ(z, insta > 0 && !ZT[z.type].boss ? 1e9 : dd, me.slot, 0); else { z.hp -= dd; hitQ.push([++seqC, z.id, Math.round(dd), 0]); } }
+    for (const z of Zs) { if (z === skip || z.dead || z.ldead) continue; const d = H(z.x - p.x, z.z - p.z); if (d > r) continue; const dd = dmg * (1 - d / r * .5); z.mh = performance.now(); addPts(10, z.x, z.y, z.z); if (isH()) hurtZ(z, insta > 0 && !ZT[z.type].boss ? 1e9 : dd, me.slot, 0); else { z.hp -= dd; hitQ.push([++seqC, z.id, Math.round(dd), 0]); } }
   };
 
   // ================================================================== the main tick
@@ -993,7 +1000,7 @@
       if (w.i >= w.path.length) emit('o', 'wagdone', 1, -1);
     }
     // the ballistae shoot zombies near the castle
-    if (st.defense >= 2) { OBJ.balT = (OBJ.balT || 0) - dt; if (OBJ.balT <= 0) { OBJ.balT = 1; for (const d of OBJ.def) { let b = null, bd = 32; for (const z of Zs) { if (z.dead || z.rise > 0) continue; const e = H(z.x - d.x, z.z - d.z); if (e < bd) { bd = e; b = z; } } if (b) { emit('pj', 'bolt', d.x, d.y + 1.2, d.z, 0, 0, 0, 0); hurtZ(b, hpBase(R.n) * .5, -1, 0); puff(b.x, b.y + 1, b.z, '#c8c8d0', 8, 4, .3); } } } }
+    if (st.defense >= 2) { OBJ.balT = (OBJ.balT || 0) - dt; if (OBJ.balT <= 0) { OBJ.balT = 1; for (const d of OBJ.def) { let b = null, bd = 32; for (const z of Zs) { if (z.dead || z.rise > 0) continue; const e = H(z.x - d.x, z.z - d.z); if (e < bd) { bd = e; b = z; } } if (b) { emit('pj', 'bolt', d.x, d.y + 1.2, d.z, 0, 0, 0, 0); softHurt(b, hpBase(R.n) * .5); puff(b.x, b.y + 1, b.z, '#c8c8d0', 8, 4, .3); } } } }
     // the lightning storm strikes near players and zombies
     if (stormK > 0) { OBJ.stT = (OBJ.stT || 0) - dt; if (OBJ.stT <= 0) { OBJ.stT = 2.5; const live = livingH(); if (live.length) { const u = live[Math.random() * live.length | 0], x = u.x + (Math.random() - .5) * 24, z = u.z + (Math.random() - .5) * 24; emit('sw', x, groundAt(x, z, u.y + 2), z, 4, 20, 25, 0xdfe8ff); for (const q of Zs) if (!q.dead && H(q.x - x, q.z - z) < 4) hurtZ(q, 400, -1, 0); } } }
   }
@@ -1282,8 +1289,8 @@
     get relics() { return relics; }, get dragonKey() { return dragonKey; }, get blood() { return blood; }, set blood(v) { blood = v; }, get fogK() { return fogK; }, set fogK(v) { fogK = v; },
     get stormK() { return stormK; }, set stormK(v) { stormK = v; }, get dbl() { return dbl; }, set dbl(v) { dbl = v; }, get insta() { return insta; }, get ZSKY() { return ZSKY; }, get CI() { return CI; },
     get diff() { return diff; }, get kills() { return kills; }, get heads() { return heads; }, get revives() { return revives; }, get downs() { return downs; }, get earned() { return totalPts(); }, get SR() { return SR; }, get evRand() { return evRand; }, get gateM() { return gateM; }, get selfRev() { return selfRev; }, set selfRev(v) { selfRev = v; },
-    WEAP, ZT, PERKS, PWR, OBJD, DIFF, emit, act, spawnZ, spawnBoss, hurtZ, spotIn, sec, openSecs, opened, addPts, popPts, feedMsg, glowS, textS, lam, isH, livingH, humans, isDown,
-    hitZ(z, d, hs) { if (z.dead || z.ldead) return; addPts(10, z.x, z.y + 1.4, z.z); if (perks.fang) me.hp = Math.min(me.max, me.hp + Math.min(d, z.hp) * .04); if (isH()) hurtZ(z, d, me.slot, hs); else { z.hp -= d; hitQ.push([++seqC, z.id, Math.round(Math.min(d, 1e7)), hs ? 1 : 0]); if (z.hp <= 0) z.ldead = 1; } },
+    WEAP, ZT, PERKS, PWR, OBJD, DIFF, emit, act, spawnZ, spawnBoss, hurtZ, softHurt, spotIn, sec, openSecs, opened, addPts, popPts, feedMsg, glowS, textS, lam, isH, livingH, humans, isDown,
+    hitZ(z, d, hs) { if (z.dead || z.ldead) return; z.mh = performance.now(); addPts(10, z.x, z.y + 1.4, z.z); if (perks.fang) me.hp = Math.min(me.max, me.hp + Math.min(d, z.hp) * .04); if (isH()) hurtZ(z, d, me.slot, hs); else { z.hp -= d; hitQ.push([++seqC, z.id, Math.round(Math.min(d, 1e7)), hs ? 1 : 0]); if (z.hp <= 0) z.ldead = 1; } },
     zMesh, giveWeapon, setUps, magOf, resOf, shakeCam, bigRound, openGate, DF, musicSting, finish, dynFx, shuf, stationModel, projMesh, hazMesh, ringMesh, lob, shoot, blocked, spawnSpot,
     get HZ2() { return HZ2; }, get EP() { return EP; }, get SW() { return SW; }, get lights() { return lights; }, nextPw: () => ++pwSeq, tone: (...a) => MU && tone(...a), drum: (...a) => MU && drum(...a), get MU() { return MU; }, NOTE,
   };

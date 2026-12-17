@@ -54,7 +54,7 @@
 
     // ---- cobbles: rings around the bonfire and lanes to the four gates (worn, uneven, puddled)
     for (let r = 5; r <= 15; r += 2.2) { const n = Math.round(r * 2.4); for (let i = 0; i < n; i++) { const a = (i + (r * 7 % 1)) / n * TAU; box(Math.cos(a) * r, -.04, Math.sin(a) * r, 1.9, .1 + (i % 3) * .02, 1.4, i % 5 ? 0x5e5952 : 0x4e4a44, -a); } }
-    for (let g = 0; g < 4; g++) { const a = g * Math.PI / 2, cx = Math.cos(a), cz = Math.sin(a); for (let t = 17; t < R0 - 2; t += 1.5) for (let s = -2; s <= 2; s++) { if ((t * 3 + s * 7) % 11 < 1.2) continue; box(cx * t - cz * s * 1.2, -.05, cz * t + cx * s * 1.2, 1.3, .12, 1.05, (t + s) % 4 < 1 ? 0x4a4640 : 0x5a554e, -a + ((t * s) % 3) * .04); } }
+    for (let g = 0; g < 4; g++) { const a = g * Math.PI / 2, cx = Math.cos(a), cz = Math.sin(a); for (let t = 17; t < R0 - 2; t += 1.5) for (let s = -2; s <= 2; s++) { if ((t * 3 + s * 7) % 11 < 1.2) continue; const lx = cx * t - cz * s * 1.2, lz = cz * t + cx * s * 1.2, gd = typeof hAt === 'function' ? Math.min(0, hAt(WX(lx, lz), WZ(lx, lz)) - y0) : 0; box(lx, gd - .05, lz, 1.3, .12, 1.05, (t + s) % 4 < 1 ? 0x4a4640 : 0x5a554e, -a + ((t * s) % 3) * .04); } }
 
     // ---- the great bonfire
     for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; sph(Math.cos(a) * 3.2, .2, Math.sin(a) * 3.2, .55, i % 3 ? STONE2 : STONE, 1.2, .8, 1, 0, null, a); }
