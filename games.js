@@ -37,4 +37,12 @@ const GAMES = [
     thumbnail: "images/capsule-undead.jpg?v=2",
     folder: "capsule-undead",
   },
+  {
+    title: "Capsule Catastrophe",
+    description:
+      "A 3D co-op escape game for 1 to 8 players. A disaster is minutes away: solve puzzles, restore power, fuel the chopper, rescue survivors and get out before the tsunami, tornado, volcano, blizzard, earthquake, meteor storm or hurricane hits. Every match is different.",
+    tags: ["3D", "Co-op 1-8", "Puzzle", "Party + Voice"],
+    thumbnail: "images/capsule-catastrophe.jpg",
+    folder: "capsule-catastrophe",
+  },
 ];
