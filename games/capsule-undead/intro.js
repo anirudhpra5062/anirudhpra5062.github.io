@@ -50,6 +50,22 @@
     [37, 41.6, 'Wherever the green fire fell, the dead rose.'], [62.6, 67.6, 'The king gave his last order: fall back to the castle.'],
     [68.6, 72.6, 'And from the storm came the oldest of them all.']];
 
+  // ================================================================== the narrator: a deep, slow voice reads each caption
+  const SS = window.speechSynthesis; let NV = null;
+  function narrator() {
+    if (!SS) return null; if (NV) return NV; const vs = SS.getVoices().filter(v => /^en/i.test(v.lang)); if (!vs.length) return null;
+    const pref = ['Daniel', 'Arthur', 'Google UK English Male', 'Microsoft Ryan', 'Microsoft Guy', 'Microsoft David', 'Alex', 'Fred', 'Aaron', 'Rishi', 'Male'];
+    for (const n of pref) { const v = vs.find(q => q.name.includes(n)); if (v) return NV = v; }
+    return NV = vs.find(q => /en-GB/i.test(q.lang)) || vs[0];
+  }
+  if (SS && SS.onvoiceschanged !== undefined) SS.addEventListener('voiceschanged', () => { NV = null; narrator(); });
+  function say(text, slow) {
+    if (!SS || SET.narrator === false) return; const vol = (SET.master != null ? SET.master : 1); if (vol <= 0.01) return;
+    const u = new SpeechSynthesisUtterance(text.replace(/…/g, '...')); const v = narrator(); if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = slow ? 0.72 : 0.8; u.pitch = 0.55; u.volume = Math.min(1, vol); SS.speak(u);
+  }
+  function hush() { if (SS) try { SS.cancel(); } catch (e) { } }
+
   // ================================================================== music: a small synthesised orchestra
   let OUT = null;
   function out() { if (!AC) return null; const g = AC.createGain(), c = AC.createDynamicsCompressor(); g.gain.value = .0001; g.connect(c); c.connect(AC.destination); return g; }
@@ -323,7 +339,7 @@
     const cm = KG.pois.find(p => p.id === 'cemetery') || { x: 108, y: 3, z: 154 }; I.cem = V(cm.x, gy(cm.x, cm.z, cm.y + 8), cm.z);
     const g1 = X().G.gates.find(g => g.id === 'g1') || { x: 0, y: 3, z: 62 }; I.g1 = { x: g1.x, y: g1.y || 3, z: g1.z };
     I.cam = V(0, 0, 0); cam.far = 1600; cam.updateProjectionMatrix();
-    D.el.hidden = false; D.fade.style.transition = 'none'; D.fade.style.opacity = 1; D.ttl.classList.remove('on'); D.ttl2.classList.remove('on'); D.cap.classList.remove('on');
+    D.el.hidden = false; D.fade.style.transition = 'none'; D.fade.style.opacity = 1; D.ttl.classList.remove('on'); D.ttl2.classList.remove('on'); D.cap.classList.remove('on'); D.cap.textContent = ''; hush();
     document.body.classList.add('cine', 'sgcine');
     if (lobby) { I.hid = [...document.querySelectorAll('.scr:not([hidden])')].filter(e => getComputedStyle(e).display !== 'none'); for (const e of I.hid) e.style.visibility = 'hidden'; }
     else { const el = $('cine'); if (el) el.classList.add('off'); if (typeof me !== 'undefined' && me) I.me = { x: me.x, y: me.y, z: me.z }; if (document.pointerLockElement) document.exitPointerLock(); }
@@ -335,7 +351,7 @@
     return true;
   }
   function stop(skipped) {
-    if (!I) return; const lobby = I.lobby, sky = I.sky;
+    if (!I) return; const lobby = I.lobby, sky = I.sky; hush();
     removeEventListener('keydown', I.keys, true); removeEventListener('keyup', I.keys, true); removeEventListener('pointerdown', I.ptr, true); removeEventListener('mousedown', I.ptr, true);
     if (OUT && AC) { const o = OUT; o.gain.cancelScheduledValues(AC.currentTime); o.gain.setTargetAtTime(.0001, AC.currentTime, skipped ? .12 : .8); setTimeout(() => { try { o.disconnect(); } catch (e) { } }, 3000); OUT = null; }
     // put the sky back
@@ -376,9 +392,9 @@
     // fades and words
     const f = Math.max(1 - sm(0, 3, t), sm(77.6, 78.8, t), t < 1 ? 1 : 0, (si >= 5 && si <= 14 && I.cutK > 0) ? I.cutK * .55 : 0, sm(41.5, 42, t) * (1 - sm(42, 42.3, t)));
     I.cutK = Math.max(0, (I.cutK || 0) - dt * 7); D.fade.style.opacity = f.toFixed(3);
-    const cap = CAPS.find(q => t >= q[0] && t < q[1]); if (cap) { if (D.cap.textContent !== cap[2]) { D.cap.classList.remove('on'); D.cap.textContent = cap[2]; void D.cap.offsetWidth; } D.cap.classList.add('on'); } else D.cap.classList.remove('on');
-    if (t > 79.2 && !D.ttl.classList.contains('on')) { D.ttl.textContent = 'The Eternal Kingdom has fallen.'; D.ttl.classList.add('on'); }
-    if (t > 81.6 && !D.ttl2.classList.contains('on')) { D.ttl2.textContent = 'But hope… still remains.'; D.ttl2.classList.add('on'); }
+    const cap = CAPS.find(q => t >= q[0] && t < q[1]); if (cap) { if (D.cap.textContent !== cap[2]) { D.cap.classList.remove('on'); D.cap.textContent = cap[2]; void D.cap.offsetWidth; say(cap[2]); } D.cap.classList.add('on'); } else D.cap.classList.remove('on');
+    if (t > 79.2 && !D.ttl.classList.contains('on')) { D.ttl.textContent = 'The Eternal Kingdom has fallen.'; D.ttl.classList.add('on'); say('The Eternal Kingdom has fallen.', 1); }
+    if (t > 81.6 && !D.ttl2.classList.contains('on')) { D.ttl2.textContent = 'But hope… still remains.'; D.ttl2.classList.add('on'); say('But hope... still remains.', 1); }
     if (t > 84.6) { D.ttl.classList.remove('on'); D.ttl2.classList.remove('on'); }
     if (t > 84.8) D.fade.style.opacity = (1 - sm(84.8, 86, t)).toFixed(3);
     // the world
