@@ -2,37 +2,21 @@
 import * as THREE from 'three';
 import { scene, renderer, camera } from '../engine/core.js';
 import { loop, AU } from '../engine/audio.js';
+import { makeCapsule, animCapsule, nameTag } from './capsule.js';
 
 // ================================================================ other players
 const avatars = {};
-const skin = [0xe8c4a0, 0xc89a72, 0x8a5a3a, 0xf0d0b0];
-function makeAvatar(col, name, idx) {
-  const g = new THREE.Group(), m = (c, r = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.62, 4, 10), m(col)); body.position.y = 1.0; body.castShadow = true; g.add(body);
-  const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.5, 4, 8), m(0x2a2c34)); legs.position.y = 0.45; legs.castShadow = true; g.add(legs);
-  const head = new THREE.Group(); head.position.y = 1.58; g.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), m(skin[idx % 4], 0.6)); skull.castShadow = true; head.add(skull);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), m(0x2a1a10)); hair.position.y = 0.02; head.add(hair);
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), m(0x111111, 0.3)); e.position.set(s * 0.06, 0.02, -0.155); head.add(e); }
-  const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.2, 8), m(0x2a2a2a)); torch.rotation.x = Math.PI / 2; torch.position.set(0.25, 1.25, -0.2); g.add(torch);
-  const arms = []; for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.5, 3, 6), m(col)); a.position.set(s * 0.32, 1.05, 0); a.castShadow = true; g.add(a); arms.push(a); }
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d'); x.font = '700 30px Nunito, sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(28, 10, 200, 44); x.fillStyle = '#fff'; x.fillText(name.slice(0, 14), 128, 43);
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); tag.scale.set(1.0, 0.25, 1); tag.position.y = 2.05; tag.renderOrder = 10; g.add(tag);
-  scene.add(g); return { g, head, arms, legs, body, tag, x: 0, y: 0, z: 0, yaw: 0, ph: 0 };
-}
 export function updateAvatars(list, dt, t) {
-  // list: [{id, name, col, idx, x,y,z,yaw,pitch, down, crouch, swim, speed}]
+  // list: [{id, name, col, x,y,z, yaw (facing), down, crouch, swim, speed, carry, fl}]
   const seen = {};
   for (const p of list) {
-    seen[p.id] = 1; let a = avatars[p.id]; if (!a) { a = avatars[p.id] = makeAvatar(p.col, p.name, p.idx); a.x = p.x; a.y = p.y; a.z = p.z; }
+    seen[p.id] = 1; let a = avatars[p.id];
+    if (!a) { const g = makeCapsule(p.col); const tag = nameTag(p.name); tag.position.y = 2.15; g.add(tag); scene.add(g); a = avatars[p.id] = { g, x: p.x, y: p.y, z: p.z, yaw: p.yaw }; }
     const k = Math.min(1, dt * 12); a.x += (p.x - a.x) * k; a.y += (p.y - a.y) * k; a.z += (p.z - a.z) * k;
     let dy = p.yaw - a.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; a.yaw += dy * k;
-    a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw; a.head.rotation.x = p.pitch * 0.7;
-    const sp = p.speed || 0; a.ph += dt * sp * 2.6;
-    a.arms[0].rotation.x = Math.sin(a.ph) * 0.6 * Math.min(1, sp / 3); a.arms[1].rotation.x = -Math.sin(a.ph) * 0.6 * Math.min(1, sp / 3);
-    a.g.rotation.z = p.down ? 1.4 : 0; a.g.position.y = a.y + (p.down ? 0.25 : 0);
-    a.body.scale.y = p.crouch ? 0.75 : 1; a.head.position.y = p.crouch ? 1.25 : 1.58;
-    a.p = p;
+    a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.yaw + Math.PI;
+    const sp = p.speed || 0, st = p.down ? 5 : p.swim ? 3 : p.carry ? 4 : sp > 4.4 ? 2 : sp > 0.4 ? 1 : 0;
+    a.g.userData.light = !!p.fl; animCapsule(a.g, sp, t, st, p.crouch ? 1 : 0);
   }
   for (const id in avatars) if (!seen[id]) { scene.remove(avatars[id].g); delete avatars[id]; }
 }

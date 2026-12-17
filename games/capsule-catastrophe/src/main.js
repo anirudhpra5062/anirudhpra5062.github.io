@@ -10,7 +10,8 @@ import { buildEnvironment, updateEnvironment, setFlashlights, ENV } from './worl
 import { DISASTERS } from './game/disasters/index.js';
 import { newState, apply, tick, inv, holds } from './game/scenario.js';
 import { initWorld, syncWorld, FX, setItemPos } from './game/world.js';
-import { P, spawn, updatePlayer } from './game/player.js';
+import { P, spawn, updatePlayer, setPlayerColour } from './game/player.js';
+import { HELMETS } from './game/capsule.js';
 import { I, initInteract, updateInteract } from './game/interact.js';
 import { updateAvatars, buildHeli, updateHeli, buildCCTV, updateCCTV, aimCCTV, CAMS, heliObject } from './game/actors.js';
 import { NET, hostParty, joinParty, goSolo, leave, queueAction, share, peers, memberIds, hostPresence, drainActions } from './game/net.js';
@@ -18,7 +19,7 @@ import { initPanels, openPanel, closePanel, updatePanels, UI } from './ui/panels
 import { updateHUD, drawMap, HUD, toast } from './ui/hud.js';
 
 const D = DISASTERS.tsunami;
-const COLS = [0xd8563a, 0x3a8ad8, 0x4ab86a, 0xe8b83a, 0x9a5ad8, 0x3ac8c8, 0xe86aa8, 0xf0f0f0];
+const COLS = HELMETS;
 const G = { mode: 'menu', S: null, R: null, intro: 0, outro: 0, cctv: null, name: localStorage.ccName || 'Guest' + Math.floor(Math.random() * 900 + 100), shareT: 0, poseT: 0, drumT: 0, downT: 0, others: [], idx: 0, paused: false, gotS: false, voice: false };
 window.CC = G;
 
@@ -67,7 +68,7 @@ function begin(seed) {
   if (NET.host) { G.S = newState(seed, M); G.S.np = Math.max(1, memberIds().length); share({ S: G.S }); }
   G.R = rng(seed); G.mode = 'play'; G.intro = 12; G.outro = 0; G.cctv = null; G.idx = Math.max(0, memberIds().indexOf(me()));
   show(null); $('hud').classList.add('show');
-  const i = G.idx, a = i * 0.8; spawn(6 + Math.cos(a) * 1.5, 0.02, 6.5 + Math.sin(a) * 1.5, 0.4);
+  setPlayerColour(COLS[G.idx % 8]); const i = G.idx, a = i * 0.8; spawn(6 + Math.cos(a) * 1.5, 0.02, 6.5 + Math.sin(a) * 1.5, 0.4);
   $('cine').classList.add('show'); $('cineText').innerHTML = '<small>THE AZURE COVE · BEACH RESORT & SPA</small>18:42. A storm rolls in off the sea.';
   setTimeout(() => { if (G.intro > 0) $('cineText').innerHTML = '<small>Offshore, the seabed has just moved.</small>You have about forty minutes.'; }, 6000);
 }
@@ -108,7 +109,7 @@ onTick((dt, t) => {
   } else { const h = hostPresence(); if (h && h.S) G.S = h.S; }
   const St = G.S;
   // ----- others
-  G.others = peers().filter(p => p.presence && p.presence.pl).map((p, i) => { const q = p.presence.pl; return { id: p.peer, name: p.presence.nm || 'Player', col: COLS[(p.presence.idx || i + 1) % 8], idx: p.presence.idx || i + 1, x: q[0], y: q[1], z: q[2], yaw: q[3], pitch: q[4], crouch: q[5], down: St.down[p.peer] != null, speed: q[7], fl: q[8] }; });
+  G.others = peers().filter(p => p.presence && p.presence.pl).map((p, i) => { const q = p.presence.pl; return { id: p.peer, name: p.presence.nm || 'Player', col: COLS[(p.presence.idx || i + 1) % 8], idx: p.presence.idx || i + 1, x: q[0], y: q[1], z: q[2], yaw: q[3], pitch: q[4], crouch: q[5], down: St.down[p.peer] != null, speed: q[7], fl: q[8], swim: q[9], carry: q[10] }; });
   updateAvatars(G.others, dt, t);
   // ----- intro
   if (G.intro > 0) {
@@ -133,7 +134,7 @@ onTick((dt, t) => {
   updateCCTV(St.f.power !== 'out', t);
   stepProps(dt, waterAt, [{ x: P.x, y: P.y, z: P.z, r: P.r, vx: P.vx, vz: P.vz }, ...G.others.map(o => ({ x: o.x, y: o.y, z: o.z, r: 0.3, vx: 0, vz: 0 }))], t);
   for (const p of props) { p.mesh.position.set(p.x, p.y, p.z); p.mesh.rotation.y = p.rot; }
-  setFlashlights([{ on: P.light && G.cctv == null && G.intro <= 0, x: camera.position.x + 0.2, y: camera.position.y - 0.15, z: camera.position.z, dx: -Math.sin(P.yaw) * Math.cos(P.pitch), dy: Math.sin(P.pitch), dz: -Math.cos(P.yaw) * Math.cos(P.pitch) }, ...G.others.filter(o => o.fl).slice(0, 3).map(o => ({ on: true, x: o.x, y: o.y + 1.5, z: o.z, dx: -Math.sin(o.yaw), dy: Math.sin(o.pitch), dz: -Math.cos(o.yaw) }))]);
+  setFlashlights([{ on: P.light && G.cctv == null && G.intro <= 0, x: P.x - Math.sin(P.face) * 0.45 + Math.cos(P.face) * 0.45, y: P.y + 1.05, z: P.z - Math.cos(P.face) * 0.45 - Math.sin(P.face) * 0.45, dx: -Math.sin(P.yaw) * Math.cos(P.pitch), dy: Math.sin(P.pitch), dz: -Math.cos(P.yaw) * Math.cos(P.pitch) }, ...G.others.filter(o => o.fl).slice(0, 3).map(o => ({ on: true, x: o.x - Math.sin(o.yaw) * 0.5, y: o.y + 1.05, z: o.z - Math.cos(o.yaw) * 0.5, dx: -Math.sin(o.yaw), dy: -0.1, dz: -Math.cos(o.yaw) }))]);
   audioFrame(dt, t, St);
   if (G.mode === 'play' && St.phase === 'play') { updateHUD(St, D, M, P, I, me(), inv(St, me())); drawMap(M, P, G.others, St); updatePanels(); }
 }, 10);
@@ -155,17 +156,17 @@ function playerFrame(dt, t, S) {
     if (pressed('KeyF')) { P.light = !P.light; sfx('click'); }
     if (pressed('KeyM')) HUD.toggleMap(); if (pressed('KeyJ')) HUD.toggleJournal();
     const mine = inv(S, id);
-    if (pressed('KeyQ') && mine.length) { const it = mine[mine.length - 1]; send({ k: 'drop', id: it, x: P.x - Math.sin(P.yaw) * 0.6, y: P.y + 0.02, z: P.z - Math.cos(P.yaw) * 0.6 }); }
+    if (pressed('KeyQ') && mine.length) { const it = mine[mine.length - 1]; send({ k: 'drop', id: it, x: P.x - Math.sin(P.face) * 0.7, y: P.y + 0.02, z: P.z - Math.cos(P.face) * 0.7 }); }
     if (pressed('KeyH')) { const mk = holds(S, id, 'medkit'); if (mk && P.hp < 1) { P.hp = 1; send({ k: 'med', id: mk }); sfx('ok'); } }
     if (pressed('KeyV') && window.Voice) window.Voice.setPTT && window.Voice.setPTT(true);
   } else { I.prompt = ''; }
   // the drum follows its lead carrier
   if (carrying) {
-    if (drum.c[0] === id) { const x = P.x - Math.sin(P.yaw) * 0.85, z = P.z - Math.cos(P.yaw) * 0.85; setItemPos('drum', x, P.y, z); if ((G.drumT -= dt) <= 0) { G.drumT = 0.12; send({ k: 'drumPos', x, y: P.y, z }); } }
+    if (drum.c[0] === id) { const x = P.x - Math.sin(P.face) * 0.95, z = P.z - Math.cos(P.face) * 0.95; setItemPos('drum', x, P.y, z); if ((G.drumT -= dt) <= 0) { G.drumT = 0.12; send({ k: 'drumPos', x, y: P.y, z }); } }
     if (Math.hypot(drum.x - P.x, drum.z - P.z) > 3.5 && drum.c[0] !== id) send({ k: 'carry', on: false });
   }
   // share my pose
-  if ((G.poseT -= dt) <= 0 && NET.party) { G.poseT = 0.07; share({ pl: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2), +P.yaw.toFixed(3), +P.pitch.toFixed(2), P.crouch > 0.5 ? 1 : 0, P.down ? 1 : 0, +P.speed.toFixed(1), P.light ? 1 : 0], nm: G.name, idx: G.idx, A: NET.actions }); }
+  if ((G.poseT -= dt) <= 0 && NET.party) { G.poseT = 0.07; share({ pl: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2), +P.face.toFixed(3), +P.pitch.toFixed(2), P.crouch > 0.5 ? 1 : 0, P.down ? 1 : 0, +P.speed.toFixed(1), P.light ? 1 : 0, P.swim ? 1 : 0, P.carry ? 1 : 0], nm: G.name, idx: G.idx, A: NET.actions }); }
 }
 function respawn(S) {
   const floors = [[0, 'L'], [4, 'F2'], [8, 'F3']]; let y = 0;

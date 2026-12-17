@@ -26,7 +26,7 @@ function candidates(S) {
 export function updateInteract(dt, S, eDown, ePressed) {
   I.prompt = ''; I.sub = '';
   if (P.down) { I.target = null; return; }
-  lookDir(dir); const eye = camera.position;
+  lookDir(dir); const eye = P.head || camera.position;
   let best = null, bestScore = 1e9;
   for (const c of candidates(S)) {
     const dx = c.x - eye.x, dy = c.y - eye.y, dz = c.z - eye.z, d = Math.hypot(dx, dy, dz);
