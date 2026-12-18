@@ -61,17 +61,18 @@ const TIMED = [
 export function todo() {
   const sc = s(), d = sc.day, dn = sc.done, L = [];
   // until: hour after which a missed task drops off the list
-  const day = (k, t, until) => { if (until && sc.hour >= until && !dn[k + d]) return; L.push({ t, done: !!dn[k + d] }); };
+  // until: hour after which a missed task drops off the list; at: the place it happens (for the waypoint)
+  const day = (k, t, until, at) => { if (until && sc.hour >= until && !dn[k + d]) return; L.push({ t, done: !!dn[k + d], at }); };
   if (!sc.flags.eventDone) {
-    day('breakfast', 'Breakfast with Mom (home, before 9:00)', 9);
-    if (d % 7 < 5) day('work', job() ? 'Barista shift at Grindhouse Coffee (8:00–14:00)' : 'Class at Halden University (9:00–15:00)', job() ? 14 : 15);
-    if (d === 1) { day('hoops', 'Shoot hoops with Dev at Riverside Courts (after 16:00)'); day('diner', "Dinner at Lucky's Diner"); }
-    if (d === 2) { day('gym', 'Work out at Iron Temple Gym'); day('mall', 'Pick something up at Bayfront Mall'); day('arena', 'Harbors game with Dev at Halden Arena (19:00)', 22); }
-    if (d === 3) { day('cinema', 'Catch a movie at Starlight Cinema'); day('bday', "Dev's birthday dinner at Lucky's (19:30)"); }
-    day('sleep', 'Go home and sleep');
+    day('breakfast', 'Breakfast with Mom (home, before 9:00)', 9, 'home');
+    if (d % 7 < 5) day('work', job() ? 'Barista shift at Grindhouse Coffee (8:00–14:00)' : 'Class at Halden University (9:00–15:00)', job() ? 14 : 15, job() ? 'cafe' : 'uni');
+    if (d === 1) { day('hoops', 'Shoot hoops with Dev at Riverside Courts (after 16:00)', 0, 'court'); day('diner', "Dinner at Lucky's Diner", 0, 'diner'); }
+    if (d === 2) { day('gym', 'Work out at Iron Temple Gym', 0, 'gym'); day('mall', 'Pick something up at Bayfront Mall', 0, 'mall'); day('arena', 'Harbors game with Dev at Halden Arena (19:00)', 22, 'arena'); }
+    if (d === 3) { day('cinema', 'Catch a movie at Starlight Cinema', 0, 'cinema'); day('bday', "Dev's birthday dinner at Lucky's (19:30)", 0, 'diner'); }
+    day('sleep', 'Go home and sleep', 0, 'home');
   } else {
     for (const g of LIFE.goals ? LIFE.goals() : []) L.push(g);
-    day('sleep', 'Sleep at home');
+    day('sleep', 'Sleep at home', 0, 'home');
   }
   return L;
 }

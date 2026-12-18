@@ -70,16 +70,18 @@ export async function afterEvent() {
   toast(`Try it: <b>${POWERS[first].name}</b> — ${POWERS[first].desc} Practise somewhere quiet: your backyard, the park at night, a rooftop.`, 'gold', 12000);
   LIFE.goals = goals;
 }
+// the nearest clue or prompt still waiting in the current case or emergency
+function nextClue() { let best = null, bd = 1e9; for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - P.pos.x, o.z - P.pos.z); if (d < bd) { bd = d; best = { x: o.x, z: o.z, name: o.label }; } } return best; }
 export function goals() {
   const sc = s(), o = O(), out = []; const ally = PEOPLE[o.ally];
-  if (sc.story === 1) out.push({ t: `Practise your new ability away from people (${POWERS[o.powers[0]].name})`, done: (sc.powers[o.powers[0]] || {}).xp >= 6 });
-  if (sc.story === 2) out.push({ t: `Meet ${ally.full} (${LOC[ALLY[o.ally].at] ? LOC[ALLY[o.ally].at].name : 'Riverside Park'}, 9:00–21:00)` });
-  if (sc.story === 3) out.push({ t: 'Keep growing your powers. Help people if you can.' }, { t: 'Buy gear at Bayfront Mall and design a suit', done: sc.suit.made });
-  if (sc.story === 4) out.push({ t: `Investigate: ${VILLAIN[o.villain].case.title}` });
-  if (sc.story === 5) out.push({ t: 'Go to the Pier 9 warehouse (after 20:00)' });
+  if (sc.story === 1) out.push({ t: `Practise your new ability away from people (${POWERS[o.powers[0]].name})`, at: 'home', done: (sc.powers[o.powers[0]] || {}).xp >= 6 });
+  if (sc.story === 2) out.push({ t: `Meet ${ally.full} (${LOC[ALLY[o.ally].at] ? LOC[ALLY[o.ally].at].name : 'Riverside Park'}, 9:00–21:00)`, at: ST.allyA ? { x: ST.allyA.pos.x, z: ST.allyA.pos.z, name: ally.full } : ALLY[o.ally].at });
+  if (sc.story === 3) out.push({ t: 'Keep growing your powers. Help people if you can.' }, { t: 'Buy gear at Bayfront Mall and design a suit', done: sc.suit.made, at: 'mall' });
+  if (sc.story === 4) out.push({ t: `Investigate: ${VILLAIN[o.villain].case.title}`, at: nextClue() });
+  if (sc.story === 5) out.push({ t: 'Go to the Pier 9 warehouse (after 20:00)', at: 'pier9' });
   if (sc.story >= 6) out.push({ t: 'Chapter 1 complete. The city is yours to protect.' });
-  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3) out.push({ t: 'Decide whether to tell Mom the truth' });
-  if (EM.cur) out.unshift({ t: '🚨 ' + EM.cur.title });
+  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3) out.push({ t: 'Decide whether to tell Mom the truth', at: 'home' });
+  if (EM.cur) out.unshift({ t: '🚨 ' + EM.cur.title, at: nextClue() || { x: EM.cur.x, z: EM.cur.z, name: EM.cur.title } });
   return out;
 }
 export function updateStory(dt) {

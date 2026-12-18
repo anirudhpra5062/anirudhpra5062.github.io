@@ -12,7 +12,8 @@ import { initTraffic, updateTraffic, familyCar, nearestCar, TRAFFIC, CARS } from
 import { initCrowd, settleCrowd, updateCrowd, pedsNear, nearestCitizen, shove, visibleNear, react } from './game/crowd.js';
 import { ACTORS, updateActors } from './game/actors.js';
 import { initProps, updatePowers, applyMods, punch, PW, grant } from './game/powers.js';
-import { initLife, updateLife, useLocation, talkTo, LIFE } from './game/life.js';
+import { initLife, updateLife, useLocation, talkTo, LIFE, todo } from './game/life.js';
+import { NAV, updateNav, nextGoal } from './ui/nav.js';
 import { birthday, startEvent, updateEvent, EV } from './game/event.js';
 import { afterEvent, updateStory, initStoryTalk, ST, goals as storyGoals } from './game/story.js';
 import { EM, updateEmergencies, spawnRandom } from './game/emergencies.js';
@@ -74,7 +75,7 @@ async function begin(sv, fresh) {
   $('hud').classList.add('show'); $('minimap').classList.add('show');
   input.enabled = true; lock(); setMood(sc.hour > 20 || sc.hour < 6 ? 'night' : 'day');
   loop('city', 0.12); loop('air', 0.03);
-  if (fresh) { await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); toast('Mom is on the porch. Walk up and press <b>E</b> to talk.', '', 9000); }
+  if (fresh) { await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Follow the <b style="color:#ffd84a">yellow arrow</b> at the top of the screen and the light in the sky to reach your next plan. <b>N</b> switches goal, <b>M</b> opens the map.', 'gold', 12000); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); toast('Mom is on the porch. Walk up and press <b>E</b> to talk.', '', 9000); }
 }
 function snapshot() { const sc = S.cur; if (!sc) return; sc.pos = { x: P.car ? P.car.pos.x : P.pos.x, z: P.car ? P.car.pos.z : P.pos.z, y: P.flying ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; }
 
@@ -179,11 +180,13 @@ onTick((dt, t) => {
     if (pressed('KeyF') && !P.car && EV.t < 0) punch();
     if (pressed('KeyG') && EV.t < 0 && !P.car) wearSuit(!sc.suitOn);
     if (pressed('Tab') || pressed('KeyM')) togglePhone(pressed('KeyM') ? 'map' : null);
+    if (pressed('KeyN')) { nextGoal(); play.click(); }
     interact(dt);
     if (P.hp <= 0 && !ST.fightOn) knockedOut();
   } else if (PH.open && (pressed('Tab') || pressed('Escape'))) togglePhone();
   updateCrowd(dt, t, sc.hour, P.pos); PH.player = { x: P.pos.x, z: P.pos.z, yaw: P.yaw };
   updateSky(dt, t, P.car ? P.car.pos : P.pos); updateCamera(dt, t);
+  updateNav(dt, t, P.car ? P.car.pos : P.pos, todo(), !UI.cine && EV.t < 0); UI.navGoal = NAV.goalText;
   if ((mmT += dt) > 0.1) { mmT = 0; hud(); }
   if ((G.saveT += dt) > 60 && !frozen && EV.t < 0) { G.saveT = 0; snapshot(); save(); }
   if ((G.billT -= dt) <= 0) { G.billT = 6; billboard(); }

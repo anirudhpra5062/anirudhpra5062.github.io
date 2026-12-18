@@ -74,3 +74,15 @@ input{font:600 15px Nunito,sans-serif;background:#0c1220;border:1px solid #3a4a7
 .bcBar{background:#000;color:#fff;font:900 28px Montserrat;padding:10px 30px;letter-spacing:3px}#bcText{background:rgba(0,0,0,.88);color:#fff;font:700 18px 'Courier New',monospace;padding:18px 26px;max-width:720px;margin-top:8px;line-height:1.5;white-space:pre-wrap}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:25;transition:opacity .9s}
 @media (max-width:760px){#keys,#stats{display:none}#goal{max-width:230px;font-size:12px}}
+
+/* navigation: which way to the current goal */
+#nav{position:absolute;top:44px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:12px;background:rgba(6,10,20,.62);border:2px solid rgba(255,216,74,.55);border-radius:40px;padding:6px 18px 6px 6px;pointer-events:none;text-shadow:0 1px 3px #000}
+#nav.show{display:flex}
+#navArrBox{width:46px;height:46px;border-radius:50%;background:#ffd84a;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#navArr{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:24px solid #111;transition:transform .12s linear;transform-origin:50% 60%}
+#nav.here #navArrBox{background:#5aff8a}#nav.here #navArr{border:none;width:14px;height:14px;border-radius:50%;background:#111}
+#nav .nt{display:flex;flex-direction:column;line-height:1.15}#nav b{font:800 16px Montserrat,sans-serif;color:#fff}#nav small{font-size:12.5px;font-weight:700;color:#ffd84a}
+#nav kbd{font-size:10px;padding:0 4px}
+#goal .nav{color:#ffd84a}
+#hud.cinema #nav{display:none}
+@media (max-width:1000px){#nav{top:auto;bottom:118px}}

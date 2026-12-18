@@ -14,7 +14,7 @@ export function toast(text, cls = '', ms = 4200) {
 let subT = 0;
 export function sub(html, ms = 4000) { $('subs').innerHTML = html; clearTimeout(subT); subT = setTimeout(() => { $('subs').innerHTML = ''; }, ms); }
 export function prompt(html) { const p = $('prompt'); if (!html) { p.classList.remove('show'); return; } if (p._h !== html) { p.innerHTML = html; p._h = html; } p.classList.add('show'); }
-export function setGoal(title, items) { $('goal').innerHTML = items && items.length ? `<h3>${title}</h3>` + items.map(i => `<div class="${i.done ? 'd' : ''}">${i.done ? '✓' : '•'} ${i.t}</div>`).join('') : ''; }
+export function setGoal(title, items) { $('goal').innerHTML = items && items.length ? `<h3>${title}</h3>` + items.map(i => `<div class="${i.done ? 'd' : ''}${!i.done && i.t === UI.navGoal ? ' nav' : ''}">${i.done ? '✓' : !i.done && i.t === UI.navGoal ? '➤' : '•'} ${i.t}</div>`).join('') : ''; }
 export function flashScreen(a = 0.9, ms = 600) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = `opacity ${ms}ms`; f.style.opacity = 0; }); }
 export function fade(on) { $('fade').style.opacity = on ? 1 : 0; return new Promise(r => setTimeout(r, 950)); }
 export const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -73,6 +73,9 @@ export function drawCityMap(cv, opt) {
   for (const id in LOC) { const L = LOC[id]; if (L.kind === 'station' && !opt.stations) continue; if (opt.only && !opt.only.includes(id)) continue;
     x.fillStyle = L.kind === 'station' ? '#1a7a3a' : '#fff'; x.beginPath(); x.arc(tx(L.x), tz(L.z), Math.max(5, 7 * W / 600), 0, 7); x.fill(); x.fillStyle = L.kind === 'station' ? '#fff' : '#111'; x.fillText(ICONS[L.kind] || ICONS[id] || '•', tx(L.x), tz(L.z) + 1); }
   for (const m of UI.markers) { if (!m.on) continue; x.fillStyle = m.col || '#ff3a44'; x.beginPath(); x.arc(tx(m.x), tz(m.z), 8 * W / 600 + Math.sin(performance.now() / 200) * 2, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillText('!', tx(m.x), tz(m.z) + 1); }
+  if (UI.route) { x.strokeStyle = '#ffd84a'; x.lineWidth = Math.max(3, 4 * W / 600); x.lineJoin = 'round'; x.setLineDash([8, 6]); x.beginPath(); UI.route.forEach((q, i) => i ? x.lineTo(tx(q[0]), tz(q[1])) : x.moveTo(tx(q[0]), tz(q[1]))); x.stroke(); x.setLineDash([]); }
+  if (UI.nav) { x.fillStyle = '#ffd84a'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(tx(UI.nav.x), tz(UI.nav.z), 10 * W / 600 + 3, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#111'; x.fillText(UI.nav.icon || '!', tx(UI.nav.x), tz(UI.nav.z) + 1); }
+  if (opt.labels) { x.font = `800 ${Math.max(8, 9.5 * W / 600)}px Nunito`; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.7)'; for (const id in LOC) { const L = LOC[id]; if (L.kind === 'station' || !L.name) continue; x.strokeText(L.name, tx(L.x), tz(L.z) + 14 * W / 600); x.fillStyle = '#fff'; x.fillText(L.name, tx(L.x), tz(L.z) + 14 * W / 600); } }
   if (opt.player) { const p = opt.player; x.save(); x.translate(tx(p.x), tz(p.z)); x.rotate(-p.yaw + Math.PI); x.fillStyle = '#ffd84a'; x.beginPath(); x.moveTo(0, -9); x.lineTo(6, 7); x.lineTo(-6, 7); x.fill(); x.restore(); }
   return { tx, tz, sc, ext };
 }
@@ -84,10 +87,17 @@ export function drawMinimap(p, camYaw) {
   x.fillStyle = '#2a2c30'; x.fillRect(-HALF - 8, -HALF - 8, HALF * 2 + 16, HALF * 2 + 16);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { x.fillStyle = DCOL[D[j][i]]; x.fillRect(X(i) + 8, X(j) + 8, B, B); }
   for (const id in LOC) { const L = LOC[id]; x.fillStyle = L.kind === 'station' ? '#2aaa5a' : '#fff'; x.beginPath(); x.arc(L.x, L.z, 3.2, 0, 7); x.fill(); }
+  if (UI.route) { x.strokeStyle = '#ffd84a'; x.lineWidth = 3.4; x.lineJoin = 'round'; x.lineCap = 'round'; x.setLineDash([7, 5]); x.lineDashOffset = -performance.now() / 60; x.beginPath(); UI.route.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); x.setLineDash([]); }
   for (const m of UI.markers) if (m.on) { x.fillStyle = m.col || '#ff3a44'; x.beginPath(); x.arc(m.x, m.z, 5 + Math.sin(performance.now() / 200) * 1.5, 0, 7); x.fill(); }
+  if (UI.nav) { x.fillStyle = '#ffd84a'; x.strokeStyle = '#000'; x.lineWidth = 1.2; x.beginPath(); x.arc(UI.nav.x, UI.nav.z, 6.5, 0, 7); x.fill(); x.stroke(); }
   x.restore();
+  // the destination, when it is off the minimap: a gold arrow on the rim
+  if (UI.nav) { const dx = UI.nav.x - p.x, dz = UI.nav.z - p.z; if (Math.hypot(dx, dz) > r * 0.92) { const a = Math.atan2(dz, dx) + camYaw, cx = W / 2 + Math.cos(a) * W * 0.43, cy = W / 2 + Math.sin(a) * W * 0.43;
+    x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = '#ffd84a'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -10); x.lineTo(-3, 0); x.lineTo(-8, 10); x.closePath(); x.fill(); x.stroke(); x.restore(); } }
   // markers off the edge: an arrow at the rim
   for (const m of UI.markers) { if (!m.on) continue; const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz); if (d < r * 0.9) continue; const a = Math.atan2(dz, dx) + camYaw; x.fillStyle = m.col || '#ff3a44'; x.beginPath(); x.arc(W / 2 + Math.cos(a) * W * 0.44, W / 2 + Math.sin(a) * W * 0.44, 7, 0, 7); x.fill(); }
+  x.font = '900 22px Montserrat'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const [l, a0] of [['N', -Math.PI / 2], ['E', 0], ['S', Math.PI / 2], ['W', Math.PI]]) { const a = a0 + camYaw, cx = W / 2 + Math.cos(a) * W * 0.455, cy = W / 2 + Math.sin(a) * W * 0.455; x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(cx, cy, 15, 0, 7); x.fill(); x.fillStyle = l === 'N' ? '#ff5a5a' : '#fff'; x.fillText(l, cx, cy + 1); }
   x.fillStyle = '#ffd84a'; x.beginPath(); x.moveTo(W / 2, W / 2 - 10); x.lineTo(W / 2 + 7, W / 2 + 8); x.lineTo(W / 2 - 7, W / 2 + 8); x.fill();
 }
 export function marker(id, x, z, col) { let m = UI.markers.find(m => m.id === id); if (!m) { m = { id }; UI.markers.push(m); } Object.assign(m, { x, z, col, on: true }); return m; }

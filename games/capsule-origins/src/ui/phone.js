@@ -59,7 +59,7 @@ const VIEWS = {
     <button id="sSave" class="primary" style="width:100%;margin-top:8px">Save suit</button>
     <div class="dim" style="margin-top:6px">Press <kbd>G</kbd> to change in or out of the suit. Do it where nobody is watching.</div>`;
   },
-  map(s) { return `<canvas id="phMap" width="700" height="700"></canvas><div class="dim">Green M: subway stations. Walk into one to ride across town. Red: something is happening.</div>`; },
+  map(s) { return `<canvas id="phMap" width="700" height="700"></canvas><div class="dim">Green M: subway stations. Walk into one to ride across town. Red: something is happening. <b style="color:#ffd84a">Gold</b>: your current goal and the way there (N picks another goal).</div>`; },
 };
 const MOUNT = {
   map(b, s) { drawCityMap($('phMap'), { labels: true, stations: true, player: PH.player }); },
