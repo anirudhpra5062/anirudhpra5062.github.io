@@ -105,16 +105,18 @@ const lineOf = (x, z) => { const dx = Math.min(...SX.map(v => Math.abs(v - x))),
 function draw(c, t, focus) {
   const i = c.i;
   if (c.state === 'inside' && !c.react) { for (const [m, k] of [[meshes.body, i], [meshes.shirt, i], [meshes.leg, i * 2], [meshes.leg, i * 2 + 1], [meshes.eye, i * 2], [meshes.eye, i * 2 + 1], [meshes.phone, i]]) m.setMatrixAt(k, ZERO); return; }
-  const mv = c.moving || 0, ph = t * (4 + mv * 1.6) + c.ph, bob = Math.abs(Math.sin(ph)) * 0.06 * Math.min(1, mv), sc = c.scale;
+  // Capsule Royale-style movement: each step is a little hop with squash and stretch, leaning into the walk; idle capsules breathe
+  const mv = c.moving || 0, moving = mv > 0.5, hp = t * 14 + c.ph, ph = hp * 0.5, sc = c.scale;
+  const bob = moving ? Math.abs(Math.sin(hp)) * 0.12 : 0, sq = moving ? Math.sin(hp) * 0.05 : Math.sin(t * 2 + c.ph) * 0.02;
   const cower = c.react === 'cower' ? 1 : 0, cheer = c.react === 'cheer';
-  Q.setFromEuler(E.set(Math.min(1, mv / 5) * 0.12 + cower * 0.3, c.yaw, 0)); S.set(sc, sc * (1 - cower * 0.15), sc);
-  const y = c.y + bob - cower * 0.25 + (cheer ? Math.abs(Math.sin(t * 8 + c.ph)) * 0.25 : 0);
-  M4.compose(V.set(c.x, y + 1.13 * sc, c.z), Q, S); meshes.body.setMatrixAt(i, M4);
-  M4.compose(V.set(c.x, y + 0.98 * sc, c.z), Q, S); meshes.shirt.setMatrixAt(i, M4);
+  Q.setFromEuler(E.set((moving ? 0.12 : 0) + cower * 0.3, c.yaw, 0)); S.set(sc * (1 + sq), sc * (1 - sq) * (1 - cower * 0.15), sc * (1 + sq));
+  const y = c.y + bob - cower * 0.25 + (cheer ? Math.abs(Math.sin(t * 6 + c.ph)) * 0.6 : 0);
+  M4.compose(V.set(c.x, y + 1.13 * sc * (1 - sq), c.z), Q, S); meshes.body.setMatrixAt(i, M4);
+  M4.compose(V.set(c.x, y + 0.98 * sc * (1 - sq), c.z), Q, S); meshes.shirt.setMatrixAt(i, M4);
   const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw);
-  for (let s = 0; s < 2; s++) { const side = s ? 0.19 : -0.19, sw = Math.sin(ph + s * Math.PI) * 0.6 * Math.min(1, mv / 2);
+  for (let s = 0; s < 2; s++) { const side = s ? 0.19 : -0.19, sw = moving ? Math.sin(ph + s * Math.PI) * 0.55 : 0;
     Q.setFromEuler(E.set(sw, c.yaw, 0)); M4.compose(V.set(c.x + cy * side * sc - sy * Math.sin(sw) * 0.2, y + 0.3 * sc, c.z - sy * side * sc - cy * Math.sin(sw) * 0.2), Q, S); meshes.leg.setMatrixAt(i * 2 + s, M4);
-    Q.setFromEuler(E.set(-0.12, c.yaw, 0)); M4.compose(V.set(c.x + cy * (s ? 0.14 : -0.14) * sc + sy * 0.405 * sc, y + 1.52 * sc, c.z - sy * (s ? 0.14 : -0.14) * sc + cy * 0.405 * sc), Q, V2.set(sc, sc, sc * 0.45)); meshes.eye.setMatrixAt(i * 2 + s, M4); }
+    Q.setFromEuler(E.set(-0.12, c.yaw, 0)); M4.compose(V.set(c.x + cy * (s ? 0.14 : -0.14) * sc + sy * 0.405 * sc, y + 1.52 * sc * (1 - sq), c.z - sy * (s ? 0.14 : -0.14) * sc + cy * 0.405 * sc), Q, V2.set(sc, sc * ((t + c.ph * 0.37) % 3.6 < 0.12 ? 0.2 : 1), sc * 0.45)); meshes.eye.setMatrixAt(i * 2 + s, M4); }
   if (c.react === 'film') { Q.setFromEuler(E.set(0, c.yaw, 0)); M4.compose(V.set(c.x + sy * 0.62 + cy * 0.2, y + 1.45, c.z + cy * 0.62 - sy * 0.2), Q, V2.set(1, 1, 1)); meshes.phone.setMatrixAt(i, M4); } else meshes.phone.setMatrixAt(i, ZERO);
 }
 const V2 = new THREE.Vector3();

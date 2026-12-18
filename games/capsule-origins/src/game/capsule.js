@@ -67,19 +67,22 @@ export function dress(g, opt) {
 // st: idle walk run jump fly punch lift carry sit film down shoot cheer
 export function animCapsule(g, sp, t, st = 'idle', dt = 0.016) {
   const u = g.userData, b = u.body, k = Math.min(1.4, sp / 5), ph = t * (6 + sp * 1.3) + u.ph;
-  let by = 0, bx = 0, bz = 0;
+  let by = 0, bx = 0, bz = 0, sq = 0;
   const L = u.legs, A = u.arms;
   if (st === 'fly') { bx = 1.1; L[0].rotation.x = 0.2; L[1].rotation.x = 0.35; A[0].rotation.x = -2.9; A[1].rotation.x = -0.4; A[0].rotation.z = -0.1; A[1].rotation.z = 0.3; by = Math.sin(t * 3) * 0.05; }
   else if (st === 'hover') { bx = 0.08; L[0].rotation.x = Math.sin(t * 2) * 0.15; L[1].rotation.x = -Math.sin(t * 2) * 0.15; A[0].rotation.x = A[1].rotation.x = 0.2; A[0].rotation.z = -0.5; A[1].rotation.z = 0.5; by = Math.sin(t * 2.5) * 0.07; }
   else if (st === 'down') { bx = -1.45; by = 0.45; for (const l of L) l.rotation.x = 0.2; for (const a of A) { a.rotation.x = -0.3; a.rotation.z = 0; } }
   else if (st === 'sit') { by = -0.42; L[0].rotation.x = L[1].rotation.x = -1.5; A[0].rotation.x = A[1].rotation.x = -0.4; A[0].rotation.z = A[1].rotation.z = 0; }
-  else if (st === 'jump') { L[0].rotation.x = -0.6; L[1].rotation.x = 0.3; A[0].rotation.x = -2.2; A[1].rotation.x = -2.0; A[0].rotation.z = -0.3; A[1].rotation.z = 0.3; }
+  else if (st === 'jump') { sq = -0.06; L[0].rotation.x = -0.6; L[1].rotation.x = 0.3; A[0].rotation.x = -2.2; A[1].rotation.x = -2.0; A[0].rotation.z = -0.3; A[1].rotation.z = 0.3; }
   else {
-    by = Math.abs(Math.sin(ph)) * 0.07 * k; bx = k * 0.1;
-    for (let i = 0; i < 2; i++) { L[i].rotation.x = Math.sin(ph + i * Math.PI) * 0.75 * k; A[i].rotation.x = Math.sin(ph + i * Math.PI + Math.PI) * 0.8 * k; A[i].rotation.z = (i ? 1 : -1) * (0.08 + k * 0.05); }
-    if (st === 'idle') { by = Math.sin(t * 1.6 + u.ph) * 0.012; A[0].rotation.z = -0.1; A[1].rotation.z = 0.1; }
+    // Capsule Royale-style movement: every step is a little hop with squash and stretch, leaning forward;
+    // standing still, the capsule breathes. Legs and arms swing in time with the hops (one hop per step).
+    const moving = sp > 0.5, hp = t * (sp > 9 ? 18 : 14) + u.ph * 2, lp = hp * 0.5;
+    by = moving ? Math.abs(Math.sin(hp)) * 0.12 : 0; bx = moving ? 0.12 : 0;
+    sq = moving ? Math.sin(hp) * 0.05 : Math.sin(t * 2 + u.ph) * 0.02;
+    for (let i = 0; i < 2; i++) { const sw = moving ? Math.sin(lp + i * Math.PI) : 0; L[i].rotation.x = sw * 0.6; A[i].rotation.x = -sw * 0.65; A[i].rotation.z = (i ? 1 : -1) * (moving ? 0.18 + Math.abs(Math.sin(hp)) * 0.1 : 0.1); }
     if (st === 'film') { A[1].rotation.x = -1.5; A[1].rotation.z = -0.2; }
-    if (st === 'cheer') { A[0].rotation.x = A[1].rotation.x = -2.9 + Math.sin(t * 9) * 0.2; }
+    if (st === 'cheer') { A[0].rotation.x = A[1].rotation.x = -2.9 + Math.sin(t * 9) * 0.2; by = Math.abs(Math.sin(t * 6 + u.ph)) * 0.6; sq = Math.sin(t * 12 + u.ph) * 0.06; }
     if (st === 'shoot') { A[0].rotation.x = A[1].rotation.x = -2.7; A[0].rotation.z = 0.2; A[1].rotation.z = -0.2; }
     if (st === 'carry' || st === 'lift') { A[0].rotation.x = A[1].rotation.x = st === 'lift' ? -1.6 : -1.2; A[0].rotation.z = 0.25; A[1].rotation.z = -0.25; }
     if (st === 'cower') { A[0].rotation.x = A[1].rotation.x = -2.4; A[0].rotation.z = 0.6; A[1].rotation.z = -0.6; by = -0.2; bx = 0.3; }
@@ -87,7 +90,9 @@ export function animCapsule(g, sp, t, st = 'idle', dt = 0.016) {
   // punch overlay: right arm jabs forward
   if (u.anim.punch > 0) { u.anim.punch = Math.max(0, u.anim.punch - dt * 4); const p = Math.sin(u.anim.punch * Math.PI); A[1].rotation.x = -1.6 * p + A[1].rotation.x * (1 - p); A[1].rotation.z = 0; bz = -0.15 * p; }
   if (u.anim.lift > 0) { A[0].rotation.x = A[1].rotation.x = -1.9; A[0].rotation.z = -0.2; A[1].rotation.z = 0.2; }
-  b.position.y = by; b.rotation.x = bx; b.rotation.y = bz;
+  b.position.y = by; b.rotation.x = bx; b.rotation.y = bz; b.scale.set(1 + sq, 1 - sq, 1 + sq);
+  // blink every few seconds, like Capsule Royale
+  const blink = (t + u.ph * 0.37) % 3.6 < 0.12 && st !== 'down'; for (const e of u.eyes) e.scale.y = blink ? 0.2 : 1;
   u.phone.visible = st === 'film'; u.phone.material.emissiveIntensity = st === 'film' ? 1.5 : 0;
   if (u.cape) { u.cape.rotation.x = 0.15 + Math.min(1.2, sp * 0.08) + Math.sin(t * 8) * 0.05 * (0.3 + k); u.cape.position.z = -0.52 - Math.min(0.3, sp * 0.02); }
 }
