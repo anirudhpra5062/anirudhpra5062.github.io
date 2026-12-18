@@ -131,6 +131,7 @@ function sign(text, x, y, z, ry, w, h, bg = '#a8141e', fg = '#fff', lit = true) 
 // a building on a lot facing an edge; returns its box
 function bldg(K, x0, z0, x1, z1, h, fac, col = 0xffffff, roofK = 'roof') {
   K.box(x0, 0, z0, x1, h, z1, fac, col, roofK, true, 0xffffff);
+  (CITY.roofs || (CITY.roofs = [])).push({ x0, z0, x1, z1, h });
   // parapet and a little rooftop clutter
   const p = 0.6; for (const [a, b, c, d] of [[x0, z0, x1, z0 + p], [x0, z1 - p, x1, z1], [x0, z0, x0 + p, z1], [x1 - p, z0, x1, z1]]) K.box(a, h, b, c, h + 0.9, d, 'paint', 0x8a8a88, 'paint', false);
   if (x1 - x0 > 10 && z1 - z0 > 10) K.box((x0 + x1) / 2 - 2, h, (z0 + z1) / 2 - 1.5, (x0 + x1) / 2 + 1, h + 2.2, (z0 + z1) / 2 + 1.5, 'metal', 0xdddddd, 'paint', true);

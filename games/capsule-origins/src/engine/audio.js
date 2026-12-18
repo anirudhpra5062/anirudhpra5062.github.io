@@ -19,6 +19,10 @@ export function initAudio() {
   L.hum = g(0); { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 110; const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 220.8; o.connect(L.hum); o2.connect(L.hum); L.hum.connect(sfx); o.start(); o2.start(); L.humO = [o, o2]; }
   L.rumble = g(0); { const s = src(brown), f = flt('lowpass', 120); s.connect(f); f.connect(L.rumble); L.rumble.connect(sfx); }
   L.siren = g(0); { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 700; const lfo = ctx.createOscillator(); lfo.frequency.value = 0.35; const lg = g(260); lfo.connect(lg); lg.connect(o.frequency); o.connect(L.siren); L.siren.connect(sfx); o.start(); lfo.start(); }
+  // weather and city life: rain hiss, helicopter chop, the murmur of a crowd
+  L.rain = g(0); { const s = src(noise), f = flt('highpass', 1200), f2 = flt('lowpass', 7000); s.connect(f); f.connect(f2); f2.connect(L.rain); L.rain.connect(sfx); }
+  L.heli = g(0); { const s = src(brown), f = flt('lowpass', 260), am = g(0), lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 13; const lg = g(0.5); lfo.connect(lg); lg.connect(am.gain); s.connect(f); f.connect(am); am.connect(L.heli); L.heli.connect(sfx); lfo.start(); }
+  L.chatter = g(0); { const s = src(noise), f = flt('bandpass', 700, 1.4), am = g(0.5), lfo = ctx.createOscillator(); lfo.frequency.value = 3.3; const lg = g(0.4); lfo.connect(lg); lg.connect(am.gain); s.connect(f); f.connect(am); am.connect(L.chatter); L.chatter.connect(sfx); lfo.start(); }
   // music: a soft chord pad whose chord and filter follow the mood
   L.music = g(1); L.musF = flt('lowpass', 900); L.musF.connect(L.music); L.music.connect(mus); L.voices = [];
   for (let i = 0; i < 4; i++) { const o = ctx.createOscillator(), o2 = ctx.createOscillator(); o.type = 'sawtooth'; o2.type = 'triangle'; const gg = g(0.035); o.connect(gg); o2.connect(gg); gg.connect(L.musF); o.start(); o2.start(); L.voices.push([o, o2]); }
@@ -42,7 +46,7 @@ const tgt = {};
 export function loop(name, v) { tgt[name] = v; }
 export function updateAudio(dt) {
   if (!ctx) return;
-  for (const k of ['city', 'air', 'fire', 'engine', 'hum', 'rumble', 'siren']) { const v = tgt[k] || 0; L[k].gain.value += (v - L[k].gain.value) * Math.min(1, dt * 3); }
+  for (const k of ['city', 'air', 'fire', 'engine', 'hum', 'rumble', 'siren', 'rain', 'heli', 'chatter']) { const v = tgt[k] || 0; L[k].gain.value += (v - L[k].gain.value) * Math.min(1, dt * 3); }
   if (tgt.engineHz) L.engineO.frequency.value = tgt.engineHz;
   if (tgt.humHz) { L.humO[0].frequency.value = tgt.humHz; L.humO[1].frequency.value = tgt.humHz * 2.007; }
   if ((chordT -= dt) <= 0) { chordT = AU.mood === 'event' ? 6 : 8; setChord(); }
@@ -87,4 +91,14 @@ export const play = {
   lift2: () => tone(90, 0.3, 'sine', 0.3, 45),
   door: () => { burst(0.2, 500, 0.25); tone(200, 0.12, 'square', 0.05, 150); },
   hurt: () => tone(220, 0.25, 'sawtooth', 0.15, 110),
+  // city life. v is the loudness after distance, so far-off things are quiet
+  honk: (v = 0.2, f = 410) => { tone(f, 0.28, 'square', v * 0.5); tone(f * 1.26, 0.28, 'square', v * 0.4); },
+  horn: (v = 0.3) => { tone(150, 0.8, 'sawtooth', v * 0.5); tone(188, 0.8, 'sawtooth', v * 0.4); },
+  bell: (v = 0.15) => { tone(1900, 0.12, 'sine', v); tone(1900, 0.2, 'sine', v, null, 0.15); },
+  pluck: (f, v = 0.1, delay = 0) => { tone(f, 0.9, 'triangle', v, null, delay); tone(f * 2, 0.4, 'sine', v * 0.3, null, delay); },
+  chirp: (v = 0.06) => { const f = 2600 + Math.random() * 1600; tone(f, 0.07, 'sine', v, f * 1.3); tone(f * 1.1, 0.06, 'sine', v * 0.8, f * 0.9, 0.09); },
+  flap: (v = 0.2) => { for (let i = 0; i < 5; i++) burst(0.06, 900, v * (1 - i * 0.15), 'bandpass', 1.2, noise, i * 0.07); },
+  cheer: (v = 0.3) => { burst(1.8, 1100, v, 'bandpass', 0.7); burst(1.4, 2200, v * 0.5, 'bandpass', 1, noise, 0.2); },
+  chant: (v = 0.2) => { for (let i = 0; i < 3; i++) burst(0.35, 500 + i * 60, v, 'bandpass', 2.2, noise, i * 0.45); },
+  brake: (v = 0.15) => burst(0.6, 3200, v, 'bandpass', 6),
 };

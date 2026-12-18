@@ -5,6 +5,8 @@ import { input, lock, unlock, onLockChange, pressed, down } from './engine/input
 import { initAudio, updateAudio, loop, play, AU, setVolumes, setMood } from './engine/audio.js';
 import { buildCity, CITY, LOC, districtName, HALF } from './world/city.js';
 import { ENV, updateSky } from './world/sky.js';
+import { initCityLife, updateCityLife } from './world/citylife.js';
+import { initWeather, updateWeather, WEATHER, WEATHER_NAMES } from './world/weather.js';
 import { S, newSave, save, load, wipe, ORIGINS, POWERS, TIER_XP, fmtHour, dayName, flag, rel } from './game/state.js';
 import { P, initPlayer, placePlayer, updatePlayer, updateCamera, CAM, hurt } from './game/player.js';
 import { dress } from './game/capsule.js';
@@ -26,7 +28,7 @@ window.CO = G;
 
 // ---------------------------------------------------------------- boot
 await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
-buildCity(); initCrowd(150); initTraffic(rng(5), 44); initProps(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
+buildCity(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
 LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
 PW.onUse = powerSeen; PW.onHurtCiv = a => { const sc = S.cur; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
 PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); };
@@ -145,7 +147,7 @@ function interact(dt) {
 // ---------------------------------------------------------------- HUD
 function hud() {
   const sc = S.cur; $('clock').textContent = fmtHour(sc.hour); $('day').textContent = `Day ${sc.day} · ${dayName(sc.day)}`;
-  const pos = P.car ? P.car.pos : P.pos; $('where').textContent = districtName(pos.x, pos.z) + (P.car ? ' · driving' : '');
+  const pos = P.car ? P.car.pos : P.pos; $('where').textContent = districtName(pos.x, pos.z) + ' · ' + WEATHER_NAMES[WEATHER.state] + (P.car ? ' · driving' : '');
   $('stats').innerHTML = `$${sc.money}<br>Energy ${Math.round(sc.energy)}%`;
   const bar = (n, v, c) => `<div class="m">${n}<div class="bar"><div style="width:${clamp(v, 0, 100)}%;background:${c}"></div></div></div>`;
   let m = bar('Health', P.hp, '#5aff8a');
@@ -164,7 +166,7 @@ function hud() {
 let mmT = 0;
 onTick((dt, t) => {
   updateAudio(dt);
-  if (G.mode !== 'play') { updateSky(dt, t, camera.position); if (CAM.override) CAM.override(dt, t); updateCrowd(dt, t, ENV.hour, camera.position); updateTraffic(dt, t); return; }
+  if (G.mode !== 'play') { TRAFFIC.hour = ENV.hour; TRAFFIC.night = ENV.night; updateSky(dt, t, camera.position); updateWeather(dt, t, ENV.hour, 1, camera.position); if (CAM.override) CAM.override(dt, t); updateCrowd(dt, t, ENV.hour, camera.position); updateTraffic(dt, t); updateCityLife(dt, t, ENV.hour, 1, camera.position); return; }
   if (!S.cur) return;
   const sc = S.cur, frozen = G.paused || UI.open || UI.dlg || PH.open;
   // the clock runs unless a menu or dialogue is open or the Event is playing
@@ -173,7 +175,7 @@ onTick((dt, t) => {
     if (sc.day > 3 && !sc.flags.eventDone && EV.t < 0) { sc.day = 3; sc.hour = EVENT_H; startEvent(); }
     if (sc.hour >= 2.5 && sc.hour < 5 && !ST.fightOn) passOut(); }
   if (!frozen) {
-    P.mods.speed = P.mods.speed; updatePlayer(dt, t); updateTraffic(dt, t); updateActors(dt, t, P);
+    P.mods.speed = P.mods.speed; TRAFFIC.hour = sc.hour; TRAFFIC.night = ENV.night; updatePlayer(dt, t); updateTraffic(dt, t); updateActors(dt, t, P);
     updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt);
     if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
     if (P.car && Math.abs(P.car.v) > 4) shove(P.car.pos.x, P.car.pos.z, 2.2, c => { if (c.react !== 'flee') react([c], 'flee', { x: P.car.pos.x, z: P.car.pos.z }, 3); });
@@ -185,7 +187,7 @@ onTick((dt, t) => {
     if (P.hp <= 0 && !ST.fightOn) knockedOut();
   } else if (PH.open && (pressed('Tab') || pressed('Escape'))) togglePhone();
   updateCrowd(dt, t, sc.hour, P.pos); PH.player = { x: P.pos.x, z: P.pos.z, yaw: P.yaw };
-  updateSky(dt, t, P.car ? P.car.pos : P.pos); updateCamera(dt, t);
+  { const fp = P.car ? P.car.pos : P.pos; updateSky(dt, t, fp); updateWeather(dt, t, sc.hour, sc.day, fp); if (!frozen) updateCityLife(dt, t, sc.hour, sc.day, fp); } updateCamera(dt, t);
   updateNav(dt, t, P.car ? P.car.pos : P.pos, todo(), !UI.cine && EV.t < 0); UI.navGoal = NAV.goalText;
   if ((mmT += dt) > 0.1) { mmT = 0; hud(); }
   if ((G.saveT += dt) > 60 && !frozen && EV.t < 0) { G.saveT = 0; snapshot(); save(); }
@@ -210,6 +212,6 @@ function billboard() {
 
 // ---------------------------------------------------------------- debugging helpers (console)
 Object.assign(G, { S, P, ENV, EM, MEDIA, ST, EV, PW, CITY,
-  skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
+  weather: (w) => { WEATHER.forced = w || null; }, skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
   event: () => { S.cur.day = 3; S.cur.hour = EVENT_H - 0.01; },
   grant: id => grant(id), emergency: k => spawnRandom(k), xp: (id, n) => { S.cur.powers[id].xp += n; } });

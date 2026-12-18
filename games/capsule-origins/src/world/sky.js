@@ -7,15 +7,15 @@ import { CITY } from './city.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
 
-export const ENV = { hour: 8, aurora: 0, vortex: 0, cracks: 0, blackout: 0, flash: 0, tint: 0, night: 0, lightK: 1 };
+export const ENV = { cover: 0.25, gloom: 0, fogK: 0, wind: 0.35, windDir: 0.6, wet: 0, rain: 0, hour: 8, aurora: 0, vortex: 0, cracks: 0, blackout: 0, flash: 0, tint: 0, night: 0, lightK: 1 };
 const VORTEX = new THREE.Vector3(60, 420, -320).normalize();
 
-const skyU = { sunDir: { value: new THREE.Vector3() }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, night: { value: 0 }, aurora: { value: 0 }, vortex: { value: 0 }, cracks: { value: 0 }, time: { value: 0 }, vdir: { value: VORTEX }, flash: { value: 0 } };
+const skyU = { sunDir: { value: new THREE.Vector3() }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, night: { value: 0 }, aurora: { value: 0 }, vortex: { value: 0 }, cracks: { value: 0 }, time: { value: 0 }, vdir: { value: VORTEX }, flash: { value: 0 }, cover: { value: 0.25 }, gloom: { value: 0 } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 48, 24), new THREE.ShaderMaterial({
   uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }',
   fragmentShader: `
-  uniform vec3 sunDir, top, hor, vdir; uniform float night, aurora, vortex, cracks, time, flash; varying vec3 vD;
+  uniform vec3 sunDir, top, hor, vdir; uniform float night, aurora, vortex, cracks, time, flash, cover, gloom; varying vec3 vD;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
   float fbm(vec2 p){ float a = .5, s = 0.; for(int i=0;i<5;i++){ s += a*n2(p); p *= 2.03; a *= .5; } return s; }
@@ -29,8 +29,10 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 48, 24), new THREE.Sha
     // stars
     vec2 sp = vec2(atan(d.z, d.x) * 700., d.y * 1100.); float st = h(floor(sp)); c += vec3(step(.9975, st) * night * smoothstep(0.,.3,y) * (0.5 + .5 * sin(time * 3. + st * 90.)));
     // clouds: thin fbm wisps
-    vec2 cp = d.xz / (d.y + .12) * 1.4 + vec2(time * .004, 0.); float cl = smoothstep(.55, .85, fbm(cp)) * smoothstep(0., .25, d.y);
-    c = mix(c, mix(vec3(1.,.97,.94), vec3(.08,.09,.13), night) * (1. + flash), cl * .55);
+    vec2 cp = d.xz / (d.y + .12) * 1.4 + vec2(time * .004, 0.); vec2 cp2 = d.xz / (d.y + .12) * .7 + vec2(time * .007, time * .002); float fb = mix(fbm(cp), fbm(cp2), .45);
+    float cl = smoothstep(.62 - cover * .55, .9 - cover * .35, fb) * smoothstep(0., .18 + (1. - cover) * .07, d.y);
+    vec3 cc = mix(mix(vec3(1.,.97,.94), vec3(.52,.55,.6), gloom), vec3(.08,.09,.13), night); cc *= .82 + .18 * smoothstep(.4, .9, fb) * (1. - gloom * .6);
+    c = mix(c, cc * (1. + flash), cl * (.55 + cover * .43));
     // aurora: ribbons high in the sky
     if (aurora > 0.) { float a = 0.; vec2 q = d.xz / (d.y + .25);
       for (int i = 0; i < 3; i++) { float fi = float(i); float band = sin(q.x * (1.2 + fi * .4) + fbm(q * .8 + time * .05 + fi) * 4. + time * .2) ; a += smoothstep(.85, 1., band) * (1. - abs(q.y * .4 - .3 - fi * .25)); }
@@ -60,6 +62,7 @@ const boltLight = new THREE.PointLight(0xb8c8ff, 0, 900, 1.2); scene.add(boltLig
 const KEYS = [[0, 0x050814, 0x121a30, 0, 0.32, 1.1], [5, 0x0a1020, 0x2a2a44, 0, 0.34, 1.1], [6.3, 0x3a5a8a, 0xf0a070, 0.6, 0.4, 1.0], [8, 0x4a86d0, 0xbcd4ec, 1.7, 0.5, 0.95], [12, 0x3a7ad0, 0xc8dcf0, 1.9, 0.55, 0.9], [17, 0x4a7ac0, 0xe0d0b8, 1.6, 0.5, 0.95], [19, 0x30406a, 0xf08a50, 0.8, 0.45, 1.05], [20.3, 0x101830, 0x3a3050, 0, 0.36, 1.1], [24, 0x050814, 0x121a30, 0, 0.32, 1.1]];
 const tmpL = new THREE.Vector3(), cA = new THREE.Color(), cB = new THREE.Color(), cT = new THREE.Color(), cH = new THREE.Color();
 let envT = 0; const envMats = new Set();
+const night0 = h => (h < 5.5 || h > 20.5) ? 1 : (h < 7 ? (7 - h) / 1.5 : h > 19 ? (h - 19) / 1.5 : 0);
 export function updateSky(dt, t, focus) {
   const h = ENV.hour; let k = 0; while (k < KEYS.length - 2 && KEYS[k + 1][0] <= h) k++;
   const a = KEYS[k], b = KEYS[k + 1], f = clamp((h - a[0]) / (b[0] - a[0]), 0, 1);
@@ -67,6 +70,8 @@ export function updateSky(dt, t, focus) {
   const sunI = lerp(a[3], b[3], f), hemiI = lerp(a[4], b[4], f), expo = lerp(a[5], b[5], f);
   // the event tints the whole sky violet
   if (ENV.tint > 0) { cT.lerp(cA.set(0x1a0a3a), ENV.tint * 0.8); cH.lerp(cA.set(0x5a2a8a), ENV.tint * 0.7); }
+  const gl = ENV.gloom; if (gl > 0) { const gy = cA.setRGB(0.32, 0.34, 0.37).multiplyScalar(1 - night0(h) * 0.85); cT.lerp(gy, gl * 0.8); cH.lerp(cB.setRGB(0.42, 0.44, 0.47).multiplyScalar(1 - night0(h) * 0.85), gl * 0.75); }
+  skyU.cover.value = ENV.cover; skyU.gloom.value = gl;
   skyU.top.value.copy(cT).convertLinearToSRGB(); skyU.hor.value.copy(cH).convertLinearToSRGB();
   const ang = (h - 6) / 12 * Math.PI, sd = skyU.sunDir.value.set(Math.cos(ang) * 0.75, Math.sin(ang), -0.45).normalize();
   const night = 1 - smooth(-0.12, 0.15, sd.y); ENV.night = night; skyU.night.value = night;
@@ -74,10 +79,11 @@ export function updateSky(dt, t, focus) {
   // the sun light follows the player so shadows stay sharp near them; at night it becomes the moon
   const ld = sd.y > -0.05 ? sd : tmpL.set(-sd.x, -sd.y, -sd.z);
   sun.position.set(focus.x + ld.x * 300, focus.y + Math.max(0.15, ld.y) * 300, focus.z + ld.z * 300); sun.target.position.set(focus.x, focus.y, focus.z);
-  sun.intensity = Math.max(sunI, night * 0.25 + ENV.aurora * 0.15) * ENV.lightK; sun.color.set(sd.y < 0.2 && sd.y > -0.05 ? 0xffb080 : night > 0.5 ? 0x8aa0ff : 0xfff4e8);
+  sun.intensity = Math.max(sunI * (1 - gl * 0.72), night * 0.25 * (1 - gl * 0.6) + ENV.aurora * 0.15) * ENV.lightK; sun.color.set(sd.y < 0.2 && sd.y > -0.05 ? 0xffb080 : night > 0.5 ? 0x8aa0ff : 0xfff4e8);
   hemi.intensity = (hemiI + ENV.aurora * 0.12) * ENV.lightK; hemi.color.copy(cT).lerp(cA.set(0xffffff), 0.5);
   if (ENV.aurora > 0) hemi.color.lerp(cA.set(0x9a7aff), ENV.aurora * 0.3);
-  scene.fog.color.copy(cH).lerp(cT, 0.3); renderer.toneMappingExposure = expo + ENV.flash * 0.8;
+  scene.fog.color.copy(cH).lerp(cT, 0.3); if (ENV.fogK > 0) scene.fog.color.lerp(cA.setRGB(0.62, 0.66, 0.7).multiplyScalar(1 - night * 0.8), ENV.fogK * 0.7);
+  scene.fog.near = 120 * (1 - ENV.fogK * 0.97) * (1 - gl * 0.3); scene.fog.far = 620 * (1 - ENV.fogK * 0.86) * (1 - gl * 0.25); renderer.toneMappingExposure = expo + ENV.flash * 0.8;
   // city lights at night (the blackout kills them)
   const on = smooth(0.25, 0.7, night) * (1 - ENV.blackout);
   for (const k2 in MAT) if (MAT[k2].userData.facade) MAT[k2].emissiveIntensity = on * 1.1;
