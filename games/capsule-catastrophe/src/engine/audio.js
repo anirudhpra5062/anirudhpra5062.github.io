@@ -1,6 +1,6 @@
 // All sound is synthesised with WebAudio. Ambience runs through an "outside" bus whose lowpass closes
 // when you are indoors, so rain and waves sound muffled behind walls.
-export const AU = { ctx: null, vol: { master: 0.8, music: 0.5, sfx: 0.9, voice: 1 }, indoor: 0, reverb: 0, listener: { x: 0, y: 0, z: 0, yaw: 0 } };
+export const AU = { ctx: null, vol: { master: 0.8, music: 0.2, sfx: 0.9, voice: 1 }, indoor: 0, reverb: 0, listener: { x: 0, y: 0, z: 0, yaw: 0 } };
 let revSend = null;
 let ctx, master, sfxBus, musBus, outBus, outLP, noiseBuf, brownBuf;
 
