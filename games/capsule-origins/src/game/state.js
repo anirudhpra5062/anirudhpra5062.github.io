@@ -1,0 +1,61 @@
+// The save: everything that persists about this life. Saved to localStorage.
+export const SAVE_KEY = 'capsule-origins-save-v1';
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const ORIGINS = {
+  cosmic: { name: 'Cosmic Radiation', powers: ['flight', 'blast'], color: 0xffd27a, css: '#ffd27a', ally: 'amara', villain: 'hale', site: 'uni',
+    hint: 'A beam of starlight struck you during the Event. Your cells drank it in.' },
+  relic: { name: 'The Buried Relic', powers: ['tk', 'wave'], color: 0x7affd0, css: '#7affd0', ally: 'calder', villain: 'crane', site: 'site',
+    hint: 'Something ancient under the construction site woke up during the Event, and it chose you.' },
+  quantum: { name: 'Quantum Accident', powers: ['slow', 'speed'], color: 0x8ab8ff, css: '#8ab8ff', ally: 'theo', villain: 'voss', site: 'lab',
+    hint: "The Kessler Lab's collider was running when the Event hit. The wave of it passed through you." },
+  nano: { name: 'Project LANTERN', powers: ['shock', 'leap'], color: 0xb8a0ff, css: '#b8a0ff', ally: 'rhea', villain: 'gage', site: 'lantern',
+    hint: 'A secret government nanite cloud escaped during the blackout. It settled in you.' },
+};
+export const POWERS = {
+  flight: { name: 'Flight', key: 'Space', tiers: ['Floaty jumps', 'Glide', 'Hover', 'Flight', 'Sonic flight'], desc: 'Hold Space in the air. Starts as floaty jumps, ends in real flight.' },
+  blast: { name: 'Light Blast', key: 'Q', tiers: ['Flicker', 'Spark', 'Blast', 'Beam', 'Nova'], desc: 'Q fires light from your hands. Stuns, burns, lights up the dark.' },
+  tk: { name: 'Telekinesis', key: 'Q', tiers: ['Twitch', 'Small objects', 'Heavy objects', 'Cars', 'Anything'], desc: 'Hold Q (or right mouse) to lift what you look at, click to throw it.' },
+  wave: { name: 'Force Wave', key: 'R', tiers: ['Shove', 'Push', 'Blast wave', 'Shockwave', 'Quake'], desc: 'R pushes everything around you away.' },
+  slow: { name: 'Time Slip', key: 'Q', tiers: ['Déjà vu', '2 s slow', '4 s slow', '6 s slow', 'Stopped time'], desc: 'Q slows the world around you. You keep your speed.' },
+  speed: { name: 'Super Speed', key: 'Shift', tiers: ['Quick feet', 'Sprinter', 'Blur', 'Streak', 'Lightning'], desc: 'Hold Shift and keep running. Faster the more you run.' },
+  shock: { name: 'Shock', key: 'Q', tiers: ['Static', 'Zap', 'Bolt', 'Chain bolt', 'Storm'], desc: 'Q throws electricity at the nearest target. Kills lights nearby.' },
+  leap: { name: 'Nanite Leap', key: 'Space', tiers: ['Bouncy', 'High jump', 'Rooftop leap', 'Tower leap', 'Skyline leap'], desc: 'Hold Space to charge a jump. Lands on rooftops.' },
+};
+export const TIER_XP = [0, 12, 35, 80, 160];
+export const PEOPLE = {
+  mom: { name: 'Mom', full: 'Rosa', col: 0xc85a8a, role: 'Your mom. Nurse, night shifts, worries too much.' },
+  dev: { name: 'Dev', full: 'Dev Okafor', col: 0xe8a020, role: 'Best friend since 3rd grade. Lives for basketball.' },
+  jordan: { name: 'Jordan', full: 'Jordan Lee', col: 0x3a9a7a, role: 'New friend from class / work. Funny, a bit nosy.' },
+  kira: { name: 'Kira', full: 'Kira Vance', col: 0xd8303a, role: 'HB7 News reporter chasing the strange videos.' },
+  ortiz: { name: 'Det. Ortiz', full: 'Ana Ortiz', col: 0x2a4a8a, role: 'Halden Bay PD detective. Sharp. Fair.' },
+  amara: { name: 'Dr. Osei', full: 'Dr. Amara Osei', col: 0xffd27a, role: 'Astrophysicist at Halden University.' },
+  calder: { name: 'Prof. Calder', full: 'Prof. Ines Calder', col: 0x7affd0, role: 'Archaeologist. Was called in to the dig site.' },
+  theo: { name: 'Theo', full: 'Theo Park', col: 0x8ab8ff, role: 'Grad student at the Kessler Lab. Was there that night.' },
+  rhea: { name: 'Rhea', full: 'Rhea Cole', col: 0xb8a0ff, role: 'Ex-agent. Knows what LANTERN really is.' },
+  hale: { name: 'Victor Hale', full: 'Victor Hale', col: 0x222222, role: 'Billionaire. Dying. Wants what you have.' },
+  crane: { name: 'Silas Crane', full: 'Silas Crane', col: 0x4a2a1a, role: 'Relic hunter. Believes the relic is his birthright.' },
+  voss: { name: 'Dr. Mara Voss', full: 'Dr. Mara Voss', col: 0x6a6a7a, role: 'Kessler Lab director. Covering up the accident.' },
+  gage: { name: 'Director Gage', full: 'Director Gage', col: 0x1a1a1a, role: 'Runs Project LANTERN. Wants his property back.' },
+};
+
+export function newSave(opts) {
+  const keys = Object.keys(ORIGINS), origin = keys[Math.floor(Math.random() * keys.length)];
+  const rel = {}; for (const k in PEOPLE) rel[k] = { v: k === 'mom' ? 60 : k === 'dev' ? 55 : k === 'jordan' ? 15 : 0, met: ['mom', 'dev'].includes(k), mem: [] };
+  return {
+    v: 1, seed: Math.floor(Math.random() * 1e9), origin, name: opts.name || 'Alex', hoodie: opts.hoodie, eyes: opts.eyes, path: opts.path,
+    day: 1, hour: 7.0, money: 60, stats: { fit: 10, smarts: 10, social: 10 }, energy: 100, hp: 100,
+    rel, flags: {}, done: {}, powers: {}, heat: 0, idRisk: 0, approval: 0, revealed: false, publicName: null,
+    suit: { made: false, name: '', suit1: 0x1a2a6a, suit2: 0x111111, mask: 0x111111, accent: 0xffc84a, accentCss: '#ffc84a', emblem: '★', cape: false }, suitOn: false,
+    news: [], feed: [], msgs: [], journal: [], choices: [], chapter: 1, story: 0, pos: null, emerg: { done: 0, failed: 0 }, agents: 0, ending: null, playT: 0,
+  };
+}
+export const S = { cur: null };
+export function save() { if (!S.cur) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S.cur)); } catch (e) {} }
+export function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
+export function wipe() { localStorage.removeItem(SAVE_KEY); }
+export const dayName = d => DAYS[(d - 1) % 7];
+export const fmtHour = h => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };
+export function rel(id, dv, memory) { const r = S.cur.rel[id]; if (!r) return; r.met = true; r.v = Math.max(-100, Math.min(100, r.v + dv)); if (memory) { r.mem.unshift('Day ' + S.cur.day + ': ' + memory); r.mem.length = Math.min(r.mem.length, 6); } }
+export function flag(k, v = true) { S.cur.flags[k] = v; }
+export const has = k => !!(S.cur && S.cur.flags[k]);
+export function choose(id, text) { S.cur.choices.push({ day: S.cur.day, id, text }); }

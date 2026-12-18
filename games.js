@@ -45,4 +45,12 @@ const GAMES = [
     thumbnail: "images/capsule-catastrophe.jpg",
     folder: "capsule-catastrophe",
   },
+  {
+    title: "Capsule: Origins",
+    description:
+      "A 3D open-world superhero origin story. Live an ordinary life in Halden Bay as an 18-year-old capsule, until the sky breaks open. Every new life secretly rolls a different origin, with its own powers, allies and villain. Powers grow by use, witnesses film you, and your choices shape the city.",
+    tags: ["3D", "Open World", "Superhero RPG", "Single-player"],
+    thumbnail: "images/capsule-origins.jpg",
+    folder: "capsule-origins",
+  },
 ];

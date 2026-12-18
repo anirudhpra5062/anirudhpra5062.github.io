@@ -1,0 +1,212 @@
+// Capsule: Origins. Boot, menus, the clock, interaction, saving, and the main loop.
+import * as THREE from 'three';
+import { scene, camera, onTick, start, time, $, rng, clamp, pick } from './engine/core.js';
+import { input, lock, unlock, onLockChange, pressed, down } from './engine/input.js';
+import { initAudio, updateAudio, loop, play, AU, setVolumes, setMood } from './engine/audio.js';
+import { buildCity, CITY, LOC, districtName, HALF } from './world/city.js';
+import { ENV, updateSky } from './world/sky.js';
+import { S, newSave, save, load, wipe, ORIGINS, POWERS, TIER_XP, fmtHour, dayName, flag, rel } from './game/state.js';
+import { P, initPlayer, placePlayer, updatePlayer, updateCamera, CAM, hurt } from './game/player.js';
+import { dress } from './game/capsule.js';
+import { initTraffic, updateTraffic, familyCar, nearestCar, TRAFFIC, CARS } from './game/traffic.js';
+import { initCrowd, settleCrowd, updateCrowd, pedsNear, nearestCitizen, shove, visibleNear, react } from './game/crowd.js';
+import { ACTORS, updateActors } from './game/actors.js';
+import { initProps, updatePowers, applyMods, punch, PW, grant } from './game/powers.js';
+import { initLife, updateLife, useLocation, talkTo, LIFE } from './game/life.js';
+import { birthday, startEvent, updateEvent, EV } from './game/event.js';
+import { afterEvent, updateStory, initStoryTalk, ST, goals as storyGoals } from './game/story.js';
+import { EM, updateEmergencies, spawnRandom } from './game/emergencies.js';
+import { MEDIA, powerSeen, updateMedia, heroName } from './game/media.js';
+import { UI, toast, prompt, sub, say, fade, drawMinimap, ticker, setGoal } from './ui/ui.js';
+import { PH, togglePhone, renderPhone, msg, journal } from './ui/phone.js';
+
+const G = { mode: 'menu', paused: false, saveT: 0, hold: 0, holdItem: null, billT: 0, car: null, sens: 1 };
+window.CO = G;
+
+// ---------------------------------------------------------------- boot
+await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
+buildCity(); initCrowd(150); initTraffic(rng(5), 44); initProps(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
+LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
+PW.onUse = powerSeen; PW.onHurtCiv = a => { const sc = S.cur; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
+PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); };
+TRAFFIC.peds = pedsNear;
+// the menu shows the city from a slow orbiting camera
+ENV.hour = 19.3; let menuA = 0;
+CAM.override = (dt, t) => { menuA += dt * 0.03; camera.position.set(Math.cos(menuA) * 260, 120, Math.sin(menuA) * 260); camera.lookAt(0, 30, 0); };
+$('loading').classList.add('gone');
+start();
+
+// ---------------------------------------------------------------- menus
+const HOODS = [0x8a8e96, 0x1a1a1a, 0xa8141e, 0x1a3a6a, 0x2a6a3a, 0xe8a020, 0xf4f4f4], EYES = [0x8ad8ff, 0x9affc8, 0xffd27a, 0xff9ab8, 0xc8a8ff];
+const pickOpts = { hoodie: HOODS[0], eyes: EYES[0], path: 'college' };
+function show(id) { for (const s of ['menu', 'create', 'help', 'pause']) $(s).classList.toggle('show', s === id); }
+function swatches(el, arr, key) { el.innerHTML = arr.map(c => `<i data-c="${c}" style="background:#${c.toString(16).padStart(6, '0')}" class="${pickOpts[key] === c ? 'sel' : ''}"></i>`).join(''); el.querySelectorAll('i').forEach(i => i.onclick = () => { pickOpts[key] = +i.dataset.c; el.querySelectorAll('i').forEach(j => j.classList.toggle('sel', j === i)); play.click(); }); }
+function menuInit() {
+  const sv = load(); $('bContinue').style.display = sv ? '' : 'none';
+  $('saveInfo').textContent = sv ? `Saved life: ${sv.name}, Day ${sv.day} (${dayName(sv.day)}) ${fmtHour(sv.hour)}${sv.flags.eventDone ? ' · after the Event' : ''}` : '';
+}
+menuInit();
+document.addEventListener('pointerdown', () => initAudio());
+$('bContinue').onclick = () => { initAudio(); begin(load()); };
+$('bNew').onclick = () => { initAudio(); if (load() && !confirm('Start a new life? Your current save will be replaced.')) return; show('create'); swatches($('cHood'), HOODS, 'hoodie'); swatches($('cEyes'), EYES, 'eyes'); };
+$('cPath').querySelectorAll('button').forEach(b => b.onclick = () => { pickOpts.path = b.dataset.v; $('cPath').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); play.click(); });
+$('cBack').onclick = () => show('menu'); $('bHelp').onclick = () => show('help'); $('bHelpBack').onclick = () => show(G.mode === 'play' ? 'pause' : 'menu');
+$('cGo').onclick = () => { wipe(); const sv = newSave({ name: $('cName').value.trim().slice(0, 14) || 'Alex', hoodie: pickOpts.hoodie, eyes: pickOpts.eyes, path: pickOpts.path }); begin(sv, true); };
+$('vMaster').value = AU.vol.master; $('vMusic').value = AU.vol.music;
+$('vMaster').oninput = e => { AU.vol.master = +e.target.value; setVolumes(); }; $('vMusic').oninput = e => { AU.vol.music = +e.target.value; setVolumes(); }; $('vSens').oninput = e => { input.sens = +e.target.value; };
+$('bResume').onclick = () => { show(null); G.paused = false; input.enabled = true; lock(); };
+$('bSave').onclick = () => { snapshot(); save(); toast('Saved.'); };
+$('bQuit').onclick = () => { snapshot(); save(); location.reload(); };
+onLockChange(l => { if (G.mode !== 'play') return; if (!l && !UI.open && !UI.dlg && !UI.cine && !PH.open && input.enabled) { G.paused = true; show('pause'); } if (l) { G.paused = false; show(null); } });
+
+// ---------------------------------------------------------------- starting a life
+async function begin(sv, fresh) {
+  if (!sv) { show('menu'); menuInit(); return; }
+  S.cur = sv; const sc = sv; show(null); G.mode = 'play';
+  initPlayer({ hoodie: sc.hoodie, eyes: sc.eyes, pants: 0x2a3a5a });
+  CAM.override = null; P.hp = sc.hp || 100;
+  const fam = familyCar(CITY.homeDoor.x + 3.4, CITY.homeDoor.z - 4.8, Math.PI); fam.mine = true; G.car = fam;
+  if (sc.pos && !fresh) placePlayer(sc.pos.x, sc.pos.z, sc.pos.yaw, sc.pos.y); else placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 2.6, 0);
+  ENV.hour = sc.hour; settleCrowd(sc.hour); applyMods(); PW.ready = true;
+  if (sc.flags.eventDone) ENV.aurora = 0.35;
+  if (sc.flags.awakened) LIFE.goals = storyGoals;
+  if (sc.suitOn && sc.suit.made) wearSuit(true, true);
+  $('hud').classList.add('show'); $('minimap').classList.add('show');
+  input.enabled = true; lock(); setMood(sc.hour > 20 || sc.hour < 6 ? 'night' : 'day');
+  loop('city', 0.12); loop('air', 0.03);
+  if (fresh) { await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); toast('Mom is on the porch. Walk up and press <b>E</b> to talk.', '', 9000); }
+}
+function snapshot() { const sc = S.cur; if (!sc) return; sc.pos = { x: P.car ? P.car.pos.x : P.pos.x, z: P.car ? P.car.pos.z : P.pos.z, y: P.flying ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; }
+
+// ---------------------------------------------------------------- the clock
+const RATE = 1 / 60;   // one game minute per real second
+const EVENT_H = 20.75;
+export async function advance(h, text) {
+  const sc = S.cur; if (!sc.flags.eventDone && sc.day === 3 && sc.hour + h > EVENT_H) h = Math.max(0, EVENT_H - sc.hour);
+  if (text) sub(text, 2200); await fade(true);
+  sc.hour += h; sc.energy = Math.max(0, sc.energy - h * 3); rollDay(); ENV.hour = sc.hour; settleCrowd(sc.hour);
+  await fade(false);
+}
+function rollDay() { const sc = S.cur; while (sc.hour >= 24) { sc.hour -= 24; sc.day++; } }
+async function sleep() {
+  const sc = S.cur;
+  if (sc.day === 3 && !sc.flags.eventDone) { sub('You\'re almost asleep when the whole window fills with light…', 3000); await fade(true); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 2, Math.PI); sc.hour = EVENT_H; ENV.hour = sc.hour; await fade(false); startEvent(); return; }
+  await fade(true);
+  if (sc.hour >= 5) sc.day++; sc.hour = 7; sc.energy = 100; P.hp = 100; ENV.hour = 7; settleCrowd(7);
+  placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.8, Math.PI); if (sc.suitOn) wearSuit(false, true);
+  snapshot(); save(); await fade(false); play.chime(); toast(`Day ${sc.day} · ${dayName(sc.day)} · Saved`, 'gold');
+  if (sc.flags.eventDone && Math.random() < 0.6) msg(pick(['Dev', 'Jordan']), pick(['did u see the sky last night. still green. still weird.', 'morning!! survived another day in the apocalypse lol', 'courts later?']));
+}
+
+// ---------------------------------------------------------------- suit
+export function wearSuit(on, quiet) {
+  const sc = S.cur; if (on && !sc.suit.made) { toast('Design a suit first (phone → Hero). You need gear from Bayfront Mall.'); return; }
+  if (!quiet) { const w = visibleNear(P.pos.x, P.pos.y, P.pos.z, 25); if (w.length) { sc.idRisk = Math.min(100, sc.idRisk + w.length * 9); toast(`${w.length} ${w.length === 1 ? 'person' : 'people'} saw you change!`, 'red'); react(w, 'film', { x: P.pos.x, z: P.pos.z }, 8); } else toast(on ? `Suited up${sc.suit.name ? ' as <b>' + sc.suit.name + '</b>' : ''}.` : 'Back to normal clothes.'); }
+  sc.suitOn = on; dress(P.mesh, on ? { outfit: 'suit', suit1: sc.suit.suit1, suit2: sc.suit.suit2, mask: sc.suit.mask, accent: sc.suit.accent, accentCss: sc.suit.accentCss, emblem: sc.suit.emblem, cape: sc.suit.cape, pack: false } : { outfit: 'hoodie', hoodie: sc.hoodie, pack: true });
+  play.whoosh();
+}
+PH.onSuit = () => { if (S.cur.suitOn) wearSuit(true, true); };
+
+// ---------------------------------------------------------------- interaction
+function candidates() {
+  const sc = S.cur, out = [], px = P.pos.x, pz = P.pos.z;
+  if (P.car) { out.push({ d: 0, label: 'Get out', act: exitCar }); return out; }
+  for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d < 2.6) out.push({ d, label: L.name, sub: L.kind === 'station' ? 'Ride the subway' : 'Go in', act: () => useLocation(L) }); }
+  for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8) out.push({ d: d - 0.5, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
+  for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r) out.push({ d: d - 1, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
+  const car = nearestCar(px, pz, 3.6, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys first', act: () => enterCar(car), disabled: !sc.flags.carKeys });
+  if (!out.length) { const c = nearestCitizen(px, pz, 2); if (c) out.push({ d: 3, label: 'Say hi', act: () => chat(c) }); }
+  return out.sort((a, b) => a.d - b.d);
+}
+function labelFor(c) { if (c.who) { const p = { mom: 'Mom', dev: 'Dev', jordan: 'Jordan', kira: 'Kira Vance', ortiz: 'Det. Ortiz', amara: 'Dr. Osei', calder: 'Prof. Calder', theo: 'Theo', rhea: 'Rhea' }[c.who] || c.who; return 'Talk to ' + p; } return c.label; }
+async function chat(c) {
+  const sc = S.cur; c.react = 'look'; c.reactT = 4; c.look = { x: P.pos.x, z: P.pos.z };
+  const pre = ['Beautiful day, huh?', 'Have you tried the pie at Lucky\'s? Life-changing.', 'Harbors are gonna win it all this year.', 'Sorry, I\'m late for work!', 'Congrats on graduating! …Wait, do I know you?', 'Did your compass app go weird too?'];
+  const post2 = ['Did you see the sky that night? I still can\'t sleep.', `Some people say "${heroName()}" is an alien. I say they\'re just a kid.`, 'The government guys asked me questions for an hour. About WHAT?', 'My dog won\'t stop staring at the sky.', 'If you have powers, you should register. That\'s what I think.', 'I hope the hero is real. We need someone.'];
+  const lines = sc.flags.eventDone ? post2 : pre; if (sc.suitOn && sc.flags.eventDone) { const fan = sc.approval >= 0; return say('Citizen', fan ? pick(['Oh my God. Can I get a selfie?!', 'Thank you. For everything. Seriously.', 'My kid has your poster!']) : pick(['Stay away from me!', 'Freak. We were fine before you.', 'Are you going to hurt someone?']), ['…'], 'passer-by'); }
+  await say('Citizen', pick(lines), ['…'], 'passer-by');
+}
+function enterCar(c) { if (!S.cur.flags.carKeys) { toast('You need the keys. Ask Mom at breakfast.'); return; } P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
+function exitCar() { const c = P.car; P.car = null; c.v = 0; c.parked = true; P.mesh.visible = true; placePlayer(c.pos.x + Math.cos(c.yaw) * 2.4, c.pos.z - Math.sin(c.yaw) * 2.4, c.yaw); loop('engine', 0); play.door(); }
+let busy = false;
+async function runAct(c) { if (busy) return; busy = true; try { await c.act(); } catch (e) { console.error(e); } busy = false; }
+function interact(dt) {
+  if (busy || UI.dlg || UI.open || UI.cine || PH.open) { prompt(null); return; }
+  const c = candidates()[0];
+  if (!c) { prompt(null); G.hold = 0; return; }
+  const label = labelFor(c);
+  if (c.hold) { if (down('KeyE')) { G.hold += dt; if (G.hold >= c.hold) { G.hold = 0; runAct(c); } } else G.hold = 0;
+    prompt(`<kbd>E</kbd> ${label}${c.sub ? `<small>${c.sub}</small>` : ''}${G.hold > 0 ? `<small>${'▮'.repeat(Math.round(G.hold / c.hold * 12))}${'▯'.repeat(12 - Math.round(G.hold / c.hold * 12))}</small>` : ''}`); return; }
+  prompt(`<kbd>E</kbd> ${label}${c.sub ? `<small>${c.sub}</small>` : ''}`);
+  if (pressed('KeyE') && !c.disabled) runAct(c); else if (pressed('KeyE') && c.disabled) toast(c.sub);
+}
+
+// ---------------------------------------------------------------- HUD
+function hud() {
+  const sc = S.cur; $('clock').textContent = fmtHour(sc.hour); $('day').textContent = `Day ${sc.day} · ${dayName(sc.day)}`;
+  const pos = P.car ? P.car.pos : P.pos; $('where').textContent = districtName(pos.x, pos.z) + (P.car ? ' · driving' : '');
+  $('stats').innerHTML = `$${sc.money}<br>Energy ${Math.round(sc.energy)}%`;
+  const bar = (n, v, c) => `<div class="m">${n}<div class="bar"><div style="width:${clamp(v, 0, 100)}%;background:${c}"></div></div></div>`;
+  let m = bar('Health', P.hp, '#5aff8a');
+  if (sc.flags.awakened) m += bar('Power', PW.energy, ORIGINS[sc.origin].css);
+  if (sc.flags.eventDone && sc.heat > 0) m += bar(`Identity risk${sc.revealed ? ' — PUBLIC' : sc.suitOn ? ' (masked)' : ''}`, sc.idRisk, sc.idRisk > 70 ? '#ff3a44' : '#ffc84a');
+  if ($('meters')._h !== m) { $('meters').innerHTML = m; $('meters')._h = m; }
+  const o = ORIGINS[sc.origin]; let pb = '';
+  if (sc.flags.awakened) for (const id of o.powers) { const p = sc.powers[id]; if (!p) continue; const nx = TIER_XP[p.tier + 1], pc = nx ? (p.xp - TIER_XP[p.tier]) / (nx - TIER_XP[p.tier]) * 100 : 100; pb += `<div class="pw" style="--c:${o.css}"><b>${POWERS[id].name}</b> <kbd>${POWERS[id].key}</kbd> ${POWERS[id].tiers[p.tier]}<div class="xp"><div style="width:${pc}%"></div></div></div>`; }
+  if ($('powerBar')._h !== pb) { $('powerBar').innerHTML = pb; $('powerBar')._h = pb; }
+  $('hurt').style.opacity = P.hurtT > 0 ? P.hurtT : P.hp < 30 ? 0.35 : 0;
+  $('cross').classList.toggle('show', !!(sc.powers.blast || sc.powers.tk || sc.powers.shock));
+  drawMinimap(pos, P.camYaw);
+}
+
+// ---------------------------------------------------------------- the frame
+let mmT = 0;
+onTick((dt, t) => {
+  updateAudio(dt);
+  if (G.mode !== 'play') { updateSky(dt, t, camera.position); if (CAM.override) CAM.override(dt, t); updateCrowd(dt, t, ENV.hour, camera.position); updateTraffic(dt, t); return; }
+  if (!S.cur) return;
+  const sc = S.cur, frozen = G.paused || UI.open || UI.dlg || PH.open;
+  // the clock runs unless a menu or dialogue is open or the Event is playing
+  if (!frozen && EV.t < 0 && !UI.cine) { sc.hour += dt * RATE; sc.playT += dt; sc.energy = Math.max(0, sc.energy - dt * 0.04); if (sc.hour >= 24) { rollDay(); } ENV.hour = sc.hour;
+    if (!sc.flags.eventDone && sc.day === 3 && sc.hour >= EVENT_H) startEvent();
+    if (sc.day > 3 && !sc.flags.eventDone && EV.t < 0) { sc.day = 3; sc.hour = EVENT_H; startEvent(); }
+    if (sc.hour >= 2.5 && sc.hour < 5 && !ST.fightOn) passOut(); }
+  if (!frozen) {
+    P.mods.speed = P.mods.speed; updatePlayer(dt, t); updateTraffic(dt, t); updateActors(dt, t, P);
+    updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt);
+    if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
+    if (P.car && Math.abs(P.car.v) > 4) shove(P.car.pos.x, P.car.pos.z, 2.2, c => { if (c.react !== 'flee') react([c], 'flee', { x: P.car.pos.x, z: P.car.pos.z }, 3); });
+    if (pressed('KeyF') && !P.car && EV.t < 0) punch();
+    if (pressed('KeyG') && EV.t < 0 && !P.car) wearSuit(!sc.suitOn);
+    if (pressed('Tab') || pressed('KeyM')) togglePhone(pressed('KeyM') ? 'map' : null);
+    interact(dt);
+    if (P.hp <= 0 && !ST.fightOn) knockedOut();
+  } else if (PH.open && (pressed('Tab') || pressed('Escape'))) togglePhone();
+  updateCrowd(dt, t, sc.hour, P.pos); PH.player = { x: P.pos.x, z: P.pos.z, yaw: P.yaw };
+  updateSky(dt, t, P.car ? P.car.pos : P.pos); updateCamera(dt, t);
+  if ((mmT += dt) > 0.1) { mmT = 0; hud(); }
+  if ((G.saveT += dt) > 60 && !frozen && EV.t < 0) { G.saveT = 0; snapshot(); save(); }
+  if ((G.billT -= dt) <= 0) { G.billT = 6; billboard(); }
+  if (!P.car) loop('engine', 0);
+  loop('city', ENV.blackout ? 0.03 : 0.12 - ENV.night * 0.05);
+});
+let passing = false;
+async function passOut() { if (passing) return; passing = true; const sc = S.cur; toast('You\'re exhausted. You pass out…', 'red'); await fade(true); sc.day += sc.hour > 12 ? 1 : 0; sc.hour = 9; sc.energy = 40; ENV.hour = 9; settleCrowd(9); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.8, Math.PI); if (P.car) exitCar(); snapshot(); save(); await fade(false); msg('Mom', 'Found you asleep on the porch at 4am. We need to talk about your schedule.'); rel('mom', -2, 'Passed out on the porch'); passing = false; }
+async function knockedOut() { if (passing) return; passing = true; const sc = S.cur; await fade(true); sc.hour = Math.min(23.5, sc.hour + 3); sc.money = Math.max(0, sc.money - 30); P.hp = 70; ENV.hour = sc.hour; settleCrowd(sc.hour); placePlayer(LOC.hospital.x - 2, LOC.hospital.z, -Math.PI / 2); if (sc.suitOn) wearSuit(false, true); await fade(false); toast('You wake up at Halden General. ($30 bill)', 'red', 6000); passing = false; }
+// the big screen on the HB7 tower
+function billboard() {
+  const sc = S.cur, scr = CITY.screens[0]; if (!scr) return; const x = scr.tex.userData.ctx, n = sc && sc.news[0];
+  x.fillStyle = ENV.blackout && !sc?.flags.eventDone ? '#000' : '#0a1020'; x.fillRect(0, 0, 1024, 576);
+  if (sc && sc.flags.eventDone) { const g = x.createRadialGradient(512, 250, 10, 512, 250, 400); g.addColorStop(0, '#c8d8ff'); g.addColorStop(0.2, '#6a4ac8'); g.addColorStop(1, '#0a0a2a'); x.fillStyle = g; x.fillRect(0, 0, 1024, 470); }
+  else { x.fillStyle = '#3a7ad0'; x.fillRect(0, 0, 1024, 470); x.fillStyle = '#fff'; x.font = '900 90px Montserrat'; x.textAlign = 'center'; x.fillText(sc ? `${Math.round(18 + 8 * Math.sin(sc.hour / 4))}°` : '21°', 512, 230); x.font = '700 40px Montserrat'; x.fillText('HALDEN BAY · CLEAR', 512, 300); }
+  x.fillStyle = '#a8141e'; x.fillRect(0, 470, 1024, 106); x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = '900 30px Montserrat'; x.fillText(sc && sc.flags.eventDone ? 'BREAKING NEWS' : 'HB7 NEWS', 24, 508);
+  x.font = '800 30px Montserrat'; const t = n ? n.t.toUpperCase() : 'HARBORS WIN 4TH STRAIGHT'; x.fillText(t.length > 54 ? t.slice(0, 52) + '…' : t, 24, 552);
+  x.fillStyle = '#fff'; x.fillRect(900, 20, 100, 44); x.fillStyle = '#a8141e'; x.font = '900 30px Montserrat'; x.fillText('LIVE', 912, 54);
+  scr.tex.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- debugging helpers (console)
+Object.assign(G, { S, P, ENV, EM, MEDIA, ST, EV, PW, CITY,
+  skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
+  event: () => { S.cur.day = 3; S.cur.hour = EVENT_H - 0.01; },
+  grant: id => grant(id), emergency: k => spawnRandom(k), xp: (id, n) => { S.cur.powers[id].xp += n; } });
