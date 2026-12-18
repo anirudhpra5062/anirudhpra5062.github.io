@@ -53,7 +53,6 @@ const GradeShader = {
       vec3 c = texture2D(tDiffuse, uv).rgb;
       // a touch of colour fringe toward the edges
       vec2 cc = uv - .5; float e = dot(cc, cc);
-      c.r = mix(c.r, texture2D(tDiffuse, uv + cc * .004).r, .6); c.b = mix(c.b, texture2D(tDiffuse, uv - cc * .004).b, .6);
       c *= exposure * (1. + flash * .35);
       // filmic grade: gentle contrast, cool shadows, warm highlights, slightly restrained saturation
       float l = dot(c, vec3(.2126,.7152,.0722));
@@ -65,13 +64,13 @@ const GradeShader = {
       // underwater: murky green-blue, light lost with distance (approximated by the image itself)
       if (under > 0.) { c = mix(c, vec3(.05,.16,.17) + c * vec3(.25,.55,.6), under * .85); }
       // vignette and grain
-      c *= 1. - e * (.85 + under * .9);
-      c += (hash(vUv * res + fract(time) * 91.7) - .5) * .028;
+      c *= 1. - e * (.55 + under * .9);
+      c += (hash(vUv * res + fract(time) * 91.7) - .5) * .01;
       gl_FragColor = vec4(toSRGB(max(mix(raw, c, amt), 0.)), 1.);
     }`,
 };
 
-let composer, bloom, grade, envRT, pmrem, trackT = 0; const tracked = new Set();
+let fpsAcc = 0, fpsN = 0, composer, bloom, grade, envRT, pmrem, trackT = 0; const tracked = new Set();
 const wetU = { wetY: { value: -99 }, rainWet: { value: 0 }, foot: { value: new THREE.Vector4(-30.2, -12.2, 30.2, 12.2) } };
 
 // porous materials darken a lot when soaked; polished ones mostly get glossier
@@ -105,10 +104,10 @@ export function initCinema() {
   const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.32, 0.55, 0.86); composer.addPass(bloom);
+  bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.25, 0.3, 0.92); composer.addPass(bloom);
   grade = new ShaderPass(GradeShader); grade.uniforms.tDrops.value = dropTexture(); composer.addPass(grade);
   const resize = () => { const s = renderer.getDrawingBufferSize(new THREE.Vector2()); composer.setSize(s.x / renderer.getPixelRatio(), s.y / renderer.getPixelRatio()); grade.uniforms.aspect.value = s.x / s.y; grade.uniforms.res.value.set(s.x, s.y); };
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', resize); resize(); CINE.resize = resize;
   CINE.composer = composer;
   setRenderHook(() => { if (CINE.on) composer.render(); else renderer.render(scene, camera); });
 }
@@ -123,5 +122,10 @@ export function updateCinema(dt, t) {
   // every lit material in the scene: reflections scale with the situation (off indoors, so rooms keep their original look)
   if ((trackT -= dt) <= 0) { trackT = 2; scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.isMeshStandardMaterial && !tracked.has(m)) { if (m.userData.env == null) m.userData.env = m.metalness > 0.5 ? 0.55 : m.roughness < 0.35 ? 0.3 : 0.05; tracked.add(m); } }); }
   for (const m of tracked) m.envMapIntensity = m.userData.env * CINE.envK;
-  bloom.strength = (0.26 + CINE.flash * 0.5) * CINE.out;
+  bloom.strength = (0.2 + CINE.flash * 0.5) * CINE.out;
+  // resolution: full device sharpness; if the frame rate stays low, step down once (and back up if there is room)
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc > 4) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; const pr = renderer.getPixelRatio(), full = Math.min(devicePixelRatio, 2);
+    const want = fps < 38 && pr > 1.25 ? Math.max(1.25, pr - 0.5) : fps > 57 && pr < full ? Math.min(full, pr + 0.25) : pr;
+    if (want !== pr) { renderer.setPixelRatio(want); renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(want); CINE.resize(); } }
 }

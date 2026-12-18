@@ -66,14 +66,14 @@ export function builder(K, M) {
   // ---------------------------------------------------------------- signs: canvas text on a plane. face: direction the sign looks ('n' = -z)
   const signGeo = new THREE.PlaneGeometry(1, 1);
   B.sign = (text, x, y, z, face, w, h, o = {}) => {
-    const c = document.createElement('canvas'), px = 128; c.width = Math.round(w * px); c.height = Math.round(h * px); const g = c.getContext('2d');
+    const c = document.createElement('canvas'), px = Math.min(320, 2048 / Math.max(w, h)); c.width = Math.round(w * px); c.height = Math.round(h * px); const g = c.getContext('2d');
     g.fillStyle = o.bg || '#1a2a3a'; g.fillRect(0, 0, c.width, c.height);
     if (o.border) { g.strokeStyle = o.border; g.lineWidth = 6; g.strokeRect(5, 5, c.width - 10, c.height - 10); }
     g.fillStyle = o.fg || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const lines = String(text).split('\n'); const fs = o.size ? o.size * px : Math.min(c.height / lines.length * 0.62, c.width / Math.max(...lines.map(l => l.length)) * 1.7);
     g.font = `${o.weight || 800} ${fs}px ${o.font || 'Montserrat, Nunito, sans-serif'}`;
     lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height / 2 + (i - (lines.length - 1) / 2) * fs * 1.15));
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 16;
     const m = new THREE.Mesh(signGeo, o.glow ? new THREE.MeshBasicMaterial({ map: t, toneMapped: false }) : new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
     m.scale.set(w, h, 1); m.position.set(x, y, z); m.rotation.y = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 }[face] || 0;
     M.group.add(m); M.signs.push(m); return m;

@@ -12,7 +12,7 @@ export function buildEnvironment(M) {
   scene.background = new THREE.Color(0x2a323a);   // the sky itself is drawn in world/outside.js
   hemi = new THREE.HemisphereLight(0x8a9cb0, 0x2c2a24, 0.55); scene.add(hemi);
   sun = new THREE.DirectionalLight(0xe0bca0, 0.55); sun.position.set(-70, 50, 110); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  sun.shadow.mapSize.set(4096, 4096); const sc = sun.shadow.camera; sc.left = -42; sc.right = 42; sc.top = 42; sc.bottom = -42; sc.near = 10; sc.far = 260; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun); scene.add(sun.target);
   // rain: short streaks around the camera
   const N = 2600; rainPos = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 60, y = Math.random() * 30, z = (Math.random() - 0.5) * 60; rainPos.set([x, y, z, x + 0.05, y - 0.6, z + 0.02], i * 6); }
@@ -53,7 +53,7 @@ export function updateEnvironment(dt, t, cam) {
   const fl = ENV.flash; if (ENV.flash > 0) ENV.flash = Math.max(0, ENV.flash - dt * (2.5 + Math.random() * 3));
   const flickerFlash = fl > 0 ? fl * (0.5 + Math.random() * 0.5) : 0;
   hemi.intensity = 0.42 + flickerFlash * 2.2 - ENV.dark * 0.2; sun.intensity = 0.45 + flickerFlash * 1.6 - ENV.dark * 0.25;
-  scene.fog.density = 0.008 + ENV.storm * 0.01;
+  scene.fog.density = 0.006 + ENV.storm * 0.008;
   sun.position.set(cam.position.x - 70, 50, cam.position.z + 110); sun.target.position.set(cam.position.x, 0, cam.position.z);
   // rain follows the camera; hidden indoors
   const px = cam.position.x, py = cam.position.y, pz = cam.position.z;

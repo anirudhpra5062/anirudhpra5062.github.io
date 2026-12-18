@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { renderer } from './core.js';
 
-const ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const ANISO = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 function tex(size, draw, rep = 1) {
-  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); draw(g, size);
+  // drawn at twice the size (scaled), so lines, grout and patterns stay crisp up close
+  const k = 2, c = document.createElement('canvas'); c.width = c.height = size * k; const g = c.getContext('2d'); g.scale(k, k); draw(g, size);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; t.encoding = THREE.sRGBEncoding; t.repeat.set(rep, rep); return t;
 }
 const R = (() => { let s = 1234567; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();

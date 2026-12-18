@@ -29,8 +29,9 @@ function strip(K, axis, c, side, a0, a1, y0, y1, mat, col) {
   }
 }
 function canvasPlane(w, h, draw, px = 160, o = {}) {
+  px = Math.min(px * 2, 2048 / Math.max(w, h));
   const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); draw(c.getContext('2d'), c.width, c.height);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 16;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), o.basic ? new THREE.MeshBasicMaterial({ map: t, transparent: !!o.transparent, toneMapped: false }) : new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, transparent: !!o.transparent }));
   return m;
 }
