@@ -90,7 +90,16 @@ async function momTalk() {
   const sc = s(), d = sc.day;
   if (sc.hour < 10 && !sc.done['breakfast' + d]) return homeMenu('breakfast');
   if (sc.flags.eventDone && LIFE.momPost) return LIFE.momPost();
+  if (!sc.flags.carKeys) {
+    const c = await say('mom', pick(["Don't forget to eat something green this week.", 'Your aunt says congratulations. Again. Call her.', 'I\'m proud of you. That\'s all. Go on.']), ['Love you, Mom.', 'Can I borrow the car?']);
+    if (c === 1) return giveKeys();
+    return;
+  }
   await say('mom', pick(["Don't forget to eat something green this week.", 'Your aunt says congratulations. Again. Call her.', 'I\'m proud of you. That\'s all. Go on.']));
+}
+async function giveKeys() {
+  flag('carKeys'); await say('mom', 'Keys are on the hook. Bring it back with gas in it. And no passengers who scream.');
+  toast('You can drive the family car (blue, parked out front). Walk up to it and press <b>E</b>.', 'gold', 7000);
 }
 async function devTalk() {
   const sc = s(), d = sc.day, h = sc.hour;
@@ -211,10 +220,12 @@ export async function homeMenu(force) {
   }
   const items = [{ label: h >= 20 || h < 5 ? 'Go to sleep' : 'Nap until evening', sub: h >= 20 || h < 5 ? 'Wake at 7:00 · saves the game' : 'Skip to 18:00', value: 'sleep' },
     { label: 'Watch TV', sub: 'Catch the news · 1 hour', value: 'tv' }];
+  if (!sc.flags.carKeys) items.push({ label: 'Take the car keys from the hook', sub: 'Mom won\'t mind. Probably.', value: 'keys' });
   if (LIFE.homeExtra) items.push(...LIFE.homeExtra());
   items.push({ label: 'Leave', value: null });
   const v = await menu('Home', sc.flags.eventDone ? 'Your room. Posters, a messy desk, a window that looks at the sky.' : 'Your room. Posters, a messy desk, and a graduation cap on the lamp.', items);
   if (v === 'sleep') { if (h >= 20 || h < 5) { mark('sleep'); return LIFE.onSleep(); } return LIFE.advance(18 - h, 'You crash for a few hours…'); }
+  if (v === 'keys') { flag('carKeys'); play.click(); toast('Got the car keys. The family car is the blue one parked out front: walk up to it and press <b>E</b>.', 'gold', 7000); return; }
   if (v === 'tv') { const n = sc.news[0]; await say('HB7 News', n ? `<b>${n.t}.</b> ${n.body || ''}` : 'Weather: clear skies all week.', ['Turn it off'], 'on TV'); return LIFE.advance(1); }
   if (v && LIFE.homeAct) return LIFE.homeAct(v);
 }
@@ -224,7 +235,7 @@ async function breakfast() {
   if (d === 1) { const c = await say('mom', `Morning, graduate! I still can't believe it. Eat — ${job() ? 'your first shift' : 'your first week of college'} won't start itself.`, ['Thanks, Mom. Love you.', 'Mom, I\'m 18. I\'ve got it.', 'Can I borrow the car today?']);
     if (c === 0) { rel('mom', 5, 'Said "love you" at breakfast'); await say('mom', 'Love you more. Now go.'); }
     if (c === 1) { rel('mom', -3, 'Brushed her off'); await say('mom', 'Eighteen. Still can\'t find your own socks.'); }
-    if (c === 2) { flag('carKeys'); await say('mom', 'Keys are on the hook. Bring it back with gas in it. And no passengers who scream.'); toast('You can drive the family car (blue, out front). Press E next to it.', 'gold', 6000); } return; }
+    if (c === 2) await giveKeys(); return; }
   if (d === 2) { const c = await say('mom', 'I\'m on nights at Halden General this week. Lock up, okay? And did you see the news? Something about the sun.', ['I\'ll be careful.', 'The sun\'s fine, Mom.']); rel('mom', c ? 0 : 3); flag('carKeys'); return; }
   if (d === 3) { const c = await say('mom', 'Birds flying in circles over the bay all night. Your grandmother would have called that a sign.', ['A sign of what?', 'It\'s probably the weather.']);
     await say('mom', c ? 'Probably. Still. Be home early tonight.' : 'That everything is about to change. She said that a lot, to be fair.'); rel('mom', 2, c ? '' : 'Asked about grandma\'s signs'); return; }

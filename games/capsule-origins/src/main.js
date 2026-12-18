@@ -115,7 +115,7 @@ function candidates() {
   for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d < 2.6) out.push({ d, label: L.name, sub: L.kind === 'station' ? 'Ride the subway' : 'Go in', act: () => useLocation(L) }); }
   for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8) out.push({ d: d - 0.5, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
   for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r) out.push({ d: d - 1, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
-  const car = nearestCar(px, pz, 3.6, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys first', act: () => enterCar(car), disabled: !sc.flags.carKeys });
+  const car = nearestCar(px, pz, 3.6, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
   if (!out.length) { const c = nearestCitizen(px, pz, 2); if (c) out.push({ d: 3, label: 'Say hi', act: () => chat(c) }); }
   return out.sort((a, b) => a.d - b.d);
 }
@@ -127,7 +127,7 @@ async function chat(c) {
   const lines = sc.flags.eventDone ? post2 : pre; if (sc.suitOn && sc.flags.eventDone) { const fan = sc.approval >= 0; return say('Citizen', fan ? pick(['Oh my God. Can I get a selfie?!', 'Thank you. For everything. Seriously.', 'My kid has your poster!']) : pick(['Stay away from me!', 'Freak. We were fine before you.', 'Are you going to hurt someone?']), ['…'], 'passer-by'); }
   await say('Citizen', pick(lines), ['…'], 'passer-by');
 }
-function enterCar(c) { if (!S.cur.flags.carKeys) { toast('You need the keys. Ask Mom at breakfast.'); return; } P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
+function enterCar(c) { if (!S.cur.flags.carKeys) { toast('You need the keys. Ask Mom, or grab them from the hook at home.'); return; } P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
 function exitCar() { const c = P.car; P.car = null; c.v = 0; c.parked = true; P.mesh.visible = true; placePlayer(c.pos.x + Math.cos(c.yaw) * 2.4, c.pos.z - Math.sin(c.yaw) * 2.4, c.yaw); loop('engine', 0); play.door(); }
 let busy = false;
 async function runAct(c) { if (busy) return; busy = true; try { await c.act(); } catch (e) { console.error(e); } busy = false; }
