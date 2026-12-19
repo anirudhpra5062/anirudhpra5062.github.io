@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
 
 export const ENV = { cover: 0.25, gloom: 0, fogK: 0, wind: 0.35, windDir: 0.6, wet: 0, rain: 0, hour: 8, aurora: 0, vortex: 0, cracks: 0, blackout: 0, flash: 0, tint: 0, night: 0, lightK: 1 };
-const VORTEX = new THREE.Vector3(60, 420, -320).normalize();
+const VORTEX = new THREE.Vector3(60, 250, -340).normalize(); // about 36° up: high enough to tower over the city, low enough to frame with it
 
 const skyU = { sunDir: { value: new THREE.Vector3() }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, night: { value: 0 }, aurora: { value: 0 }, vortex: { value: 0 }, cracks: { value: 0 }, time: { value: 0 }, vdir: { value: VORTEX }, flash: { value: 0 }, cover: { value: 0.25 }, gloom: { value: 0 }, wind: { value: 0.35 } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 48, 24), new THREE.ShaderMaterial({

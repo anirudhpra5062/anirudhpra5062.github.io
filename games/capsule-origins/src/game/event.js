@@ -48,13 +48,19 @@ export function startEvent() {
   for (const a of ACTORS) if (!a.hidden) { a.face = new THREE.Vector3(P.pos.x + VORTEX_DIR.x * 400, 0, P.pos.z + VORTEX_DIR.z * 400); a.goal = null; }
   CAM.override = (dt, t) => {
     const k = EV.t, base = P.pos, d = VORTEX_DIR;
-    // start low behind the player looking up at the sky, slowly orbit, then push in
-    const a = Math.atan2(d.x, d.z) + Math.PI + 0.35 + Math.sin(k * 0.08) * 0.4, r = lerp(8, 4.5, smooth(20, 32, k));
-    camPos.set(base.x + Math.sin(a) * r, base.y + 2.1 + (EV.lift || 0), base.z + Math.cos(a) * r);
-    look.set(base.x + d.x * 100, base.y + 1.6 + d.y * 100 * lerp(0.08, 0.38, smooth(4, 14, k)), base.z + d.z * 100);
-    if (k > 29) look.lerp(new THREE.Vector3(base.x, base.y + 1.4, base.z), smooth(29, 31, k));
+    // 0-3 s: low behind the player, tilting up at the glowing sky.
+    // 3-11 s: a crane shot rises high above the rooftops so the vortex, the cracks, the blackout and the
+    // falling objects all play out over the whole skyline instead of behind buildings.
+    // 27-31 s: back down to the player for the moment the light hits them.
+    const rise = smooth(2.5, 11, k) * (1 - smooth(26.5, 30.5, k));
+    const hd = Math.atan2(d.x, d.z) + Math.sin(k * 0.07) * 0.22 * rise;          // heading toward the vortex, slow drift
+    const back = lerp(8, 4.5, smooth(20, 32, k)) + rise * 170;
+    camPos.set(base.x - Math.sin(hd) * back, base.y + 2.1 + (EV.lift || 0) + rise * 210, base.z - Math.cos(hd) * back);
+    const pitch = lerp(lerp(0.12, 0.62, smooth(0.5, 3, k)), 0.2, rise);           // radians above the horizon
+    look.set(camPos.x + Math.sin(hd) * Math.cos(pitch) * 100, camPos.y + Math.sin(pitch) * 100, camPos.z + Math.cos(hd) * Math.cos(pitch) * 100);
+    if (k > 29) look.lerp(up.set(base.x, base.y + 1.4, base.z), smooth(29, 31, k));
     camera.position.copy(camPos); if (CAM.shake > 0) { camera.position.x += (Math.random() - 0.5) * CAM.shake; camera.position.y += (Math.random() - 0.5) * CAM.shake; CAM.shake = Math.max(0, CAM.shake - dt); }
-    camera.lookAt(look); camera.fov = lerp(camera.fov, 55, dt); camera.updateProjectionMatrix();
+    camera.lookAt(look); camera.fov = lerp(camera.fov, rise > 0.3 ? 62 : 55, dt); camera.updateProjectionMatrix();
   };
 }
 export function updateEvent(dt, t) {
