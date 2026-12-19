@@ -4,6 +4,7 @@ import { $ } from '../engine/core.js';
 import { objectives } from '../game/scenario.js';
 import { itemName, FX } from '../game/world.js';
 import { FLOORS } from '../world/hotel.js';
+import { foundClues } from '../world/clues.js';
 
 let lastObj = '', lastInv = '', shownMsg = 0, mapOpen = false, journal = false;
 export const HUD = { mapOpen: () => mapOpen, toggleMap() { mapOpen = !mapOpen; $('map').classList.toggle('show', mapOpen); }, toggleJournal() { journal = !journal; $('obj').classList.toggle('full', journal); lastObj = ''; } };
@@ -21,10 +22,11 @@ export function updateHUD(S, D, M, P, I, me, inv) {
   $('clock').textContent = fmt(left); $('clock').classList.toggle('urgent', left < 300);
   $('where').textContent = `${FLOORS.find(f => f[0] === floorOf(P.y))[2]} · ${placeName(M, P.x, P.y, P.z)}`;
   // objectives
-  const ob = objectives(S); const key = JSON.stringify(ob) + journal;
+  const ob = objectives(S), cl = foundClues(); const key = JSON.stringify(ob) + journal + cl.length;
   if (key !== lastObj) {
     lastObj = key; const firstOpen = ob.findIndex(o => !o.done);
     $('obj').innerHTML = `<h3>Objectives <small>J</small></h3>` + ob.map((o, i) => (journal || !o.done || i === ob.length - 1) && (journal || i <= firstOpen + 1 || firstOpen < 0) ? `<div class="o ${o.done ? 'done' : ''}">${o.text}${o.sub && (journal || i === firstOpen) ? `<div class="subs">${o.sub.map(s => `<div class="${s[1] ? 'done' : ''}">${s[0]}</div>`).join('')}</div>` : ''}</div>` : '').join('');
+    $('obj').innerHTML += journal ? (cl.length ? `<h3>Clues found</h3>` + cl.map(c => `<div class="o clue">${c.short}</div>`).join('') : `<h3>Clues found</h3><div class="o clue">None yet. Staff leave notes, boards and memos around the hotel: look for them and read them (E).</div>`) : (cl.length ? `<div class="cluehint">${cl.length} clue${cl.length > 1 ? 's' : ''} found · <kbd>J</kbd> to review</div>` : '');
   }
   // prompt
   $('prompt').innerHTML = I.prompt ? `<b>${I.holdNeed ? 'Hold' : ''} <kbd>E</kbd></b> ${I.prompt}${I.sub ? `<small>${I.sub}</small>` : ''}` : '';

@@ -32,7 +32,9 @@ function gain(v = 0) { const g = ctx.createGain(); g.gain.value = v; return g; }
 const L = {};
 function buildLoops() {
   // rain: bright hiss, and a lower patter
-  L.rain = gain(); { const s = src(noiseBuf), f = filt('highpass', 2200), f2 = filt('lowpass', 9000); s.connect(f); f.connect(f2); f2.connect(L.rain); L.rain.connect(outBus); }
+  // rain: a soft, wide wash rather than a hiss (the sharp top end is rolled off), plus a gentle low patter
+  L.rain = gain(); { const s = src(noiseBuf), f = filt('highpass', 450), f2 = filt('lowpass', 3200), f3 = ctx.createBiquadFilter(); f3.type = 'peaking'; f3.frequency.value = 1100; f3.Q.value = 0.6; f3.gain.value = -4;
+    const s2 = src(brownBuf), p = filt('lowpass', 600), pg = gain(0.5); s.connect(f); f.connect(f2); f2.connect(f3); f3.connect(L.rain); s2.connect(p); p.connect(pg); pg.connect(L.rain); L.rain.connect(outBus); }
   // wind: brown noise through a wandering bandpass
   L.wind = gain(); { const s = src(brownBuf), f = filt('bandpass', 400, 0.7); s.connect(f); f.connect(L.wind); L.wind.connect(outBus); L.windF = f; }
   // surf: deep brown rumble that swells

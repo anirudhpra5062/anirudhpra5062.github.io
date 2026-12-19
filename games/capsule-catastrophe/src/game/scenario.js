@@ -1,5 +1,6 @@
 // The escape scenario: shared match state, the host's rules for every action, the objective list,
 // and the documents players read. Only the host runs apply()/tick(); everyone else just reads S.
+import { CLUES } from '../world/clues.js';
 import { rng } from '../engine/core.js';
 
 export const BREAKERS = [
@@ -168,6 +169,7 @@ export function objectives(S) {
 
 export function docText(id, S) {
   const c = S.c;
+  if (String(id).startsWith('clue:')) { const k = CLUES[id.slice(5)]; return k && { title: k.title, body: k.body }; }
   switch (id) {
     case 'note': return { title: 'Sticky note (reception)', body: 'Night porter —\nSecurity office door = the year we opened.\nDon’t write it down again!!  — M.' };
     case 'plaque': return { title: 'Brass plaque', body: 'THE AZURE COVE\nBeach Resort & Spa\nEST. 1987' };

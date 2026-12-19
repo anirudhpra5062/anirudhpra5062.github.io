@@ -1,4 +1,5 @@
 // What the player is looking at, what pressing or holding E does to it, and the prompt shown for it.
+import { readClue } from '../world/clues.js';
 import * as THREE from 'three';
 import { camera } from '../engine/core.js';
 import { rayHit } from '../engine/physics.js';
@@ -78,7 +79,7 @@ function describe(c, S) {
   }
   if (c.type === 'spot') {
     const s = c.s, f = S.f;
-    if (s.read) return { label: `Read: ${s.label}`, run: () => openPanel('doc', { doc: s.read }) };
+    if (s.read) return { label: `Read: ${s.label}`, run: () => { readClue(s.read); openPanel('doc', { doc: s.read }); } };
     switch (s.id) {
       case 'fusebox': return { label: 'Fuse board', sub: `${f.fuses.filter(Boolean).length}/3 fuses fitted`, run: () => openPanel('fuses') };
       case 'breakers': return { label: 'Breaker panel', run: () => openPanel('breakers') };

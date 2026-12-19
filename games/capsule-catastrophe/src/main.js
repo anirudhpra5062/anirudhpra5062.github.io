@@ -9,6 +9,7 @@ import { buildWater, updateWater, waterAt, W } from './world/water.js';
 import { buildEnvironment, updateEnvironment, setFlashlights, ENV } from './world/environment.js';
 import { updateDetails } from './world/details.js';
 import { updateOutside } from './world/outside.js';
+import { resetClues } from './world/clues.js';
 import { initCinema, updateCinema } from './engine/cinema.js';
 import { initFX, updateFX } from './game/fx.js';
 import { DISASTERS } from './game/disasters/index.js';
@@ -69,6 +70,7 @@ setInterval(() => { // lobby list and client start
 
 // ---------------------------------------------------------------- match start: intro cinematic, then play
 function begin(seed) {
+  resetClues();
   if (NET.host) { G.S = newState(seed, M); G.S.np = Math.max(1, memberIds().length); share({ S: G.S }); }
   G.R = rng(seed); G.mode = 'play'; G.intro = 12; G.outro = 0; G.cctv = null; G.idx = Math.max(0, memberIds().indexOf(me()));
   show(null); $('hud').classList.add('show');
@@ -101,7 +103,7 @@ onTick((dt, t) => {
   if (G.mode === 'menu') { // slow orbit of the resort behind the menu
     menuT += dt; const a = menuT * 0.04; camera.position.set(Math.sin(a) * 70, 24, 40 + Math.cos(a) * 60); camera.lookAt(0, 4, 0);
     syncWorld(S, dt, t, me()); updateWater(dt, t); updateEnvironment(dt, t, camera); updateDetails(dt, t, S); updateOutside(dt, t, null); updateFX(dt, t, S, false); updateCinema(dt, t); updateAudio(dt, t, { urgency: 0.05 });
-    loop('rain', 0.25); loop('wind', 0.25); loop('surf', 0.35); loop('music', 0.4); return;
+    loop('rain', 0.1); loop('wind', 0.25); loop('surf', 0.35); loop('music', 0.4); return;
   }
   // ----- shared state
   if (NET.host) {
@@ -180,7 +182,7 @@ function respawn(S) {
 function audioFrame(dt, t, S) {
   AU.indoor = ENV.indoor;
   const st = D.storm(S.t), urg = G.mode === 'play' ? D.urgency(S.t) : 0.05;
-  loop('rain', 0.25 + st * 0.5); loop('wind', 0.2 + st * 0.5); loop('surf', 0.3 + (S.t > 300 ? 0.5 : 0) + st * 0.2);
+  loop('rain', 0.09 + st * 0.2); loop('wind', 0.2 + st * 0.5); loop('surf', 0.3 + (S.t > 300 ? 0.5 : 0) + st * 0.2);
   const w = waterAt(P.x, P.y + 0.5, P.z); const nearWater = w > P.y - 0.2 && w < P.y + 3;
   loop('flood', nearWater && S.t > 330 ? 0.25 : 0); loop('under', P.under ? 0.8 : 0);
   loop('hum', S.f.g.run === 1 && P.y < 0 ? 0.25 : S.f.power === 'gen' ? 0.04 : 0);

@@ -12,6 +12,7 @@ import { buildRoof } from './roof.js';
 import { buildSite } from './site.js';
 import { buildDetails } from './details.js';
 import { buildOutside } from './outside.js';
+import { buildClues } from './clues.js';
 
 export const Y = { B1: -4, L: 0, F2: 4, F3: 8, R: 12 };
 export const FLOORS = [['B1', -4, 'Basement'], ['L', 0, 'Lobby level'], ['F2', 4, 'Floor 2'], ['F3', 8, 'Floor 3'], ['R', 12, 'Roof']];
@@ -109,7 +110,7 @@ export function buildHotel(scene, seed = 1) {
   M.rooms.push({ f: '*', name: 'Lift shafts', r: [-3, -12, 3, -9.6] });
 
   // ---------------------------------------------------------------- the floors
-  buildB1(X); buildL(X); buildUpper(X, 'F2'); buildUpper(X, 'F3'); buildRoof(X); buildSite(X); buildOutside(X.K); buildDetails(X);
+  buildB1(X); buildL(X); buildUpper(X, 'F2'); buildUpper(X, 'F3'); buildRoof(X); buildSite(X); buildClues(X); buildOutside(X.K); buildDetails(X);
 
   // ---------------------------------------------------------------- flood zones (each floods on its own; levels are absolute heights)
   M.zones = [
