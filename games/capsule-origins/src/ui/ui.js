@@ -47,8 +47,11 @@ export function closePanel() { if (!UI.open) return; UI.open = null; $('panel').
 export function menu(title, text, items) {
   return new Promise(res => {
     let done = false; const fin = v => { if (done) return; done = true; res(v); };
-    openPanel(`<h2>${title}</h2>${text ? `<p>${text}</p>` : ''}<div class="opts">${items.map((it, i) => `<button data-i="${i}" ${it.disabled ? 'disabled' : ''}>${it.label}${it.sub ? `<small>${it.sub}</small>` : ''}</button>`).join('')}</div>`,
-      p => p.querySelectorAll('.opts button').forEach(b => b.onclick = () => { play.click(); const v = items[+b.dataset.i].value; fin(v); closePanel(); }), () => fin(null));
+    // the main choice (first one you can pick that does something) glows gold; number keys pick, like dialogue
+    const main = items.findIndex(it => !it.disabled && it.value != null);
+    const key = e => { if (e.repeat) return; const n = parseInt(e.key); if (n >= 1 && n <= items.length && !items[n - 1].disabled) { e.preventDefault(); play.click(); fin(items[n - 1].value); closePanel(); } else if ((e.code === 'Enter' || e.code === 'KeyE') && main >= 0) { e.preventDefault(); play.click(); fin(items[main].value); closePanel(); } };
+    openPanel(`<h2>${title}</h2>${text ? `<p>${text}</p>` : ''}<div class="opts">${items.map((it, i) => `<button data-i="${i}" class="${i === main ? 'hl' : ''}" ${it.disabled ? 'disabled' : ''}><kbd>${i + 1}</kbd>${it.label}${it.sub ? `<small>${it.sub}</small>` : ''}</button>`).join('')}</div>`,
+      p => { p.querySelectorAll('.opts button').forEach(b => b.onclick = () => { play.click(); const v = items[+b.dataset.i].value; fin(v); closePanel(); }); setTimeout(() => { if (!done) addEventListener('keydown', key); }, 200); }, () => { removeEventListener('keydown', key); fin(null); });
   });
 }
 

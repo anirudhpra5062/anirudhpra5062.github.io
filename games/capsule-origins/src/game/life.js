@@ -28,7 +28,7 @@ export function initLife(deps) {
 function whereIs(id, h, d) {
   const sc = s(), post = sc.flags.eventDone;
   if (id === 'mom') { if (sc.flags.momTaken && !sc.flags.momSaved) return null; if ((h >= 6.8 && h < 9) || (h >= 17.5 && h < 21.5)) return { x: CITY.homeDoor.x + 1.6, z: CITY.homeDoor.z - 0.8, face: P.pos }; return null; }
-  if (id === 'dev') { if (sc.flags.devHurt) return null; const c = LOC.court; if (h >= 15.5 && h < 20) return { x: c.x - 3, z: c.z - 8, anim: 'shoot' }; if (d % 7 >= 5 && h >= 11 && h < 15) return { x: LOC.mall.x + 3, z: LOC.mall.z + 2 }; return null; }
+  if (id === 'dev') { if (sc.flags.devHurt) return null; const c = LOC.court; if (h >= 15 && h < 20) return { x: c.x - 3, z: c.z - 8, anim: 'shoot' }; if (d % 7 >= 5 && h >= 11 && h < 15) return { x: LOC.mall.x + 3, z: LOC.mall.z + 2 }; return null; }
   if (id === 'jordan') { const L = job() ? LOC.cafe : LOC.uni; if (h >= 8.5 && h < 15 && d % 7 < 5) return { x: L.x + 2.5, z: L.z + (L.line === 'z' ? 0.8 : 0) }; if (h >= 17 && h < 19 && d >= 2) return { x: LOC.diner.x - 3, z: LOC.diner.z + 0.5 }; return null; }
   if (id === 'kira') { if (!post) return null; if (h >= 10 && h < 18) return { x: LOC.news.x + 3, z: LOC.news.z + 0.6 }; return null; }
   if (id === 'ortiz') { if (!post) return null; if (h >= 9 && h < 18) return { x: LOC.police.x + 2, z: LOC.police.z + 0.6 }; return null; }
@@ -48,7 +48,7 @@ export function updateLife(dt, t) {
   setGoal(dayName(d) + ' · Day ' + d, todo().filter(i => !i.done).slice(0, 4));
 }
 const TIMED = [
-  { id: 'welcome', day: 1, h: 7, run: () => { msg('Dev', "yo graduate 🎓 courts after 4? loser buys at Lucky's"); journal('Graduated. Officially an adult. Mom cried twice.'); } },
+  { id: 'welcome', day: 1, h: 7, run: () => { msg('Dev', "yo graduate 🎓 courts after 3? loser buys at Lucky's"); journal('Graduated. Officially an adult. Mom cried twice.'); } },
   { id: 'n1', day: 1, h: 7.2, run: () => { news('Harbors win 4th straight at Halden Arena', 'Big crowds expected for Tuesday night\'s game.'); post('maplegrrl', 'graduation pics are up!! class of the year fr', '#HBgrads', 212); post('haldenbayeats', "Lucky's Diner turns 40 this week. Free pie with every burger.", '#halden', 980); } },
   { id: 'n2', day: 2, h: 7, run: () => { news('Observatories report "unusual" solar readings', 'Scientists say there is no cause for concern.'); post('stargazer_jo', 'anyone else\'s compass app spinning?? mine says north is the mall', '', 31); msg('Dev', 'Harbors game tonight 7pm, I got 2 tickets. you in?'); } },
   { id: 'n3', day: 3, h: 7, run: () => { news('Auroras seen as far south as Texas', 'Birds circling over Halden Bay in "unprecedented" numbers.'); post('portside_mike', 'why are ALL the gulls flying in a circle over pier 9. this is a horror movie', '#HaldenBay', 4300); msg('Dev', 'birthday dinner Lucky\'s 7:30 tonight. be there or be a square. (Jordan\'s coming too)'); } },
@@ -65,8 +65,8 @@ export function todo() {
   const day = (k, t, until, at) => { if (until && sc.hour >= until && !dn[k + d]) return; L.push({ t, done: !!dn[k + d], at }); };
   if (!sc.flags.eventDone) {
     day('breakfast', 'Breakfast with Mom (home, before 9:00)', 9, 'home');
-    if (d % 7 < 5) day('work', job() ? 'Barista shift at Grindhouse Coffee (8:00–14:00)' : 'Class at Halden University (9:00–15:00)', job() ? 14 : 15, job() ? 'cafe' : 'uni');
-    if (d === 1) { day('hoops', 'Shoot hoops with Dev at Riverside Courts (after 16:00)', 0, 'court'); day('diner', "Dinner at Lucky's Diner", 0, 'diner'); }
+    if (d % 7 < 5) day('work', job() ? 'Barista shift at Grindhouse Coffee (go any time before 14:00)' : 'Class at Halden University (go any time before 15:00)', job() ? 14 : 15, job() ? 'cafe' : 'uni');
+    if (d === 1) { day('hoops', 'Shoot hoops with Dev at Riverside Courts (after 15:00)', 0, 'court'); day('diner', "Dinner at Lucky's Diner", 0, 'diner'); }
     if (d === 2) { day('gym', 'Work out at Iron Temple Gym', 0, 'gym'); day('mall', 'Pick something up at Bayfront Mall', 0, 'mall'); day('arena', 'Harbors game with Dev at Halden Arena (19:00)', 22, 'arena'); }
     if (d === 3) { day('cinema', 'Catch a movie at Starlight Cinema', 0, 'cinema'); day('bday', "Dev's birthday dinner at Lucky's (19:30)", 0, 'diner'); }
     day('sleep', 'Go home and sleep', 0, 'home');
@@ -133,21 +133,23 @@ export async function useLocation(L) {
     case 'home': return homeMenu();
     case 'cafe': {
       const items = [];
-      if (job() && h >= 7.5 && h < 13 && d % 7 < 5 && !sc.done['work' + d]) items.push({ label: 'Start your shift', sub: 'Until 14:00 · pays $45 + tips', value: 'shift' });
+      if (job() && h >= 6 && h < 14 && d % 7 < 5 && !sc.done['work' + d]) items.unshift({ label: 'Start your shift', sub: 'One rush hour, then the day skips to 14:00 · pays $45 + tips', value: 'shift' });
       items.push({ label: 'Buy a coffee ($4)', sub: '+15 energy', value: 'coffee', disabled: sc.money < 4 }, { label: 'Leave', value: null });
       const v = await menu('Grindhouse Coffee', 'Exposed brick, chalkboard menu, a playlist that is 70% lo-fi.', items);
       if (v === 'coffee') { sc.money -= 4; sc.energy = Math.min(100, sc.energy + 15); play.cash(); toast('Oat latte. Life restored. (+15 energy)'); }
-      if (v === 'shift') { const tips = await barista(); sc.money += 45 + tips; mark('work'); play.cash(); toast(`Shift done. +$${45 + tips}`, 'gold'); rel('jordan', 2); LIFE.advance(Math.max(1, 14 - sc.hour), 'You work the rest of the shift…'); }
+      if (v === 'shift') { const tips = await barista(); sc.money += 45 + tips; mark('work'); play.cash(); toast(`Shift done. +$${45 + tips}`, 'gold'); rel('jordan', 2); LIFE.advance(Math.max(0.5, 14 - sc.hour), 'You work the rest of the shift…'); }
       return;
     }
     case 'uni': {
-      if (!job() && h >= 8.5 && h < 14 && d % 7 < 5 && !sc.done['work' + d]) { const ok = await menu('Halden University', 'Intro to Physics, Room 204.', [{ label: 'Go to class', sub: 'Until about 15:00', value: 1 }, { label: 'Skip it', value: null }]);
-        if (ok) { const sc2 = await quiz(); sc.stats.smarts += 1 + sc2; mark('work'); toast(`Class done. Smarts +${1 + sc2}`, 'gold'); LIFE.advance(Math.max(1, 15 - sc.hour), 'The lecture drags on…'); } return; }
+      if (!job() && h >= 6 && h < 15 && d % 7 < 5 && !sc.done['work' + d]) { const ok = await menu('Halden University', h < 8.5 ? 'Intro to Physics, Room 204. You\'re early, but the door is open.' : 'Intro to Physics, Room 204.', [{ label: 'Go to class now', sub: 'A quick pop quiz, then the day skips to 15:00', value: 1 }, { label: 'Not yet', value: null }]);
+        if (ok) { const sc2 = await quiz(); sc.stats.smarts += 1 + sc2; mark('work'); toast(`Class done. Smarts +${1 + sc2}`, 'gold'); LIFE.advance(Math.max(0.5, 15 - sc.hour), 'The lecture drags on…'); } return; }
       return menu('Halden University', h < 22 ? 'Students everywhere. Someone is playing guitar on the quad, badly.' : 'The campus is dark and quiet.', [{ label: 'Leave', value: null }]);
     }
     case 'court': {
       if (LIFE.people.dev && !LIFE.people.dev.hidden) return talkTo('dev');
-      const v = await menu('Riverside Courts', 'Nobody here. The nets are half torn.', [{ label: 'Shoot around alone', sub: '+fitness, 30 min', value: 1 }, { label: 'Leave', value: null }]);
+      const early = !sc.flags.devHurt && h >= 6 && h < 15 && !sc.done['hoops' + d];
+      const v = await menu('Riverside Courts', early ? 'Nobody here yet. Dev said after 3.' : 'Nobody here. The nets are half torn.', [...(early ? [{ label: 'Wait for Dev', sub: 'Skip ahead to 15:00', value: 'wait' }] : []), { label: 'Shoot around alone', sub: '+fitness, 30 min', value: 1 }, { label: 'Leave', value: null }]);
+      if (v === 'wait') { await LIFE.advance(15 - sc.hour, 'You shoot free throws until Dev shows up…'); if (LIFE.people.dev && !LIFE.people.dev.hidden) return talkTo('dev'); return; }
       if (v) { await hoops(true); sc.stats.fit += 1; LIFE.advance(0.5); } return;
     }
     case 'gym': {

@@ -141,7 +141,7 @@ export function makeCar(col = 0, kind = 'car') {
 export function dispatch(kind, x, z, onArrive) {
   const model = kind === 'fire' ? MODEL.fire : kind === 'ambulance' ? MODEL.kestrel_cargo_ambulance : Math.random() < 0.5 ? MODEL.kestrel_interceptor : MODEL.tamura_trailhawk_patrol;
   const c = spawnAround({ x, z }, 110, 220, model); if (!c) return null;
-  c.target = { x, z, onArrive }; c.responding = true; c.vmax *= 1.25; return c;
+  c.target = { x, z, onArrive }; c.responding = true; c.vmax *= 1.25; c.respondT = 75; c.siren = Math.random() < 0.45; return c;
 }
 // a delivery van or anything else can stop at the kerb with hazards on for a while
 export function pullOver(c, dur, hazard = true) { c.parkT = dur; c.latT = CURB; c.hazard = hazard ? dur : 0; c.blocker = true; }
@@ -172,12 +172,12 @@ export function updateTraffic(dt, t) {
   for (const c of CARS) {
     if (c.thrown) { stepThrown(c, tdt); continue; }
     if (c === P.car) { drive(c, dt); continue; }
-    if (c.bars && (c.responding || c.kind === 'school' && c.busT > 0)) { c.bars[0].color.setHex(flash ? 0xff1a1a : 0x2a0404); if (c.bars[1]) c.bars[1].color.setHex(!flash ? (c.emergency === 'police' ? 0x2a5aff : 0xff1a1a) : 0x04082a); }
+    if (c.bars && (c.responding && !c.arrived || c.kind === 'school' && c.busT > 0)) { c.bars[0].color.setHex(flash ? 0xff1a1a : 0x2a0404); if (c.bars[1]) c.bars[1].color.setHex(!flash ? (c.emergency === 'police' ? 0x2a5aff : 0xff1a1a) : 0x04082a); }
     else if (c.bars) { c.bars[0].color.setHex(0x3a0a0a); if (c.bars[1]) c.bars[1].color.setHex(c.emergency === 'police' ? 0x0a0a3a : 0x3a0a0a); }
     if (!c.traffic || c.held) continue;
     step(c, tdt, t, focus, night, flash);
   }
-  loop('siren', sirenNear < 160 ? 0.1 * (1 - sirenNear / 160) : 0);
+  loop('siren', sirenNear < 120 ? 0.07 * (1 - sirenNear / 120) : 0);
 }
 
 const F = new THREE.Vector3();
@@ -207,7 +207,8 @@ function step(c, dt, t, focus, night, flash) {
   // everyone else pulls over for a siren coming up behind
   if (!c.responding) for (const o of near(c.pos.x, c.pos.z)) { if (!o.responding || o === c) continue; const dx = c.pos.x - o.pos.x, dz = c.pos.z - o.pos.z, of = Math.sin(o.yaw) * dx + Math.cos(o.yaw) * dz, sd = Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw));
     if (of > 0 && of < 45 && sd < 6) { c.yieldT = 2.5; } }
-  if (c.responding) { const d = Math.hypot(c.pos.x - focus.x, c.pos.z - focus.z); sirenNear = Math.min(sirenNear, d); }
+  if (c.responding && !c.arrived && (c.respondT -= dt) <= 0) { c.responding = false; c.vmax /= 1.25; } // gave up, carry on as normal traffic
+  if (c.responding && c.siren && !c.arrived) { const d = Math.hypot(c.pos.x - focus.x, c.pos.z - focus.z); sirenNear = Math.min(sirenNear, d); }
 
   // on the straight: signals, turning and kerbside stops
   if (!c.turn) {

@@ -10,29 +10,91 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 export const ENV = { cover: 0.25, gloom: 0, fogK: 0, wind: 0.35, windDir: 0.6, wet: 0, rain: 0, hour: 8, aurora: 0, vortex: 0, cracks: 0, blackout: 0, flash: 0, tint: 0, night: 0, lightK: 1 };
 const VORTEX = new THREE.Vector3(60, 420, -320).normalize();
 
-const skyU = { sunDir: { value: new THREE.Vector3() }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, night: { value: 0 }, aurora: { value: 0 }, vortex: { value: 0 }, cracks: { value: 0 }, time: { value: 0 }, vdir: { value: VORTEX }, flash: { value: 0 }, cover: { value: 0.25 }, gloom: { value: 0 } };
+const skyU = { sunDir: { value: new THREE.Vector3() }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, night: { value: 0 }, aurora: { value: 0 }, vortex: { value: 0 }, cracks: { value: 0 }, time: { value: 0 }, vdir: { value: VORTEX }, flash: { value: 0 }, cover: { value: 0.25 }, gloom: { value: 0 }, wind: { value: 0.35 } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 48, 24), new THREE.ShaderMaterial({
   uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }',
   fragmentShader: `
-  uniform vec3 sunDir, top, hor, vdir; uniform float night, aurora, vortex, cracks, time, flash, cover, gloom; varying vec3 vD;
+  uniform vec3 sunDir, top, hor, vdir; uniform float night, aurora, vortex, cracks, time, flash, cover, gloom, wind; varying vec3 vD;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+  float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-  float fbm(vec2 p){ float a = .5, s = 0.; for(int i=0;i<5;i++){ s += a*n2(p); p *= 2.03; a *= .5; } return s; }
+  const mat2 R = mat2(1.6, 1.2, -1.2, 1.6);
+  float fbm(vec2 p){ float a = .5, s = 0.; for(int i=0;i<5;i++){ s += a*n2(p); p = R*p; a *= .5; } return s; }
+  float fbm3(vec2 p){ float a = .5, s = 0.; for(int i=0;i<3;i++){ s += a*n2(p); p = R*p; a *= .5; } return s; }
   void main(){
-    vec3 d = normalize(vD); float y = max(d.y, 0.);
-    vec3 c = mix(hor, top, pow(y, .55));
-    // sun and its glow
-    float sd = max(dot(d, sunDir), 0.); c += vec3(1.,.8,.55) * pow(sd, 600.) * 6. * (1.-night) + vec3(1.,.6,.3) * pow(sd, 8.) * .35 * (1.-night) * (1. - smoothstep(.0,.5,sunDir.y)*.6);
-    // moon
-    float md = max(dot(d, -sunDir), 0.); c += vec3(.85,.9,1.) * smoothstep(.9994,.9996,md) * night * 1.2;
-    // stars
-    vec2 sp = vec2(atan(d.z, d.x) * 700., d.y * 1100.); float st = h(floor(sp)); c += vec3(step(.9975, st) * night * smoothstep(0.,.3,y) * (0.5 + .5 * sin(time * 3. + st * 90.)));
-    // clouds: thin fbm wisps
-    vec2 cp = d.xz / (d.y + .12) * 1.4 + vec2(time * .004, 0.); vec2 cp2 = d.xz / (d.y + .12) * .7 + vec2(time * .007, time * .002); float fb = mix(fbm(cp), fbm(cp2), .45);
-    float cl = smoothstep(.62 - cover * .55, .9 - cover * .35, fb) * smoothstep(0., .18 + (1. - cover) * .07, d.y);
-    vec3 cc = mix(mix(vec3(1.,.97,.94), vec3(.52,.55,.6), gloom), vec3(.08,.09,.13), night); cc *= .82 + .18 * smoothstep(.4, .9, fb) * (1. - gloom * .6);
-    c = mix(c, cc * (1. + flash), cl * (.55 + cover * .43));
+    vec3 d = normalize(vD); float y = d.y, yy = max(y, 0.);
+    float sh = sunDir.y, day = 1. - night;
+    float golden = smoothstep(.42, .04, sh) * smoothstep(-.2, -.02, sh);   // low sun: golden hour
+    float dusk = smoothstep(.06, -.12, sh) * smoothstep(-.38, -.12, sh);   // sun just below the horizon: blue hour
+    float sd = dot(d, sunDir), sdp = max(sd, 0.);
+    float az = dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)); // 1 = toward the sun
+    // the dome: deep zenith, pale hazy horizon
+    vec3 c = mix(hor, top, pow(yy, .42));
+    vec3 warm = mix(vec3(1., .58, .26), vec3(1., .34, .16), smoothstep(.16, -.06, sh));
+    float band = exp(-yy * 6.5);
+    c = mix(c, warm, band * golden * (.3 + .7 * pow(az * .5 + .5, 2.2)) * .9);
+    c = mix(c, vec3(.95, .42, .36), band * dusk * pow(az * .5 + .5, 3.) * .6);
+    // opposite the sun: the pink belt of Venus over the blue shadow of the earth
+    float anti = smoothstep(.2, -.8, az);
+    c += vec3(.5, .24, .34) * exp(-pow((yy - .13) / .08, 2.)) * (golden * .6 + dusk) * anti * .45;
+    c = mix(c, c * vec3(.5, .58, .82), exp(-yy * 22.) * dusk * anti * .7);
+    // glow around the sun and the disc itself
+    vec3 sunC = mix(vec3(1., .9, .72), warm, golden);
+    c += sunC * (pow(sdp, 10.) * .32 + pow(sdp, 80.) * .55 + pow(sdp, 900.) * 1.2) * day * (1. - gloom * .8);
+    c += mix(vec3(1., .97, .9), vec3(1., .62, .32), golden) * smoothstep(.99955, .99982, sd) * 5. * day * (1. - gloom);
+    // night: stars of different colours and brightness, the Milky Way, the moon
+    if (night > .01 && y > -.05) {
+      vec3 mwN = normalize(vec3(.42, .5, .76)); float mwd = dot(d, mwN);
+      vec2 mp = vec2(atan(d.z, d.x) * 1.7, d.y * 2.4) + vec2(mwd * 3.);
+      float core = exp(-mwd * mwd * 16.), mw = core * (fbm(mp * 2.2 + 7.) * .85 + .15);
+      float lanes = smoothstep(.48, .72, fbm(mp * 5.5 + 2.)) * exp(-mwd * mwd * 70.);
+      vec3 mwC = mix(vec3(.26, .27, .42), vec3(.42, .34, .36), fbm3(mp * 3.)) * mw * (1. - lanes * .8);
+      float vis = night * smoothstep(0., .22, yy) * (1. - cover * .85) * (1. - gloom);
+      c += mwC * .95 * vis;
+      vec3 q = d * 280.; vec3 id = floor(q), f = fract(q) - .5; float r = h3(id);
+      vec3 jit = vec3(h3(id + 7.1), h3(id + 3.3), h3(id + 9.7)) - .5;
+      float dens = .985 - core * .012, star = step(dens, r) * smoothstep(.2, 0., length(f - jit * .6));
+      float tw = .65 + .35 * sin(time * (1.5 + r * 6.) + r * 80.);
+      c += mix(vec3(.72, .82, 1.), vec3(1., .86, .66), fract(r * 17.)) * star * tw * (1.8 + 3. * pow(fract(r * 31.), 6.)) * vis;
+      // moon: a shaded, cratered disc with a soft halo
+      vec3 md = -sunDir; float mc = dot(d, md);
+      vec3 t1 = normalize(cross(md, vec3(0., 1., 0.))), t2 = cross(t1, md);
+      vec2 mu = vec2(dot(d, t1), dot(d, t2)) / .024; float mr = length(mu);
+      if (mr < 1. && mc > 0.) { vec3 nrm = vec3(mu, sqrt(1. - mr * mr)); float lit = smoothstep(-.15, .35, dot(nrm, normalize(vec3(.75, .25, .45))));
+        float maria = fbm(mu * 2.3 + 3.) ; vec3 mcol = vec3(.95, .93, .88) * (.72 + .28 * smoothstep(.35, .7, maria)) * (.15 + .85 * lit);
+        c = mix(c, mcol * 1.25, smoothstep(1., .94, mr) * night * (1. - gloom * .7)); }
+      c += vec3(.55, .62, .8) * (pow(max(mc, 0.), 600.) * .35 + pow(max(mc, 0.), 40.) * .06) * night * (1. - gloom * .5);
+      // faint airglow and city light on the horizon
+      c += (vec3(.03, .06, .05) + vec3(.1, .065, .035) * (1. + gloom * 2.)) * exp(-yy * 9.) * night;
+    }
+    // clouds: a lit, self-shadowed cumulus layer and high cirrus streaks
+    if (y > -.03) {
+      vec2 uv = d.xz / (yy + .085); vec2 wnd = vec2(time * .0055, time * .0018) * (.6 + wind);
+      vec2 p = uv * .6 + wnd + vec2(3.7, 1.9);
+      vec2 w = vec2(fbm3(p * .55 + 1.7), fbm3(p * .55 + 9.2));
+      float base = fbm(p + w * 1.3);
+      float th = mix(.47, .2, cover), dn = smoothstep(th, th + .16 + .1 * (1. - cover), base);
+      vec2 toS = normalize(sunDir.xz + 1e-4) * .12;
+      float base2 = fbm(p + w * 1.3 + toS);
+      float lightK = clamp((base - base2) * 3.2 + .55, 0., 1.);
+      vec3 litC = mix(vec3(1., .985, .96), vec3(1., .66, .4), golden); litC = mix(litC, vec3(1., .5, .48), dusk * .7);
+      vec3 shC = mix(vec3(.56, .63, .76), vec3(.5, .34, .44), golden * .8 + dusk * .5);
+      litC = mix(litC, vec3(.66, .68, .72), gloom * .75); shC = mix(shC, vec3(.34, .36, .4), gloom);
+      vec3 cc = mix(shC, litC, lightK * .8 + .2 * (1. - dn));
+      cc += sunC * pow(sdp, 5.) * (1. - dn * .7) * 1.6 * day * (1. - gloom * .6);   // silver linings near the sun
+      cc *= .9 + .1 * smoothstep(.2, .7, yy);
+      vec3 ncc = vec3(.075, .085, .12) + vec3(.13, .085, .05) * exp(-yy * 3.5) * (1. + gloom) + vec3(.1, .11, .14) * pow(max(dot(d, -sunDir), 0.), 6.) * (1. - gloom);
+      cc = mix(cc, ncc, night * .94);
+      float a = dn * smoothstep(-.02, .08, y) * (.9 + cover * .1);
+      float ci = fbm(vec2(uv.x * .22 + uv.y * .08, uv.y * 1.5) * 1.1 + wnd * 2.2 + 4.);
+      ci = smoothstep(.55, .9, ci) * (1. - cover * .5) * smoothstep(.03, .3, y) * (1. - gloom);
+      vec3 ciC = mix(vec3(1.), vec3(1., .56, .44), golden + dusk); ciC = mix(ciC, vec3(.1, .11, .16), night * .9);
+      c = mix(c, ciC, ci * .4);
+      c = mix(c, cc * (1. + flash), a);
+    }
+    // below the horizon fades into the haze
+    c = mix(c, hor * .9, smoothstep(0., -.1, y));
     // aurora: ribbons high in the sky
     if (aurora > 0.) { float a = 0.; vec2 q = d.xz / (d.y + .25);
       for (int i = 0; i < 3; i++) { float fi = float(i); float band = sin(q.x * (1.2 + fi * .4) + fbm(q * .8 + time * .05 + fi) * 4. + time * .2) ; a += smoothstep(.85, 1., band) * (1. - abs(q.y * .4 - .3 - fi * .25)); }
@@ -46,6 +108,9 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 48, 24), new THREE.Sha
       float cr = 0.; for (int i = 0; i < 9; i++) { float fi = float(i); float a0 = fi * .698 + sin(fi * 7.) * .3; float wob = (fbm(vec2(ang * 8., fi * 3.)) - .5) * .5; cr += smoothstep(.02, 0., abs(sin((th - a0 - wob) * .5))) * step(ang, cracks * (1.2 + .3 * sin(fi))); }
       c += vec3(.75,.85,1.) * cr * 1.6 + vec3(.6,.4,1.) * cr * .5; }
     c += flash * vec3(.6,.6,.8);
+    // soft highlight roll-off (keeps the sun and its glow from clipping flat) and dither against banding
+    vec3 hi = max(c - .78, 0.); c = min(c, .78) + .22 * (1. - exp(-hi * 2.6));
+    c += (h(gl_FragCoord.xy + fract(time)) - .5) / 200.;
     gl_FragColor = vec4(c, 1.);
   }`,
 }));
@@ -59,7 +124,7 @@ const amb = new THREE.AmbientLight(0x404a66, 0.15); scene.add(amb);
 const boltLight = new THREE.PointLight(0xb8c8ff, 0, 900, 1.2); scene.add(boltLight);
 
 // sky colour keyframes by hour: [hour, top, horizon, sunIntensity, hemi, exposure]
-const KEYS = [[0, 0x050814, 0x121a30, 0, 0.32, 1.1], [5, 0x0a1020, 0x2a2a44, 0, 0.34, 1.1], [6.3, 0x3a5a8a, 0xf0a070, 0.6, 0.4, 1.0], [8, 0x4a86d0, 0xbcd4ec, 1.7, 0.5, 0.95], [12, 0x3a7ad0, 0xc8dcf0, 1.9, 0.55, 0.9], [17, 0x4a7ac0, 0xe0d0b8, 1.6, 0.5, 0.95], [19, 0x30406a, 0xf08a50, 0.8, 0.45, 1.05], [20.3, 0x101830, 0x3a3050, 0, 0.36, 1.1], [24, 0x050814, 0x121a30, 0, 0.32, 1.1]];
+const KEYS = [[0, 0x03060f, 0x0e1428, 0, 0.32, 1.1], [4.8, 0x060b1a, 0x1e2240, 0, 0.34, 1.1], [5.8, 0x1a2a52, 0x8a5a6a, 0.15, 0.36, 1.05], [6.5, 0x2e4c88, 0xffa468, 0.7, 0.42, 1.0], [7.6, 0x3c72c4, 0xf4d0a8, 1.4, 0.48, 0.97], [9, 0x2f6cc8, 0xb8d2ee, 1.8, 0.52, 0.93], [12, 0x2a66c8, 0xbcd6f2, 1.95, 0.55, 0.9], [16.5, 0x3870c0, 0xd8d4c4, 1.7, 0.52, 0.93], [18.2, 0x3a5a9c, 0xffbc7c, 1.2, 0.48, 0.98], [19.1, 0x2a3a72, 0xff7a44, 0.65, 0.44, 1.03], [19.9, 0x16204a, 0xc0505a, 0.1, 0.38, 1.08], [20.8, 0x080e24, 0x2a2448, 0, 0.34, 1.1], [24, 0x03060f, 0x0e1428, 0, 0.32, 1.1]];
 const tmpL = new THREE.Vector3(), cA = new THREE.Color(), cB = new THREE.Color(), cT = new THREE.Color(), cH = new THREE.Color();
 let envT = 0; const envMats = new Set();
 const night0 = h => (h < 5.5 || h > 20.5) ? 1 : (h < 7 ? (7 - h) / 1.5 : h > 19 ? (h - 19) / 1.5 : 0);
@@ -71,9 +136,10 @@ export function updateSky(dt, t, focus) {
   // the event tints the whole sky violet
   if (ENV.tint > 0) { cT.lerp(cA.set(0x1a0a3a), ENV.tint * 0.8); cH.lerp(cA.set(0x5a2a8a), ENV.tint * 0.7); }
   const gl = ENV.gloom; if (gl > 0) { const gy = cA.setRGB(0.32, 0.34, 0.37).multiplyScalar(1 - night0(h) * 0.85); cT.lerp(gy, gl * 0.8); cH.lerp(cB.setRGB(0.42, 0.44, 0.47).multiplyScalar(1 - night0(h) * 0.85), gl * 0.75); }
-  skyU.cover.value = ENV.cover; skyU.gloom.value = gl;
+  skyU.cover.value = ENV.cover; skyU.gloom.value = gl; skyU.wind.value = ENV.wind;
   skyU.top.value.copy(cT).convertLinearToSRGB(); skyU.hor.value.copy(cH).convertLinearToSRGB();
-  const ang = (h - 6) / 12 * Math.PI, sd = skyU.sunDir.value.set(Math.cos(ang) * 0.75, Math.sin(ang), -0.45).normalize();
+  const ang = h >= 6 && h <= 19.5 ? (h - 6) / 13.5 * Math.PI : Math.PI + ((h - 19.5 + 24) % 24) / 10.5 * Math.PI, // sunrise 6:00, sunset 19:30
+     sd = skyU.sunDir.value.set(Math.cos(ang) * 0.75, Math.sin(ang), -0.45).normalize();
   const night = 1 - smooth(-0.12, 0.15, sd.y); ENV.night = night; skyU.night.value = night;
   skyU.time.value = t; skyU.aurora.value = ENV.aurora; skyU.vortex.value = ENV.vortex; skyU.cracks.value = ENV.cracks; skyU.flash.value = ENV.flash;
   // the sun light follows the player so shadows stay sharp near them; at night it becomes the moon

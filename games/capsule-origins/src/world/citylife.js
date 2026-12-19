@@ -530,7 +530,7 @@ function utilityCrew() {
 
 // ---------------------------------------------------------------- deliveries, police calls, ambulance and fire runs
 const errands = [];
-let delivT = 15, callT = 60, runT = 120;
+let delivT = 15, callT = 240, runT = 420;
 function stepErrands(dt, t, focus, h) {
   const day = h > 7 && h < 20;
   if ((delivT -= dt) <= 0) { delivT = 18 + Math.random() * 20;
@@ -538,11 +538,11 @@ function stepErrands(dt, t, focus, h) {
     if (v && day) { pullOver(v, 30); const e = { t: 0, v }; errands.push(e); e.update = (dt2) => { e.t += dt2; if (!e.g && e.t > 2.5 && v.v < 0.2) { e.side = { x: Math.sign(v.pos.x - (v.axis === 'z' ? X(v.line) : v.pos.x)) || 0, z: Math.sign(v.pos.z - (v.axis === 'x' ? X(v.line) : v.pos.z)) || 0 }; e.from = { x: v.pos.x + e.side.x * 1.6, z: v.pos.z + e.side.z * 1.6 }; e.to = { x: v.pos.x + e.side.x * 4.0, z: v.pos.z + e.side.z * 4.0 }; e.g = actor({ hoodie: v.model.livery === 'grocer' ? 0x2a8a3a : 0x5a2a8a, pants: 0x2a2a2a }, e.from.x, e.from.z, 0, holdBox); e.ph = 0; }
         if (e.g) { e.ph += dt2 / 9; const u = e.ph < 0.5 ? e.ph * 2 : 2 - e.ph * 2, x = e.from.x + (e.to.x - e.from.x) * Math.min(1, u * 1.3), z = e.from.z + (e.to.z - e.from.z) * Math.min(1, u * 1.3); e.g.position.set(x, 0, z); e.g.rotation.y = Math.atan2((e.to.x - e.from.x) * (e.ph < 0.5 ? 1 : -1), (e.to.z - e.from.z) * (e.ph < 0.5 ? 1 : -1)); e.g.userData.body.children.at(-1).visible = e.ph < 0.5; animCapsule(e.g, u * 1.3 < 1 ? 1.6 : 0, t, e.ph < 0.5 ? 'carry' : 'walk', dt2); if (e.ph >= 1) { scene.remove(e.g); e.done = true; } }
         if (e.t > 40) { if (e.g) scene.remove(e.g); e.done = true; } }; } }
-  if ((callT -= dt) <= 0) { callT = 110 + Math.random() * 120; const p = spotNear(focus, 50, 130); if (p) {
+  if ((callT -= dt) <= 0) { callT = 300 + Math.random() * 300; const p = spotNear(focus, 50, 130); if (p) {
     const at = { x: p.x, z: p.z }; LIFE.policeCall = at; const e = { t: 0 }; errands.push(e);
     dispatch('police', p.x, p.z, car => { e.g = [actor({ hoodie: 0x1a2a4a, pants: 0x1a2a4a, outfit: 'shirt' }, p.x, p.z, p.yaw + Math.PI / 2, policeCap), actor(LOOKS(), p.x + Math.cos(p.yaw) * 1.4, p.z - Math.sin(p.yaw) * 1.4, p.yaw - Math.PI / 2)]; e.g[0].lookAt(e.g[1].position); e.g[1].lookAt(e.g[0].position); e.spot = { x: p.x, z: p.z, r: 4, pull: 0.15 }; CROWD.spots.push(e.spot); });
     e.update = (dt2) => { e.t += dt2; if (e.g) e.g.forEach((g, k) => { animCapsule(g, 0, t, 'idle', dt2); g.userData.arms[k].rotation.x = -0.4 - Math.max(0, Math.sin(t * (2 + k) + k)) * 0.7; }); if (e.t > 80) { if (e.g) e.g.forEach(g => scene.remove(g)); if (e.spot) CROWD.spots.splice(CROWD.spots.indexOf(e.spot), 1); LIFE.policeCall = null; e.done = true; } }; } }
-  if ((runT -= dt) <= 0) { runT = 150 + Math.random() * 150; const p = spotNear(focus, 140, 260); if (p) dispatch(Math.random() < 0.65 ? 'ambulance' : 'fire', p.x, p.z); }
+  if ((runT -= dt) <= 0) { runT = 480 + Math.random() * 420; const p = spotNear(focus, 140, 260); if (p) dispatch(Math.random() < 0.65 ? 'ambulance' : 'fire', p.x, p.z); }
   for (const e of errands) e.update(dt); for (let k = errands.length - 1; k >= 0; k--) if (errands[k].done) errands.splice(k, 1);
 }
 
@@ -556,7 +556,7 @@ export function initCityLife() {
     stalls(park.x, park.z, 'market'), stalls(park.x, park.z, 'food'), arenaNight(), newsCrew, protest, filmShoot,
     roadWorks('x', 2, 1, 4, 0), roadWorks('z', 3, -1, 4, 1), roadWorks('x', 4, -1, 1, 2), utilityCrew(),
   ].map(s => Object.assign({ on: false }, s));
-  TRAFFIC.onAccident = (x, z, kind) => { incident(x, z, 'crash'); setTimeout(() => dispatch('police', x, z), 4000); setTimeout(() => dispatch('ambulance', x, z), 12000); };
+  TRAFFIC.onAccident = (x, z, kind) => { incident(x, z, 'crash'); setTimeout(() => dispatch('police', x, z), 4000); if (Math.random() < 0.4) setTimeout(() => dispatch('ambulance', x, z), 12000); };
 }
 export function updateCityLife(dt, t, h, day, focus) {
   const hh = h % 24, wd = ((day - 1) % 7 + 7) % 7, night = ENV.night;

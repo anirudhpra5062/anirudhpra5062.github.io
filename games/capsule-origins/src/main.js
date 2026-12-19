@@ -16,6 +16,7 @@ import { ACTORS, updateActors } from './game/actors.js';
 import { initProps, updatePowers, applyMods, punch, PW, grant } from './game/powers.js';
 import { initLife, updateLife, useLocation, talkTo, LIFE, todo } from './game/life.js';
 import { NAV, updateNav, nextGoal } from './ui/nav.js';
+import { initHints, updateHints } from './ui/hints.js';
 import { birthday, startEvent, updateEvent, EV } from './game/event.js';
 import { afterEvent, updateStory, initStoryTalk, ST, goals as storyGoals } from './game/story.js';
 import { EM, updateEmergencies, spawnRandom } from './game/emergencies.js';
@@ -28,7 +29,7 @@ window.CO = G;
 
 // ---------------------------------------------------------------- boot
 await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
-buildCity(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
+buildCity(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
 LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
 PW.onUse = powerSeen; PW.onHurtCiv = a => { const sc = S.cur; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
 PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); };
@@ -111,14 +112,15 @@ export function wearSuit(on, quiet) {
 PH.onSuit = () => { if (S.cur.suitOn) wearSuit(true, true); };
 
 // ---------------------------------------------------------------- interaction
-function candidates() {
+// far = how much further than the use range to look (for the in-world highlight); ready = close enough to press E
+function candidates(far = 0) {
   const sc = S.cur, out = [], px = P.pos.x, pz = P.pos.z;
-  if (P.car) { out.push({ d: 0, label: 'Get out', act: exitCar }); return out; }
-  for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d < 2.6) out.push({ d, label: L.name, sub: L.kind === 'station' ? 'Ride the subway' : 'Go in', act: () => useLocation(L) }); }
-  for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8) out.push({ d: d - 0.5, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
-  for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r) out.push({ d: d - 1, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
-  const car = nearestCar(px, pz, 3.6, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
-  if (!out.length) { const c = nearestCitizen(px, pz, 2); if (c) out.push({ d: 3, label: 'Say hi', act: () => chat(c) }); }
+  if (P.car) { if (!far) out.push({ d: 0, label: 'Get out', act: exitCar }); return out; }
+  for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d < 2.6 + far) out.push({ d, x: L.x, z: L.z, ready: d < 2.6, label: L.name, sub: L.kind === 'station' ? 'Ride the subway' : 'Go in', act: () => useLocation(L) }); }
+  for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8 + far) out.push({ d: d - 0.5, x: a.pos.x, z: a.pos.z, y: a.pos.y, h: 3.3, ready: d < 2.8, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
+  for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r + far) out.push({ d: d - 1, x: o.x, z: o.z, ready: d < o.r, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
+  const car = nearestCar(px, pz, 3.6 + far, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
+  if (!out.length && !far) { const c = nearestCitizen(px, pz, 2); if (c) out.push({ d: 3, label: 'Say hi', act: () => chat(c) }); }
   return out.sort((a, b) => a.d - b.d);
 }
 function labelFor(c) { if (c.who) { const p = { mom: 'Mom', dev: 'Dev', jordan: 'Jordan', kira: 'Kira Vance', ortiz: 'Det. Ortiz', amara: 'Dr. Osei', calder: 'Prof. Calder', theo: 'Theo', rhea: 'Rhea' }[c.who] || c.who; return 'Talk to ' + p; } return c.label; }
@@ -134,7 +136,9 @@ function exitCar() { const c = P.car; P.car = null; c.v = 0; c.parked = true; P.
 let busy = false;
 async function runAct(c) { if (busy) return; busy = true; try { await c.act(); } catch (e) { console.error(e); } busy = false; }
 function interact(dt) {
-  if (busy || UI.dlg || UI.open || UI.cine || PH.open) { prompt(null); return; }
+  if (busy || UI.dlg || UI.open || UI.cine || PH.open) { prompt(null); updateHints(dt, 0, null); return; }
+  const near = candidates(12), hl = near.find(c => c.ready) || near[0];
+  updateHints(dt, performance.now() / 1000, hl && hl.x != null ? { x: hl.x, z: hl.z, y: hl.y, h: hl.h, label: labelFor(hl), sub: hl.hold ? 'Hold E' + (hl.sub ? ' · ' + hl.sub : '') : hl.sub, ready: hl.ready && !hl.disabled } : null);
   const c = candidates()[0];
   if (!c) { prompt(null); G.hold = 0; return; }
   const label = labelFor(c);
