@@ -2,7 +2,7 @@
 import { $ } from '../engine/core.js';
 import { input, lock, unlock } from '../engine/input.js';
 import { play } from '../engine/audio.js';
-import { HALF, LOC, STATIONS, D, N, X, B, DNAME } from '../world/city.js';
+import { HALF, LOC, STATIONS, D, N, X, B, DNAME, CITY } from '../world/city.js';
 import { PEOPLE } from '../game/state.js';
 
 export const UI = { open: null, dlg: false, cine: false, onClose: null, markers: [], wantLock: true };
@@ -73,6 +73,7 @@ export function drawCityMap(cv, opt) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { x.fillStyle = DCOL[D[j][i]] || '#444'; x.fillRect(tx(X(i) + 8), tz(X(j) + 8), B * sc, B * sc); }
   x.font = `800 ${Math.max(9, 11 * W / 600)}px Nunito`; x.textAlign = 'center'; x.textBaseline = 'middle';
   if (opt.labels) { x.fillStyle = 'rgba(255,255,255,.55)'; for (const [i, j, k] of [[0.5, 0.2, 'uni'], [3, 0.5, 'down'], [0.6, 2.2, 'park'], [3, 2.1, 'market'], [1.5, 4.5, 'sub'], [5, 3.6, 'ind'], [3.5, 3.5, 'arena']]) x.fillText(DNAME[k].toUpperCase(), tx(X(0) + (i + 0.5) * 72), tz(X(0) + (j + 0.5) * 72)); }
+  if (!opt.only) { x.fillStyle = 'rgba(220,224,232,.75)'; const q = Math.max(3, 4 * W / 600); for (const b of CITY.doors || []) if (b.generic) x.fillRect(tx(b.x) - q / 2, tz(b.z) - q / 2, q, q); }
   for (const id in LOC) { const L = LOC[id]; if (L.kind === 'station' && !opt.stations) continue; if (opt.only && !opt.only.includes(id)) continue;
     x.fillStyle = L.kind === 'station' ? '#1a7a3a' : '#fff'; x.beginPath(); x.arc(tx(L.x), tz(L.z), Math.max(5, 7 * W / 600), 0, 7); x.fill(); x.fillStyle = L.kind === 'station' ? '#fff' : '#111'; x.fillText(ICONS[L.kind] || ICONS[id] || '•', tx(L.x), tz(L.z) + 1); }
   for (const m of UI.markers) { if (!m.on) continue; x.fillStyle = m.col || '#ff3a44'; x.beginPath(); x.arc(tx(m.x), tz(m.z), 8 * W / 600 + Math.sin(performance.now() / 200) * 2, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillText('!', tx(m.x), tz(m.z) + 1); }
@@ -89,6 +90,7 @@ export function drawMinimap(p, camYaw) {
   x.fillStyle = '#1e4a6a'; x.fillRect(HALF + 10, -2000, 2000, 4000); x.fillRect(-2000, HALF + 70, 4000, 2000); x.fillStyle = '#d8c49a'; x.fillRect(-2000, HALF + 6, 2000 + HALF + 10, 64);
   x.fillStyle = '#2a2c30'; x.fillRect(-HALF - 8, -HALF - 8, HALF * 2 + 16, HALF * 2 + 16);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { x.fillStyle = DCOL[D[j][i]]; x.fillRect(X(i) + 8, X(j) + 8, B, B); }
+  x.fillStyle = '#b8bcc8'; for (const b of CITY.doors || []) if (b.generic) x.fillRect(b.x - 1.8, b.z - 1.8, 3.6, 3.6);
   for (const id in LOC) { const L = LOC[id]; x.fillStyle = L.kind === 'station' ? '#2aaa5a' : '#fff'; x.beginPath(); x.arc(L.x, L.z, 3.2, 0, 7); x.fill(); }
   if (UI.route) { x.strokeStyle = '#ffd84a'; x.lineWidth = 3.4; x.lineJoin = 'round'; x.lineCap = 'round'; x.setLineDash([7, 5]); x.lineDashOffset = -performance.now() / 60; x.beginPath(); UI.route.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); x.setLineDash([]); }
   for (const m of UI.markers) if (m.on) { x.fillStyle = m.col || '#ff3a44'; x.beginPath(); x.arc(m.x, m.z, 5 + Math.sin(performance.now() / 200) * 1.5, 0, 7); x.fill(); }

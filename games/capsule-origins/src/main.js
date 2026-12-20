@@ -23,16 +23,18 @@ import { EM, updateEmergencies, spawnRandom } from './game/emergencies.js';
 import { MEDIA, powerSeen, updateMedia, heroName } from './game/media.js';
 import { UI, toast, prompt, sub, say, fade, drawMinimap, ticker, setGoal } from './ui/ui.js';
 import { PH, togglePhone, renderPhone, msg, journal } from './ui/phone.js';
+import { initInteriors, INT, BUILDINGS, enterBuilding, exitBuilding, isOpen, interiorCandidates, doorCandidates, updateInterior, postInterior, worldPos } from './world/interiors.js';
+import { SCN, scenarioCandidates, scenarioDoor, scenarioPower, scenarioWave } from './game/scenarios.js';
 
 const G = { mode: 'menu', paused: false, saveT: 0, hold: 0, holdItem: null, billT: 0, car: null, sens: 1 };
 window.CO = G;
 
 // ---------------------------------------------------------------- boot
 await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
-buildCity(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
+buildCity(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
 LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
-PW.onUse = powerSeen; PW.onHurtCiv = a => { const sc = S.cur; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
-PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); };
+PW.onUse = (id, k, pos) => { powerSeen(id, k, pos); scenarioPower(id); }; PW.onHurtCiv = a => { const sc = S.cur; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
+PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); scenarioWave(pos, R); };
 TRAFFIC.peds = pedsNear;
 // the menu shows the city from a slow orbiting camera
 ENV.hour = 19.3; let menuA = 0;
@@ -80,7 +82,7 @@ async function begin(sv, fresh) {
   loop('city', 0.12); loop('air', 0.03);
   if (fresh) { await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Follow the <b style="color:#ffd84a">yellow arrow</b> at the top of the screen and the light in the sky to reach your next plan. <b>N</b> switches goal, <b>M</b> opens the map.', 'gold', 12000); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); toast('Mom is on the porch. Walk up and press <b>E</b> to talk.', '', 9000); }
 }
-function snapshot() { const sc = S.cur; if (!sc) return; sc.pos = { x: P.car ? P.car.pos.x : P.pos.x, z: P.car ? P.car.pos.z : P.pos.z, y: P.flying ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; }
+function snapshot() { const sc = S.cur; if (!sc) return; const wp = INT.inside && INT.door ? { x: INT.door.x + INT.door.nx, z: INT.door.z + INT.door.nz } : P.car ? P.car.pos : P.pos; sc.pos = { x: wp.x, z: wp.z, y: P.flying && !INT.inside ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; }
 
 // ---------------------------------------------------------------- the clock
 const RATE = 1 / 60;   // one game minute per real second
@@ -116,7 +118,12 @@ PH.onSuit = () => { if (S.cur.suitOn) wearSuit(true, true); };
 function candidates(far = 0) {
   const sc = S.cur, out = [], px = P.pos.x, pz = P.pos.z;
   if (P.car) { if (!far) out.push({ d: 0, label: 'Get out', act: exitCar }); return out; }
-  for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d < 2.6 + far) out.push({ d, x: L.x, z: L.z, ready: d < 2.6, label: L.name, sub: L.kind === 'station' ? 'Ride the subway' : 'Go in', act: () => useLocation(L) }); }
+  if (INT.inside) { out.push(...interiorCandidates(px, pz, far), ...scenarioCandidates(px, pz, far)); return out.sort((a, b) => a.d - b.d); }
+  for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d >= 2.6 + far) continue; const b = BUILDINGS[id], base = { d, x: L.x, z: L.z, ready: d < 2.6 };
+    const sd = b && scenarioDoor(b); if (sd) { out.push(Object.assign(base, sd)); continue; }
+    if (b) { const o = isOpen(b); out.push(Object.assign(base, o.ok ? { label: L.name, sub: L.kind === 'station' ? 'Go down to the platform' : 'Go in', act: () => enterBuilding(b) } : { label: L.name, sub: o.why, act: () => useLocation(L) })); continue; }
+    out.push(Object.assign(base, { label: L.name, sub: 'Go in', act: () => useLocation(L) })); }
+  out.push(...doorCandidates(px, pz, far, scenarioDoor));
   for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8 + far) out.push({ d: d - 0.5, x: a.pos.x, z: a.pos.z, y: a.pos.y, h: 3.3, ready: d < 2.8, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
   for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r + far) out.push({ d: d - 1, x: o.x, z: o.z, ready: d < o.r, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
   const car = nearestCar(px, pz, 3.6 + far, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
@@ -128,7 +135,7 @@ async function chat(c) {
   const sc = S.cur; c.react = 'look'; c.reactT = 4; c.look = { x: P.pos.x, z: P.pos.z };
   const pre = ['Beautiful day, huh?', 'Have you tried the pie at Lucky\'s? Life-changing.', 'Harbors are gonna win it all this year.', 'Sorry, I\'m late for work!', 'Congrats on graduating! …Wait, do I know you?', 'Did your compass app go weird too?'];
   const post2 = ['Did you see the sky that night? I still can\'t sleep.', `Some people say "${heroName()}" is an alien. I say they\'re just a kid.`, 'The government guys asked me questions for an hour. About WHAT?', 'My dog won\'t stop staring at the sky.', 'If you have powers, you should register. That\'s what I think.', 'I hope the hero is real. We need someone.'];
-  const lines = sc.flags.eventDone ? post2 : pre; if (sc.suitOn && sc.flags.eventDone) { const fan = sc.approval >= 0; return say('Citizen', fan ? pick(['Oh my God. Can I get a selfie?!', 'Thank you. For everything. Seriously.', 'My kid has your poster!']) : pick(['Stay away from me!', 'Freak. We were fine before you.', 'Are you going to hurt someone?']), ['…'], 'passer-by'); }
+  const lines = sc.flags.eventDone ? post2 : pre; if (sc.suitOn && sc.flags.eventDone) { const fan = sc.approval >= 0; return say('Citizen', fan ? pick(['Oh my God. Can I get a selfie?!', 'Thank you. For everything. Seriously.', 'My kid has your poster!', ...(sc.lastRescue ? [`You were at ${sc.lastRescue}! My cousin was inside. You got her out. I… thank you.`, `${sc.rescued || 'So many'} people. That's how many you've pulled out of trouble, the news says.`] : [])]) : pick([...(sc.lastRescue ? [`People got hurt at ${sc.lastRescue}. You were THERE.`] : []), 'Stay away from me!', 'Freak. We were fine before you.', 'Are you going to hurt someone?']), ['…'], 'passer-by'); }
   await say('Citizen', pick(lines), ['…'], 'passer-by');
 }
 function enterCar(c) { if (!S.cur.flags.carKeys) { toast('You need the keys. Ask Mom, or grab them from the hook at home.'); return; } P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
@@ -151,11 +158,12 @@ function interact(dt) {
 // ---------------------------------------------------------------- HUD
 function hud() {
   const sc = S.cur; $('clock').textContent = fmtHour(sc.hour); $('day').textContent = `Day ${sc.day} · ${dayName(sc.day)}`;
-  const pos = P.car ? P.car.pos : P.pos; $('where').textContent = districtName(pos.x, pos.z) + ' · ' + WEATHER_NAMES[WEATHER.state] + (P.car ? ' · driving' : '');
+  const pos = P.car ? P.car.pos : worldPos(P.pos); $('where').textContent = (INT.inside ? INT.door.name + ' · ' : '') + districtName(pos.x, pos.z) + ' · ' + WEATHER_NAMES[WEATHER.state] + (P.car ? ' · driving' : '');
   $('stats').innerHTML = `$${sc.money}<br>Energy ${Math.round(sc.energy)}%`;
   const bar = (n, v, c) => `<div class="m">${n}<div class="bar"><div style="width:${clamp(v, 0, 100)}%;background:${c}"></div></div></div>`;
   let m = bar('Health', P.hp, '#5aff8a');
   if (sc.flags.awakened) m += bar('Power', PW.energy, ORIGINS[sc.origin].css);
+  if (sc.flags.eventDone) m += bar(`Public trust${sc.approval >= 20 ? ' · loved' : sc.approval <= -20 ? ' · feared' : ''}`, 50 + sc.approval, sc.approval >= 0 ? '#7ab8ff' : '#ff8a5a');
   if (sc.flags.eventDone && sc.heat > 0) m += bar(`Identity risk${sc.revealed ? ' — PUBLIC' : sc.suitOn ? ' (masked)' : ''}`, sc.idRisk, sc.idRisk > 70 ? '#ff3a44' : '#ffc84a');
   if ($('meters')._h !== m) { $('meters').innerHTML = m; $('meters')._h = m; }
   const o = ORIGINS[sc.origin]; let pb = '';
@@ -175,12 +183,13 @@ onTick((dt, t) => {
   const sc = S.cur, frozen = G.paused || UI.open || UI.dlg || PH.open;
   // the clock runs unless a menu or dialogue is open or the Event is playing
   if (!frozen && EV.t < 0 && !UI.cine) { sc.hour += dt * RATE; sc.playT += dt; sc.energy = Math.max(0, sc.energy - dt * 0.04); if (sc.hour >= 24) { rollDay(); } ENV.hour = sc.hour;
-    if (!sc.flags.eventDone && sc.day === 3 && sc.hour >= EVENT_H) startEvent();
+    if (!sc.flags.eventDone && sc.day === 3 && sc.hour >= EVENT_H - 0.4 && (INT.inside || INT.busy)) { if (!INT.busy) { toast('The air feels strange, heavy, electric. You step outside.', 'gold', 5000); exitBuilding(); } }
+    else if (!sc.flags.eventDone && sc.day === 3 && sc.hour >= EVENT_H) startEvent();
     if (sc.day > 3 && !sc.flags.eventDone && EV.t < 0) { sc.day = 3; sc.hour = EVENT_H; startEvent(); }
     if (sc.hour >= 2.5 && sc.hour < 5 && !ST.fightOn) passOut(); }
   if (!frozen) {
     P.mods.speed = P.mods.speed; TRAFFIC.hour = sc.hour; TRAFFIC.night = ENV.night; updatePlayer(dt, t); updateTraffic(dt, t); updateActors(dt, t, P);
-    updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt);
+    updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t);
     if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
     if (P.car && Math.abs(P.car.v) > 4) shove(P.car.pos.x, P.car.pos.z, 2.2, c => { if (c.react !== 'flee') react([c], 'flee', { x: P.car.pos.x, z: P.car.pos.z }, 3); });
     if (pressed('KeyF') && !P.car && EV.t < 0) punch();
@@ -190,14 +199,14 @@ onTick((dt, t) => {
     interact(dt);
     if (P.hp <= 0 && !ST.fightOn) knockedOut();
   } else if (PH.open && (pressed('Tab') || pressed('Escape'))) togglePhone();
-  updateCrowd(dt, t, sc.hour, P.pos); PH.player = { x: P.pos.x, z: P.pos.z, yaw: P.yaw };
-  { const fp = P.car ? P.car.pos : P.pos; updateSky(dt, t, fp); updateWeather(dt, t, sc.hour, sc.day, fp); if (!frozen) updateCityLife(dt, t, sc.hour, sc.day, fp); } updateCamera(dt, t);
-  updateNav(dt, t, P.car ? P.car.pos : P.pos, todo(), !UI.cine && EV.t < 0); UI.navGoal = NAV.goalText;
+  const wp = worldPos(P.pos); updateCrowd(dt, t, sc.hour, wp); PH.player = { x: wp.x, z: wp.z, yaw: P.yaw };
+  { const fp = P.car ? P.car.pos : wp; updateSky(dt, t, P.car ? P.car.pos : P.pos); updateWeather(dt, t, sc.hour, sc.day, fp); if (!frozen) updateCityLife(dt, t, sc.hour, sc.day, fp); } updateCamera(dt, t); postInterior();
+  updateNav(dt, t, P.car ? P.car.pos : wp, todo(), !UI.cine && EV.t < 0 && !INT.inside); UI.navGoal = NAV.goalText;
   if ((mmT += dt) > 0.1) { mmT = 0; hud(); }
   if ((G.saveT += dt) > 60 && !frozen && EV.t < 0) { G.saveT = 0; snapshot(); save(); }
   if ((G.billT -= dt) <= 0) { G.billT = 6; billboard(); }
   if (!P.car) loop('engine', 0);
-  loop('city', ENV.blackout ? 0.03 : 0.12 - ENV.night * 0.05);
+  loop('city', INT.inside ? 0.015 : ENV.blackout ? 0.03 : 0.12 - ENV.night * 0.05);
 });
 let passing = false;
 async function passOut() { if (passing) return; passing = true; const sc = S.cur; toast('You\'re exhausted. You pass out…', 'red'); await fade(true); sc.day += sc.hour > 12 ? 1 : 0; sc.hour = 9; sc.energy = 40; ENV.hour = 9; settleCrowd(9); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.8, Math.PI); if (P.car) exitCar(); snapshot(); save(); await fade(false); msg('Mom', 'Found you asleep on the porch at 4am. We need to talk about your schedule.'); rel('mom', -2, 'Passed out on the porch'); passing = false; }
@@ -215,7 +224,7 @@ function billboard() {
 }
 
 // ---------------------------------------------------------------- debugging helpers (console)
-Object.assign(G, { S, P, ENV, EM, MEDIA, ST, EV, PW, CITY,
+Object.assign(G, { S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
   weather: (w) => { WEATHER.forced = w || null; }, skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
   event: () => { S.cur.day = 3; S.cur.hour = EVENT_H - 0.01; },
   grant: id => grant(id), emergency: k => spawnRandom(k), xp: (id, n) => { S.cur.powers[id].xp += n; } });

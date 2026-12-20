@@ -17,6 +17,7 @@ import { msg, journal, news, post } from '../ui/phone.js';
 import { LIFE } from './life.js';
 
 export const EM = { cur: null, nextT: 40, interact: [], cases: [] };
+export const EXT = {};   // building emergencies registered by scenarios.js
 const s = () => S.cur;
 
 // ---------------------------------------------------------------- shared bits
@@ -43,10 +44,11 @@ export function updateEmergencies(dt, t) {
 }
 export function spawnRandom(kind) {
   const sc = s(), h = sc.hour, night = h > 21 || h < 5;
-  const kinds = ['robbery', 'fire', 'crash', ...(night ? ['mugging'] : []), ...(!sc.done.missingCase && sc.day >= 5 ? ['missing'] : [])];
-  kind = kind || pick(kinds); const f = TYPES[kind]; if (!f) return; const B = { kind, t: 0, actors: [], tag: 'em' + Date.now() }; EM.cur = f(B); const e = EM.cur;
-  marker('em', e.x, e.z, '#ff3a44'); play.ping(); toast(`<b>POLICE SCANNER</b> · ${e.title} · ${districtName(e.x, e.z)}`, 'red', 9000); setMood('tense');
-  msg('Police scanner', `${e.title}, ${districtName(e.x, e.z)}. All units.`);
+  const ext = Object.keys(EXT).filter(k => EXT[k].can());
+  const kinds = ['robbery', 'fire', 'crash', ...(night ? ['mugging'] : []), ...(!sc.done.missingCase && sc.day >= 5 ? ['missing'] : []), ...ext, ...ext];
+  kind = kind || pick(kinds); const f = TYPES[kind] || (EXT[kind] && EXT[kind].make); if (!f) return; const B = { kind, t: 0, actors: [], tag: 'em' + Date.now() }; EM.cur = f(B); const e = EM.cur; if (!e) { EM.cur = null; return; }
+  marker('em', e.x, e.z, '#ff3a44'); play.ping(); toast(`<b>${e.scanner || 'POLICE SCANNER'}</b> · ${e.title} · ${districtName(e.x, e.z)}`, 'red', 9000); setMood('tense');
+  msg(e.scanner ? 'Emergency dispatch' : 'Police scanner', `${e.title}, ${districtName(e.x, e.z)}. All units.`);
 }
 function finish(ok, msgTxt) {
   const e = EM.cur; if (!e || e.over) return; e.over = true; unmark('em'); clearInteract(e.tag); setMood(s().hour > 20 || s().hour < 6 ? 'night' : 'day');

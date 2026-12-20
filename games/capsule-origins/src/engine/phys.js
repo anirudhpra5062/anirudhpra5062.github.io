@@ -42,3 +42,8 @@ export function blocked(ax, ay, az, bx, by, bz) {
     for (const s of near(x, z, 0.1)) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && y > s.y0 && y < s.y1) return true; }
   return false;
 }
+// take a solid back out (interiors are built and torn down while you play)
+export function removeSolid(s) {
+  if (!s) return; s.on = false; const i = solids.indexOf(s); if (i >= 0) solids.splice(i, 1);
+  for (let a = Math.floor(s.x0 / CELL); a <= Math.floor(s.x1 / CELL); a++) for (let b = Math.floor(s.z0 / CELL); b <= Math.floor(s.z1 / CELL); b++) { const c = grid.get(key(a, b)); if (c) { const k = c.indexOf(s); if (k >= 0) c.splice(k, 1); } }
+}
