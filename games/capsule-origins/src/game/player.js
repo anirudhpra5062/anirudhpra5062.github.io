@@ -19,7 +19,7 @@ const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vec
 
 export function updatePlayer(dt, t) {
   if (P.car) return;
-  if (input.locked && !P.locked) { P.camYaw -= input.dx * 0.0022 * input.sens; P.camPitch = clamp(P.camPitch + input.dy * 0.0022 * input.sens, -0.9, 1.25); P.dist = clamp(P.dist + input.wheel * 0.6, 2.6, 12); }
+  if (input.locked && (!P.locked || P.seated)) { P.camYaw -= input.dx * 0.0022 * input.sens; P.camPitch = clamp(P.camPitch + input.dy * 0.0022 * input.sens, -0.9, 1.25); P.dist = clamp(P.dist + input.wheel * 0.6, 2.6, 12); }
   fwd.set(-Math.sin(P.camYaw), 0, -Math.cos(P.camYaw)); right.set(-fwd.z, 0, fwd.x);
   mv.set(0, 0, 0);
   if (!P.locked) { if (down('KeyW')) mv.add(fwd); if (down('KeyS')) mv.sub(fwd); if (down('KeyD')) mv.add(right); if (down('KeyA')) mv.sub(right); }

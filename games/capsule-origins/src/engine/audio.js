@@ -100,5 +100,13 @@ export const play = {
   flap: (v = 0.2) => { for (let i = 0; i < 5; i++) burst(0.06, 900, v * (1 - i * 0.15), 'bandpass', 1.2, noise, i * 0.07); },
   cheer: (v = 0.3) => { burst(1.8, 1100, v, 'bandpass', 0.7); burst(1.4, 2200, v * 0.5, 'bandpass', 1, noise, 0.2); },
   chant: (v = 0.2) => { for (let i = 0; i < 3; i++) burst(0.35, 500 + i * 60, v, 'bandpass', 2.2, noise, i * 0.45); },
+  // a classroom, heard from your seat
+  pencil: () => { for (let i = 0; i < 4; i++) tone(2600 - i * 180, 0.04, 'triangle', 0.05 / (i + 1), null, i * 0.09); },
+  buzz: () => { for (let i = 0; i < 2; i++) tone(150, 0.35, 'square', 0.025, 146, i * 0.5); },
+  squeak: () => tone(640, 0.16, 'sawtooth', 0.02, 980),
+  paper: () => { burst(0.18, 3800, 0.05, 'bandpass', 0.8); burst(0.14, 4600, 0.04, 'bandpass', 0.8, noise, 0.16); },
+  marker: () => { for (let i = 0; i < 6; i++) tone(1500 + Math.random() * 500, 0.07, 'triangle', 0.012, 1900, i * 0.22); },
+  whisper: () => { for (let i = 0; i < 4; i++) burst(0.12, 2600 + Math.random() * 1600, 0.035, 'bandpass', 2, noise, i * 0.15); },
+  clap: () => { for (let i = 0; i < 26; i++) burst(0.05, 1500 + Math.random() * 900, 0.05, 'bandpass', 1.4, noise, Math.random() * 1.7); },
   brake: (v = 0.15) => burst(0.6, 3200, v, 'bandpass', 6),
 };

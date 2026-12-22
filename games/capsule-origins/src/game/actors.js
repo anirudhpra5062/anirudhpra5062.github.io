@@ -30,7 +30,7 @@ export function updateActors(dt, t, player) {
     if (a.ai) { if (UI.dlg || UI.open || UI.cine) { if (a.team === 'bad') a.goal = null; } else a.ai(a, sdt, t, player); }
     a.vel.y -= 22 * sdt; a.pos.addScaledVector(a.vel, sdt);
     if (!a.ghost) collide(a.pos, 0.45, 1.8);
-    const g = groundAt(a.pos.x, a.pos.z, a.pos.y + 0.5); if (a.pos.y <= g) { a.pos.y = g; a.vel.y = Math.max(0, a.vel.y); if (a.knock) { a.knock = false; a.vel.x *= 0.3; a.vel.z *= 0.3; } }
+    const g = a.fixY ?? groundAt(a.pos.x, a.pos.z, a.pos.y + 0.5); if (a.fixY != null) a.pos.y = g; if (a.pos.y <= g) { a.pos.y = g; a.vel.y = Math.max(0, a.vel.y); if (a.knock) { a.knock = false; a.vel.x *= 0.3; a.vel.z *= 0.3; } }
     if (a.knock) sp = 0;
     const hs = Math.hypot(a.vel.x, a.vel.z);
     if (a.face) a.yaw += angDiff(a.yaw, Math.atan2(a.face.x - a.pos.x, a.face.z - a.pos.z)) * Math.min(1, sdt * 6);

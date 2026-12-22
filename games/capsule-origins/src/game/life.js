@@ -9,6 +9,7 @@ import { msg, post, news, journal, PH, renderPhone } from '../ui/phone.js';
 import { spawnActor } from './actors.js';
 import { P, placePlayer } from './player.js';
 import { dress } from './capsule.js';
+import { calendar } from './calendar.js';
 
 export const LIFE = { people: {}, advance: null, onSleep: null, hooks: [] };
 const s = () => S.cur;
@@ -29,7 +30,7 @@ function whereIs(id, h, d) {
   const sc = s(), post = sc.flags.eventDone;
   if (id === 'mom') { if (sc.flags.momTaken && !sc.flags.momSaved) return null; if ((h >= 6.8 && h < 9) || (h >= 17.5 && h < 21.5)) return { x: CITY.homeDoor.x + 1.6, z: CITY.homeDoor.z - 0.8, face: P.pos }; return null; }
   if (id === 'dev') { if (sc.flags.devHurt) return null; const c = LOC.court; if (h >= 15 && h < 20) return { x: c.x - 3, z: c.z - 8, anim: 'shoot' }; if (d % 7 >= 5 && h >= 11 && h < 15) return { x: LOC.mall.x + 3, z: LOC.mall.z + 2 }; return null; }
-  if (id === 'jordan') { const L = job() ? LOC.cafe : LOC.uni; if (h >= 8.5 && h < 15 && d % 7 < 5) return { x: L.x + 2.5, z: L.z + (L.line === 'z' ? 0.8 : 0) }; if (h >= 17 && h < 19 && d >= 2) return { x: LOC.diner.x - 3, z: LOC.diner.z + 0.5 }; return null; }
+  if (id === 'jordan') { const L = job() ? LOC.cafe : LOC.uni; if (h >= 8.5 && h < 15 && (d - 1) % 7 < 5) return { x: L.x + 2.5, z: L.z + (L.line === 'z' ? 0.8 : 0) }; if (h >= 17 && h < 19 && d >= 2) return { x: LOC.diner.x - 3, z: LOC.diner.z + 0.5 }; return null; }
   if (id === 'kira') { if (!post) return null; if (h >= 10 && h < 18) return { x: LOC.news.x + 3, z: LOC.news.z + 0.6 }; return null; }
   if (id === 'ortiz') { if (!post) return null; if (h >= 9 && h < 18) return { x: LOC.police.x + 2, z: LOC.police.z + 0.6 }; return null; }
   return null;
@@ -65,13 +66,14 @@ export function todo() {
   const day = (k, t, until, at) => { if (until && sc.hour >= until && !dn[k + d]) return; L.push({ t, done: !!dn[k + d], at }); };
   if (!sc.flags.eventDone) {
     day('breakfast', 'Breakfast with Mom (home, before 9:00)', 9, 'home');
-    if (d % 7 < 5) day('work', job() ? 'Barista shift at Grindhouse Coffee (go any time before 14:00)' : 'Class at Halden University (go any time before 15:00)', job() ? 14 : 15, job() ? 'cafe' : 'uni');
+    if (d % 7 < 6 && d % 7 > 0 && (job() || calendar(d).classes)) day('work', job() ? 'Barista shift at Grindhouse Coffee (go any time before 14:00)' : `${calendar(d).examDay ? calendar(d).examDay[0].toUpperCase() + calendar(d).examDay.slice(1) + ' exam' : 'Intro to Physics'} at Halden University, Room 204 (9, 10, 11, 13 or 14:00)`, 14.4, job() ? 'cafe' : 'uni');
     if (d === 1) { day('hoops', 'Shoot hoops with Dev at Riverside Courts (after 15:00)', 0, 'court'); day('diner', "Dinner at Lucky's Diner", 0, 'diner'); }
     if (d === 2) { day('gym', 'Work out at Iron Temple Gym', 0, 'gym'); day('mall', 'Pick something up at Bayfront Mall', 0, 'mall'); day('arena', 'Harbors game with Dev at Halden Arena (19:00)', 22, 'arena'); }
     if (d === 3) { day('cinema', 'Catch a movie at Starlight Cinema', 0, 'cinema'); day('bday', "Dev's birthday dinner at Lucky's (19:30)", 0, 'diner'); }
     day('sleep', 'Go home and sleep', 0, 'home');
   } else {
     for (const g of LIFE.goals ? LIFE.goals() : []) L.push(g);
+    if (!job() && calendar(d).classes) day('work', calendar(d).examDay ? `Physics ${calendar(d).examDay} at Halden University, Room 204 (9, 10, 11, 13 or 14:00)` : 'Optional: Intro to Physics, Room 204 (9, 10, 11, 13 or 14:00)', 14.4, 'uni');
     day('sleep', 'Sleep at home', 0, 'home');
   }
   return L;
@@ -133,18 +135,14 @@ export async function useLocation(L) {
     case 'home': return homeMenu();
     case 'cafe': {
       const items = [];
-      if (job() && h >= 6 && h < 14 && d % 7 < 5 && !sc.done['work' + d]) items.unshift({ label: 'Start your shift', sub: 'One rush hour, then the day skips to 14:00 · pays $45 + tips', value: 'shift' });
+      if (job() && h >= 6 && h < 14 && (d - 1) % 7 < 5 && !sc.done['work' + d]) items.unshift({ label: 'Start your shift', sub: 'One rush hour, then the day skips to 14:00 · pays $45 + tips', value: 'shift' });
       items.push({ label: 'Buy a coffee ($4)', sub: '+15 energy', value: 'coffee', disabled: sc.money < 4 }, { label: 'Leave', value: null });
       const v = await menu('Grindhouse Coffee', 'Exposed brick, chalkboard menu, a playlist that is 70% lo-fi.', items);
       if (v === 'coffee') { sc.money -= 4; sc.energy = Math.min(100, sc.energy + 15); play.cash(); toast('Oat latte. Life restored. (+15 energy)'); }
       if (v === 'shift') { const tips = await barista(); sc.money += 45 + tips; mark('work'); play.cash(); toast(`Shift done. +$${45 + tips}`, 'gold'); rel('jordan', 2); LIFE.advance(Math.max(0.5, 14 - sc.hour), 'You work the rest of the shift…'); }
       return;
     }
-    case 'uni': {
-      if (!job() && h >= 6 && h < 15 && d % 7 < 5 && !sc.done['work' + d]) { const ok = await menu('Halden University', h < 8.5 ? 'Intro to Physics, Room 204. You\'re early, but the door is open.' : 'Intro to Physics, Room 204.', [{ label: 'Go to class now', sub: 'A quick pop quiz, then the day skips to 15:00 · $25 student grant', value: 1 }, { label: 'Not yet', value: null }]);
-        if (ok) { const sc2 = await quiz(); sc.stats.smarts += 1 + sc2; mark('work'); sc.money += 25; play.cash(); toast(`Class done. Smarts +${1 + sc2} · +$25 student grant`, 'gold', 4500); LIFE.advance(Math.max(0.5, 15 - sc.hour), 'The lecture drags on…'); } return; }
-      return menu('Halden University', h < 22 ? 'Students everywhere. Someone is playing guitar on the quad, badly.' : 'The campus is dark and quiet.', [{ label: 'Leave', value: null }]);
-    }
+    case 'uni': return menu('Halden University', 'The doors are locked for the night. Somewhere inside, a vending machine hums.', [{ label: 'Leave', value: null }]);
     case 'court': {
       if (LIFE.people.dev && !LIFE.people.dev.hidden) return talkTo('dev');
       const early = !sc.flags.devHurt && h >= 6 && h < 15 && !sc.done['hoops' + d];
@@ -296,13 +294,4 @@ function barista() {
       next();
     }, () => { if (!done) res(tips); });
   });
-}
-async function quiz() {
-  const Q = [['What does the "c" in E = mc² stand for?', ['The speed of light', 'Charge', 'A constant of gravity'], 0], ['Which force keeps the Moon in orbit?', ['Magnetism', 'Gravity', 'Friction'], 1], ['What colour light has the shortest wavelength?', ['Red', 'Green', 'Violet'], 2],
-    ['Auroras are caused by…', ['Charged particles from the Sun', 'Moonlight on ice', 'Volcanic ash'], 0], ['Particle colliders smash particles together at…', ['Walking pace', 'Near light speed', 'The speed of sound'], 1], ['A compass needle points to…', ['The North Star', 'Magnetic north', 'The Sun'], 1]];
-  let score = 0; const qs = [...Q].sort(() => Math.random() - 0.5).slice(0, 2);
-  await say('Prof. Adeyemi', 'Pop quiz, people. Phones away. Two questions.', ['Ugh. Okay.'], 'Intro to Physics');
-  for (const [q, a, k] of qs) { const c = await say('Prof. Adeyemi', q, a, 'Intro to Physics'); if (c === k) { score++; play.good(); } else play.bad(); }
-  if (s().day === 3) await say('Prof. Adeyemi', 'Before you go: the observatory says tonight\'s auroras could be visible from campus. Probably nothing. Probably.', ['Huh.'], 'Intro to Physics');
-  return score;
 }

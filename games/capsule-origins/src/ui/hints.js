@@ -3,7 +3,7 @@
 // and a floating key badge ("E · Go in") as you walk up. Once you are close enough to press the key,
 // the ring pulses bright gold and the gold on-screen prompt shows exactly what to press.
 import * as THREE from 'three';
-import { scene } from '../engine/core.js';
+import { scene, camera } from '../engine/core.js';
 
 let ring, glow, badge, bctx, btex, lastKey = '';
 const BW = 512, BH = 160;
@@ -47,6 +47,7 @@ export function updateHints(dt, t, target) {
   const pulse = ready ? 1 + Math.sin(t * 6) * 0.12 : 1 + Math.sin(t * 2.5) * 0.06;
   ring.position.set(target.x, y + 0.06, target.z); ring.scale.setScalar(pulse * (ready ? 1.15 : 0.9)); ring.material.opacity = ready ? 0.95 : 0.45;
   glow.position.set(target.x, y + 0.04, target.z); glow.material.opacity = ready ? 0.9 + Math.sin(t * 6) * 0.1 : 0.4;
-  const s = ready ? 1.35 : 1.15; badge.scale.set(4.2 * s, 3.2 * s * BH / BW, 1);
+  const s = ready ? 1.35 : 1.15; const k = Math.min(1, Math.max(0.16, camera.position.distanceTo(badge.position) / 7)); badge.scale.set(4.2 * s * k, 3.2 * s * k * BH / BW, 1);
+  if (camera.position.distanceTo(badge.position) < 3.4) badge.visible = false;
   badge.position.set(target.x, y + (target.h || 2.9) + Math.sin(t * 2) * 0.08, target.z); badge.material.opacity = ready ? 1 : 0.75;
 }

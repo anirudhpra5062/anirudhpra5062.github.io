@@ -64,6 +64,7 @@ export function dress(g, opt) {
   } else u.cape = null;
   u.eyeM.color.set(o.eyes ?? 0x8ad8ff);
 }
+const SEAT = new Set(['write', 'laptop', 'read', 'raise', 'nap', 'yawn', 'chat', 'eat', 'guitar']);
 // st: idle walk run jump fly punch lift carry sit film down shoot cheer
 export function animCapsule(g, sp, t, st = 'idle', dt = 0.016) {
   const u = g.userData, b = u.body, k = Math.min(1.4, sp / 5), ph = t * (6 + sp * 1.3) + u.ph;
@@ -73,6 +74,17 @@ export function animCapsule(g, sp, t, st = 'idle', dt = 0.016) {
   else if (st === 'hover') { bx = 0.08; L[0].rotation.x = Math.sin(t * 2) * 0.15; L[1].rotation.x = -Math.sin(t * 2) * 0.15; A[0].rotation.x = A[1].rotation.x = 0.2; A[0].rotation.z = -0.5; A[1].rotation.z = 0.5; by = Math.sin(t * 2.5) * 0.07; }
   else if (st === 'down') { bx = -1.45; by = 0.45; for (const l of L) l.rotation.x = 0.2; for (const a of A) { a.rotation.x = -0.3; a.rotation.z = 0; } }
   else if (st === 'sit') { by = -0.42; L[0].rotation.x = L[1].rotation.x = -1.5; A[0].rotation.x = A[1].rotation.x = -0.4; A[0].rotation.z = A[1].rotation.z = 0; }
+  else if (SEAT.has(st)) { // everything a capsule can do sitting down
+    by = -0.42; L[0].rotation.x = L[1].rotation.x = -1.5; A[0].rotation.set(-0.5, 0, 0); A[1].rotation.set(-0.5, 0, 0); const q = t + u.ph;
+    if (st === 'write') { A[1].rotation.x = -1.15 + Math.sin(q * 9) * 0.07; A[1].rotation.z = -0.25 + Math.sin(q * 4) * 0.08; bx = 0.14; }
+    else if (st === 'laptop') { A[0].rotation.x = -1.1 + Math.sin(q * 13) * 0.05; A[1].rotation.x = -1.1 + Math.sin(q * 11 + 1) * 0.05; bx = 0.1; }
+    else if (st === 'read') { A[0].rotation.x = A[1].rotation.x = -1.35; A[0].rotation.z = 0.2; A[1].rotation.z = -0.2; bx = 0.12 + Math.sin(q * 0.4) * 0.03; }
+    else if (st === 'raise') { A[1].rotation.x = -3; A[1].rotation.z = -0.1 + Math.sin(q * 5) * 0.08; }
+    else if (st === 'nap') { bx = 0.62 + Math.sin(q * 1.4) * 0.03; A[0].rotation.x = A[1].rotation.x = -1.3; }
+    else if (st === 'yawn') { bx = -0.16; A[1].rotation.x = -2.5; A[1].rotation.z = -0.5; A[0].rotation.x = -2.2; A[0].rotation.z = 0.6; }
+    else if (st === 'chat') { A[1].rotation.x = -0.9 + Math.sin(q * 3.1) * 0.45; A[0].rotation.x = -0.6 + Math.sin(q * 2.3) * 0.2; bx = Math.sin(q * 2.2) * 0.05; bz = Math.sin(q * 1.3) * 0.12; }
+    else if (st === 'eat') { A[1].rotation.x = -1.2 - Math.max(0, Math.sin(q * 1.7)) * 0.9; }
+    else if (st === 'guitar') { A[0].rotation.x = -1.2; A[0].rotation.z = -0.5; A[1].rotation.x = -0.9 + Math.sin(q * 8) * 0.2; A[1].rotation.z = -0.3; bz = Math.sin(q * 2) * 0.08; } }
   else if (st === 'jump') { sq = -0.06; L[0].rotation.x = -0.6; L[1].rotation.x = 0.3; A[0].rotation.x = -2.2; A[1].rotation.x = -2.0; A[0].rotation.z = -0.3; A[1].rotation.z = 0.3; }
   else {
     // Capsule Royale-style movement: every step is a little hop with squash and stretch, leaning forward;
@@ -85,6 +97,15 @@ export function animCapsule(g, sp, t, st = 'idle', dt = 0.016) {
     if (st === 'cheer') { A[0].rotation.x = A[1].rotation.x = -2.9 + Math.sin(t * 9) * 0.2; by = Math.abs(Math.sin(t * 6 + u.ph)) * 0.6; sq = Math.sin(t * 12 + u.ph) * 0.06; }
     if (st === 'shoot') { A[0].rotation.x = A[1].rotation.x = -2.7; A[0].rotation.z = 0.2; A[1].rotation.z = -0.2; }
     if (st === 'carry' || st === 'lift') { A[0].rotation.x = A[1].rotation.x = st === 'lift' ? -1.6 : -1.2; A[0].rotation.z = 0.25; A[1].rotation.z = -0.25; }
+    const q = t + u.ph;
+    if (st === 'teach') { A[1].rotation.x = -1.7 + Math.sin(q * 2.1) * 0.45; A[1].rotation.z = -0.3; A[0].rotation.x = -0.5 + Math.sin(q * 1.4) * 0.2; }
+    if (st === 'board') { A[1].rotation.x = -2.3 + Math.sin(q * 7) * 0.12; A[1].rotation.z = Math.sin(q * 5) * 0.15; }
+    if (st === 'hold') { A[1].rotation.x = -1.15; A[1].rotation.z = -0.15; }
+    if (st === 'mop') { A[0].rotation.x = -1 + Math.sin(q * 3) * 0.35; A[1].rotation.x = -0.8 + Math.sin(q * 3) * 0.35; bz = Math.sin(q * 3) * 0.15; }
+    if (st === 'fix') { A[0].rotation.x = A[1].rotation.x = -2.2 + Math.sin(q * 6) * 0.2; }
+    if (st === 'talk') { A[1].rotation.x = -0.8 + Math.sin(q * 3.1) * 0.5; A[0].rotation.x = -0.3 + Math.sin(q * 2.3) * 0.25; bz = Math.sin(q * 1.3) * 0.1; }
+    if (st === 'greet') { A[1].rotation.x = -2.9; A[1].rotation.z = -0.25 + Math.sin(q * 11) * 0.3; }
+    if (st === 'skate') { by = 0.02; bx = 0.16; bz = 0.7; L[0].rotation.x = 0.35; L[1].rotation.x = -0.35; A[0].rotation.x = A[1].rotation.x = 0; A[0].rotation.z = -0.9 + Math.sin(q * 2) * 0.2; A[1].rotation.z = 0.9 + Math.sin(q * 2) * 0.2; sq = 0; }
     if (st === 'cower') { A[0].rotation.x = A[1].rotation.x = -2.4; A[0].rotation.z = 0.6; A[1].rotation.z = -0.6; by = -0.2; bx = 0.3; }
   }
   // punch overlay: right arm jabs forward

@@ -97,3 +97,13 @@ input{font:600 15px Nunito,sans-serif;background:#0c1220;border:1px solid #3a4a7
 body.scen #goal{display:none}
 #aimHint{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(28px);background:rgba(6,10,20,.78);border:1px solid rgba(122,255,208,.5);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:700;opacity:0;transition:opacity .12s;pointer-events:none;max-width:300px}#aimHint.show{opacity:1}#aimHint b{color:#7affd0;display:block;margin-bottom:3px}#aimHint div{margin:2px 0}
 #aimHint kbd{background:#7affd0;color:#141824;border-radius:4px;padding:1px 6px;font:900 11px Montserrat,sans-serif;margin-right:5px}
+
+/* campus: the class bar, minigames, the art studio */
+#classBar{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:none;gap:16px;align-items:center;padding:9px 18px;border-radius:12px;background:rgba(12,16,28,.82);border:1px solid #4a3a2a;font:700 14px Nunito,sans-serif;color:#dfe6f2;white-space:nowrap}#classBar.show{display:flex}#classBar b{color:#ffd84a;font:800 14px Montserrat,sans-serif}
+.gm{display:block;width:100%;border-radius:10px;margin:8px 0;background:#0a0e1a;touch-action:none;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.tiles.four{grid-template-columns:repeat(4,1fr)}.tiles button{min-height:58px;padding:8px 6px;font-size:13.5px;overflow-wrap:anywhere}
+.checks{display:flex;flex-direction:column;gap:9px;margin:12px 0;font-weight:700}.checks label{cursor:pointer}.checks input{width:18px;height:18px;vertical-align:middle;margin-right:8px}
+.pal{display:flex;gap:7px;align-items:center;margin:6px 0}.pal i{width:28px;height:28px;border-radius:50%;border:3px solid #3a4a70;cursor:pointer}.pal i.sel{border-color:#ffd84a}.pal input{flex:1}
+body.inclass #goal,body.inclass #minimap,body.inclass #nav,body.inclass #stats,body.inclass #keys{display:none}
+body.inclass #clockBox,body.inclass #meters{display:none}
+@media (max-width:1000px){#classBar{top:66px;max-width:94vw;flex-wrap:wrap;justify-content:center;gap:6px 14px}}

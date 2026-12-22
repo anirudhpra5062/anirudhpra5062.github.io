@@ -17,6 +17,8 @@ import { play, loop } from '../engine/audio.js';
 import { fade, toast, menu, say } from '../ui/ui.js';
 import { useLocation, LIFE } from '../game/life.js';
 import { furnishSchool, furnishUni } from './campus.js';
+import { setupUni, stepUni, leaveUni, uniCandidates } from '../game/campuslife.js';
+import { CLASS } from '../game/lecture.js';
 
 export const IO = { x: -500, z: -560 };          // where insides are built: open land north-west of the city
 export const INT = { inside: false, cur: null, door: null, onEnter: null, onLeave: null, busy: false };
@@ -533,7 +535,7 @@ export async function enterBuilding(b, opt = {}) {
   try {
     await fade(true);
     const C = build(b, opt); INT.cur = C; INT.door = b; INT.inside = true; C.opt = opt; C.quiet = !!opt.quiet;
-    if (!opt.empty) populate(C); else C.npcs = [];
+    if (!opt.empty && b.arch === 'uni' && b.loc && !opt.scenario) setupUni(C); else if (!opt.empty) populate(C); else C.npcs = [];
     if (opt.onBuilt) await opt.onBuilt(C);
     placePlayer(IO.x, IO.z + 4.6, 0); P.camPitch = 0.28; P.dist = Math.min(P.dist, 4.2);
     if (INT.onEnter) await INT.onEnter(C, b, opt);
@@ -549,7 +551,7 @@ export async function exitBuilding() {
 }
 function teardown() {
   const C = INT.cur; if (!C) return; const b = INT.door;
-  if (INT.onLeave) INT.onLeave(C, b);
+  if (INT.onLeave) INT.onLeave(C, b); if (C.living) leaveUni(C);
   for (const a of C.npcs) removeActor(a);
   for (const sd of C.solids) removeSolid(sd);
   scene.remove(C.group); C.group.traverse(o => { if (o.userData.own) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } else if (o.isMesh && MAT_SET.has(o.material)) o.geometry.dispose(); });
@@ -560,14 +562,15 @@ const MAT_SET = new Set(Object.values(MAT));
 
 // ---------------------------------------------------------------- what you can do inside
 export function interiorCandidates(px, pz, far = 0) {
-  const C = INT.cur, out = []; if (!C) return out;
+  const C = INT.cur, out = []; if (!C) return out; if (CLASS.seat && C.living) return far ? [] : uniCandidates(C, px, pz, far);
   const L = (x, z) => Math.hypot(IO.x + x - px, IO.z + z - pz);
   const ex = L(C.exit.x, C.exit.z); if (ex < 2.6 + Math.min(far, 0.5)) out.push({ d: ex, x: IO.x + C.exit.x, z: IO.z + C.exit.z, ready: ex < 2.6, label: 'Leave ' + INT.door.name, sub: 'Back out to the street', act: () => exitBuilding() });
   const b = INT.door;
   if (b.loc && !C.opt.scenario && !['bank', 'police'].includes(b.loc.kind)) {
-    const m = C.main || { x: 2.5, z: 3.5 }, d = L(m.x, m.z); if (d < 2.4 + far) out.push({ d: d - 0.3, x: IO.x + m.x, z: IO.z + m.z, ready: d < 2.4, label: LOCMAIN[b.loc.kind] || b.name, sub: b.name, act: () => useLocation(b.loc) });
+    const m = C.main || { x: 2.5, z: 3.5 }, d = L(m.x, m.z); if (d < 2.4 + far) out.push({ d: d - 0.3, x: IO.x + m.x, z: IO.z + m.z, ready: d < 2.4, label: LOCMAIN[b.loc.kind] || b.name, sub: b.name, act: () => m.act ? m.act() : useLocation(b.loc) });
   }
   if (!C.opt.scenario) for (const st of C.stations) { const d = L(st.x, st.z); if (d < 2.4 + far) out.push({ d: d - 0.2, x: IO.x + st.x, z: IO.z + st.z, ready: d < 2.4, label: st.label, sub: st.sub || '', act: st.act }); }
+  if (C.living) { out.push(...uniCandidates(C, px, pz, far)); return out; }
   if (!far) for (const a of C.npcs) { const d = Math.hypot(a.pos.x - px, a.pos.z - pz); if (d < 2.1) out.push({ d: d + 0.4, label: 'Talk to the ' + a.role.toLowerCase(), act: () => npcTalk(a) }); }
   return out;
 }
@@ -586,11 +589,11 @@ export function updateInterior(dt, t) {
   P.pos.y = Math.min(P.pos.y, C.H - 1.95); if (P.flying && P.pos.y >= C.H - 2) P.vel.y = Math.min(0, P.vel.y);
   // the lights: power, flicker, smoke
   C.flick = Math.max(0, C.flick - dt);
-  const pw = C.power, fl = pw < 1 ? (Math.random() < 0.08 ? 0.2 : 1) : 1, base = (C.A.dark ? 0.6 : 1.5) * (0.12 + 0.88 * pw) * fl;
+  const pw = C.power, fl = pw < 1 ? (Math.random() < 0.08 ? 0.2 : 1) : 1, base = (C.A.dark ? 0.6 : 1.5) * (0.12 + 0.88 * pw) * fl * (0.1 + 0.9 * (C.dim ?? 1));
   for (const l of lights) l.intensity = base;
-  amb.intensity = (C.A.dark ? 0.18 : 0.42) * (0.25 + 0.75 * pw); ENV.lightK = 0.55 * (0.4 + 0.6 * pw);
+  amb.intensity = (C.A.dark ? 0.18 : 0.42) * (0.25 + 0.75 * pw) * (0.3 + 0.7 * (C.dim ?? 1)); ENV.lightK = 0.55 * (0.4 + 0.6 * pw) * (0.35 + 0.65 * (C.dim ?? 1));
   for (const f of C.anim) f(t);
-  npcStep(C, dt);
+  if (C.living) stepUni(C, dt, t); else npcStep(C, dt);
 }
 // after the sky has set the fog, and after the camera has moved
 export function postInterior() {
