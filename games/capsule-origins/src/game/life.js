@@ -141,8 +141,8 @@ export async function useLocation(L) {
       return;
     }
     case 'uni': {
-      if (!job() && h >= 6 && h < 15 && d % 7 < 5 && !sc.done['work' + d]) { const ok = await menu('Halden University', h < 8.5 ? 'Intro to Physics, Room 204. You\'re early, but the door is open.' : 'Intro to Physics, Room 204.', [{ label: 'Go to class now', sub: 'A quick pop quiz, then the day skips to 15:00', value: 1 }, { label: 'Not yet', value: null }]);
-        if (ok) { const sc2 = await quiz(); sc.stats.smarts += 1 + sc2; mark('work'); toast(`Class done. Smarts +${1 + sc2}`, 'gold'); LIFE.advance(Math.max(0.5, 15 - sc.hour), 'The lecture drags on…'); } return; }
+      if (!job() && h >= 6 && h < 15 && d % 7 < 5 && !sc.done['work' + d]) { const ok = await menu('Halden University', h < 8.5 ? 'Intro to Physics, Room 204. You\'re early, but the door is open.' : 'Intro to Physics, Room 204.', [{ label: 'Go to class now', sub: 'A quick pop quiz, then the day skips to 15:00 · $25 student grant', value: 1 }, { label: 'Not yet', value: null }]);
+        if (ok) { const sc2 = await quiz(); sc.stats.smarts += 1 + sc2; mark('work'); sc.money += 25; play.cash(); toast(`Class done. Smarts +${1 + sc2} · +$25 student grant`, 'gold', 4500); LIFE.advance(Math.max(0.5, 15 - sc.hour), 'The lecture drags on…'); } return; }
       return menu('Halden University', h < 22 ? 'Students everywhere. Someone is playing guitar on the quad, badly.' : 'The campus is dark and quiet.', [{ label: 'Leave', value: null }]);
     }
     case 'court': {
@@ -161,11 +161,13 @@ export async function useLocation(L) {
       const v = await menu('Bayfront Mall', 'Three floors of shops and a food court that smells like pretzels.', [
         { label: 'New hoodie ($30)', sub: 'Change your look', value: 'hoodie', disabled: sc.money < 30 },
         { label: 'Sewing kit, fabric & a ski mask ($40)', sub: sc.flags.eventDone ? 'Everything you need to make… a costume?' : 'For a Halloween costume. Maybe.', value: 'suit', disabled: sc.money < 40 || sc.flags.suitUnlocked },
+        ...(sc.money < 40 && !sc.flags.suitUnlocked ? [{ label: 'Short on cash? Help restock Threadline', sub: '2 hours · they pay you in fabric, a sewing kit and a ski mask', value: 'trade' }] : []),
         { label: 'Food court ($8)', sub: '+25 energy', value: 'food', disabled: sc.money < 8 }, { label: 'Just look around', value: 'look' }, { label: 'Leave', value: null }]);
       if (v) mark('mall');
       if (v === 'hoodie') { const c = await menu('Pick a colour', '', [[0x8a8e96, 'Heather grey'], [0x1a1a1a, 'Black'], [0xa8141e, 'Red'], [0x1a3a6a, 'Navy'], [0x2a6a3a, 'Forest'], [0xe8a020, 'Mustard']].map(([c, n]) => ({ label: n, value: c })));
         if (c != null) { sc.money -= 30; sc.hoodie = c; if (!sc.suitOn) dress(P.mesh, { hoodie: c }); play.cash(); toast('New hoodie. Looking fresh.'); } }
       if (v === 'suit') { sc.money -= 40; flag('suitUnlocked'); play.cash(); toast('Got the gear. Design your suit in the Hero tab on your phone.', 'gold', 6000); journal('Bought fabric and a mask. Is this really happening?'); }
+      if (v === 'trade') { await LIFE.advance(2, 'You fold about four hundred T-shirts…'); flag('suitUnlocked'); play.good(); toast('Paid in fabric, thread and a ski mask. Design your suit in the Hero tab on your phone.', 'gold', 6000); journal('Worked two hours at Threadline for fabric and a mask. Is this really happening?'); }
       if (v === 'food') { sc.money -= 8; sc.energy = Math.min(100, sc.energy + 25); toast('Pretzel bites. Worth it.'); LIFE.advance(0.5); }
       if (v === 'look') LIFE.advance(1, 'You wander the mall…');
       return;

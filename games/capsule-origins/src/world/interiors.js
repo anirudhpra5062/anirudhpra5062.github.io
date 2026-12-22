@@ -16,6 +16,7 @@ import { S, rel, dayName } from '../game/state.js';
 import { play, loop } from '../engine/audio.js';
 import { fade, toast, menu, say } from '../ui/ui.js';
 import { useLocation, LIFE } from '../game/life.js';
+import { furnishSchool, furnishUni } from './campus.js';
 
 export const IO = { x: -500, z: -560 };          // where insides are built: open land north-west of the city
 export const INT = { inside: false, cur: null, door: null, onEnter: null, onLeave: null, busy: false };
@@ -64,9 +65,9 @@ const LOOK = {
   lab: () => ({ outfit: 'coat', coat: 0xffffff, hoodie: 0x9ab8d8, pants: 0x4a4a5a }),
 };
 export const ARCH = {
-  school: { tpl: 'corr', size: [22, 43, 3.4], floor: ['lino', 0xdcdfe2], room: 8, wall: 0xe8e0c8, wall2: 0xc8d8e8, open: [7, 18], wk: true, busy: 'school', max: 14,
+  school: { tpl: 'corr', size: [22, 43, 3.4], floor: ['lino', 0xb4b0a4], room: 8, wall: 0xd8ceb0, wall2: 0xb8cad8, open: [7, 18], wk: true, busy: 'school', max: 14,
     roles: [['Student', LOOK.kid, 0.8], ['Teacher', LOOK.suit, 0.2]], lines: ['Is it true the hero went to school HERE?', 'Pop quiz in third period. I\'m going to fail so hard.', 'Mr. Dunn says if the sky breaks again we still have homework.', 'The vending machine ate my dollar again.'] },
-  uni: { tpl: 'corr', size: [24, 47, 3.8], floor: ['wood', 0xb89a7a], room: 10, wall: 0xe8e2d4, open: [6, 23], busy: 'work', max: 12,
+  uni: { tpl: 'corr', size: [24, 47, 3.8], floor: ['wood', 0xb89a7a], room: 10, wall: 0xd8ccb4, open: [6, 23], busy: 'work', max: 12,
     roles: [['Student', LOOK.civ, 0.85], ['Professor', LOOK.suit, 0.15]], lines: ['Office hours are a myth.', 'I\'ve been in the library so long I forgot what the sun looks like.', 'Physics department\'s been weird since the Event. Lots of guys in suits.', 'Do you have a charger? Any charger?'] },
   hospital: { tpl: 'corr', size: [24, 43, 3.4], floor: ['tiles', 0xeef4f4], room: 8, wall: 0xe4eef0, roomFloor: ['lino', 0xe0ece8], open: null, busy: 'always', max: 14, cool: true,
     roles: [['Doctor', LOOK.doc, 0.3], ['Nurse', LOOK.nurse, 0.35], ['Patient', LOOK.civ, 0.35]], lines: ['Sixteen-hour shift. I can see sounds now.', 'If you\'re not bleeding, the wait is about four hours. Sorry.', 'We\'ve had a lot of "unexplained injuries" since the Event.', 'Have you seen my glasses? They\'re on my head, aren\'t they.'] },
@@ -272,7 +273,7 @@ function F(R, C) {
     bed: (x, z, alongX, col = 0xf4f4f4) => { const w = alongX ? 2.1 : 1.0, d = alongX ? 1.0 : 2.1; R.box(x - w / 2, 0, z - d / 2, x + w / 2, 0.45, z + d / 2, 'steel', 0x9aa0a8); R.box(x - w / 2 + 0.05, 0.45, z - d / 2 + 0.05, x + w / 2 - 0.05, 0.62, z + d / 2 - 0.05, 'paint', col, undefined, false); C.beds = C.beds || []; C.beds.push({ x, z, alongX }); },
     plant: (x, z, s = 1) => { R.geo(CYL, x, 0.3 * s, z, 0, 'paint', 0x8a5a3a, 0.3 * s, 0.6 * s, 0.3 * s); R.geo(SPH, x, 1.0 * s, z, Math.random() * 6, 'paint', 0x3a7a3a, 0.55 * s, 0.6 * s, 0.55 * s); R.solid(x - 0.3, 0, z - 0.3, x + 0.3, 0.6 * s, z + 0.3); },
     glow: (x0, y0, z0, x1, y1, z1, col) => R.box(x0, y0, z0, x1, y1, z1, 'glow', col, undefined, false),
-    rug: (x0, z0, x1, z1, col) => R.flat(x0, z0, x1, z1, 0.035, 'carpet', col),
+    rug: (x0, z0, x1, z1, col, lv = 0) => R.flat(x0, z0, x1, z1, 0.04 + lv * 0.015, 'carpet', col),
     sign: (text, x, y, z, ry, w, hh, bg = '#222', fg = '#fff') => { const t = signTex(text, bg, fg, 512, Math.round(512 * hh / w)); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.rotation.y = ry; m.userData.own = true; return R.add(m, x, y, z); },
     stand: (x, z) => C.stand.push({ x, z }),
     station: (x, z, label, sub, act, main) => { const st = { x, z, label, sub, act }; C.stations.push(st); if (main) C.main = st; return st; },
@@ -282,29 +283,8 @@ function F(R, C) {
 }
 // each type's furnishing. R: geometry, C: layout and the lists it fills, r: this building's random numbers
 const FURN = {
-  school(R, C, r) {
-    const f = F(R, C), { W } = C;
-    f.counter(-W / 2 + 0.6, 2.2, -W / 2 + 4.5, 3.2, 0x6a7a8a); f.chair(-W / 2 + 2.5, 4, Math.PI, 0x3a3a5a); f.sign('HALDEN HIGH · GO HARBORS', 0, 2.9, C.D - 0.05, Math.PI, 6, 0.6, '#1a3a7a');
-    f.glow(W / 2 - 4, 0.9, 0.2, W / 2 - 0.8, 2.1, 0.5, 0xe8d8a0); f.desk(W / 2 - 2.4, 1.2, 3.2, 0.5, 0x6a5a4a);   // trophy case
-    for (const sd of [-1, 1]) for (let z = C.corr.lob + 3; z < C.corr.zE - 0.5; z += 8) f.lockers(sd * 2 - (sd > 0 ? 0.45 : -0.0), z, sd * 2 + (sd > 0 ? 0 : 0.45), z + 4.5, pick([0x3a6a9a, 0x9a3a3a]));
-    C.rooms.forEach((rm, k) => {
-      const [x0, z0, x1, z1] = rm.rect, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, far = rm.side < 0 ? x0 + 0.3 : x1 - 0.3;
-      if (k === 1) { // chemistry lab: benches, sinks, fume hood
-        for (let i = 0; i < 2; i++) { const bz = z0 + 2.6 + i * 2.8; f.counter(cx - 3, bz, cx + 3, bz + 0.9, 0x2a2a2a, 0x1a1a1a); for (const dx of [-2, 0, 2]) { f.glow(cx + dx - 0.1, 1.07, bz + 0.3, cx + dx + 0.1, 1.5, bz + 0.5, 0x7affc8); f.chair(cx + dx, bz - 0.6, 0, 0x5a5a5a); } }
-        R.box(far - (rm.side < 0 ? 0 : 1), 0, z1 - 3, far + (rm.side < 0 ? 1 : 0), 2.4, z1 - 0.5, 'steel', 0xb8c0c8); rm.tag = 'Chemistry lab'; return; }
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = cx - 2 + i * 2, z = z0 + 2.6 + j * 1.6; f.desk(x, z, 1.0, 0.55, 0xb89a6a); f.chair(x, z - 0.6, 0, 0x3a5a8a); }
-      f.glow(cx - 2.2, 1.1, z1 - 0.25, cx + 2.2, 2.4, z1 - 0.18, 0x1a3a2a); f.desk(cx, z1 - 1.3, 1.6, 0.7, 0x6a4a3a); rm.tag = 'Classroom ' + (101 + k);
-    });
-    f.station(-W / 2 + 2.6, 4.2, 'Visit Ms. Ito, your old physics teacher', '+Smarts · 30 min', async () => { const sc = s(); if (sc.done['ito' + sc.day]) return say('Ms. Ito', 'Twice in one day? Go live your life, kid.', ['Ha. Okay.'], 'physics teacher'); sc.done['ito' + sc.day] = 1; await say('Ms. Ito', pick(sc.flags.eventDone ? ['Every student I have wants to talk about the Event. Physics has never been so popular. Want to see the gamma readings from that night?', 'You were always asking about what "can\'t" happen. Funny how the world caught up with you.'] : ['Look who it is! Graduated and still visiting. Tell me you\'re keeping up with your reading.', 'Remember: the universe doesn\'t care what\'s "impossible." Only what\'s measured.']), ['Thanks, Ms. Ito.'], 'physics teacher'); sc.stats.smarts += 1; toast('Smarts +1', 'gold'); LIFE.advance(0.5); });
-  },
-  uni(R, C, r) {
-    const f = F(R, C), { W } = C;
-    f.counter(-3, 3.2, 3, 4, 0x5a1a1a); f.sign('WHITCOMB HALL', 0, 2.9, C.D - 0.05, Math.PI, 5, 0.6, '#5a1a1a');
-    C.rooms.forEach((rm, k) => { const [x0, z0, x1, z1] = rm.rect, cx = (x0 + x1) / 2; for (let j = 0; j < 4; j++) { const z = z0 + 2.6 + j * 1.7; R.box(cx - 3.4, 0, z, cx + 3.4, 0.74, z + 0.45, 'wood', 0x8a6a4a); for (let i = -3; i <= 3; i += 1.5) f.chair(cx + i, z - 0.45, 0, 0x5a3a2a); } f.glow(cx - 3, 1.2, z1 - 0.25, cx + 3, 2.8, z1 - 0.18, 0xeef4f4); rm.tag = 'Room ' + (200 + k + 1); });
-    for (const x of [-W / 2 + 1, W / 2 - 1]) f.plant(x, 1.2);
-    f.station(0, 4.8, 'Notice board', 'Club flyers and campus news', () => menu('Notice board', s().flags.eventDone ? 'TUTORS WANTED · "Gifted Students Support Group" (meets Thursdays, confidential) · PHYSICS DEPT: lectures moved, Kessler Lab closed to undergrads until further notice.' : 'ROOMMATE WANTED · Ultimate frisbee tryouts · Lost: grey hoodie, has sentimental value.', [{ label: 'Leave', value: null }]));
-    C.main = { x: 2.6, z: 5.2 };
-  },
+  school: (R, C, r) => furnishSchool(R, C, F(R, C)),
+  uni: (R, C, r) => furnishUni(R, C, F(R, C)),
   hospital(R, C, r) {
     const f = F(R, C), { W } = C;
     f.counter(-3.5, 3, 3.5, 4, 0xe8eef0, 0xb8d8e0); f.sign('EMERGENCY · TRIAGE', 0, 2.9, 5.5, Math.PI, 5, 0.5, '#c81e2a');
