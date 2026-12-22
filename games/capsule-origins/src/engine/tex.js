@@ -61,10 +61,13 @@ export const GRASS = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#4a7a34';
 export const SAND = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#d8c49a'; x.fillRect(0, 0, w, h); speckle(x, w, h, 8000, 0.3, ['#b8a47a', '#efe0bc']); });
 export const ROOF = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#56585a'; x.fillRect(0, 0, w, h); speckle(x, w, h, 6000, 0.35, ['#333', '#777']); });
 export const DIRT = canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#7a6a54'; x.fillRect(0, 0, w, h); speckle(x, w, h, 6000, 0.3, ['#5a4a3a', '#9a8a6a']); });
-export const COURT = canvasTex(1024, 512, (x, w, h) => {
-  x.fillStyle = '#2a5a8a'; x.fillRect(0, 0, w, h); x.fillStyle = '#c8603a'; x.fillRect(40, 30, w - 80, h - 60); speckle(x, w, h, 6000, 0.12, ['#000', '#fff']);
-  x.strokeStyle = '#fff'; x.lineWidth = 5; x.strokeRect(40, 30, w - 80, h - 60); x.beginPath(); x.moveTo(w / 2, 30); x.lineTo(w / 2, h - 30); x.stroke(); x.beginPath(); x.arc(w / 2, h / 2, 60, 0, 7); x.stroke();
-  for (const s of [0, 1]) { const bx = s ? w - 40 : 40, d = s ? -1 : 1; x.strokeRect(s ? bx - 190 : bx, h / 2 - 60, 190, 120); x.beginPath(); x.arc(bx + d * 190, h / 2, 60, -Math.PI / 2, Math.PI / 2, !!s); x.stroke(); x.beginPath(); x.arc(bx + d * 40, h / 2, 230, -1.3, 1.3); if (s) { x.beginPath(); x.arc(bx + d * 40, h / 2, 230, Math.PI - 1.3, Math.PI + 1.3); } x.stroke(); }
+export const COURT = canvasTex(2048, 1100, (x, w, h) => { // 28 x 15 m, true to scale: the arc sits 6.6 m from the middle of the rim
+  const mx = w / 28, mz = h / 15; x.fillStyle = '#24507e'; x.fillRect(0, 0, w, h); x.fillStyle = '#c45a36'; x.fillRect(1.1 * mx, 0.65 * mz, w - 2.2 * mx, h - 1.3 * mz);
+  for (const s of [0, 1]) { x.fillStyle = '#24507e'; x.fillRect(s ? w - 6.25 * mx : 1.1 * mx, h / 2 - 1.85 * mz, 5.15 * mx, 3.7 * mz); }
+  speckle(x, w, h, 16000, 0.12, ['#000', '#fff']); x.strokeStyle = 'rgba(30,20,16,.35)'; x.lineWidth = 2; for (let k = 0; k < 9; k++) { x.beginPath(); let a = R() * w, b = R() * h, g = R() * 6; x.moveTo(a, b); for (let q = 0; q < 12; q++) { g += (R() - 0.5) * 1.1; a += Math.cos(g) * 26; b += Math.sin(g) * 26; x.lineTo(a, b); } x.stroke(); }
+  x.strokeStyle = '#f4f0e8'; x.lineWidth = 6; x.strokeRect(1.1 * mx, 0.65 * mz, w - 2.2 * mx, h - 1.3 * mz); x.beginPath(); x.moveTo(w / 2, 0.65 * mz); x.lineTo(w / 2, h - 0.65 * mz); x.stroke(); x.beginPath(); x.ellipse(w / 2, h / 2, 1.8 * mx, 1.8 * mz, 0, 0, 7); x.stroke();
+  for (const s of [0, 1]) { const d = s ? -1 : 1, rim = s ? w - 1.65 * mx : 1.65 * mx, bx = s ? w - 1.1 * mx : 1.1 * mx; x.strokeRect(s ? bx - 5.15 * mx : bx, h / 2 - 1.85 * mz, 5.15 * mx, 3.7 * mz); x.beginPath(); x.ellipse(rim + d * 4.6 * mx, h / 2, 1.8 * mx, 1.8 * mz, 0, 0, 7); x.stroke(); x.beginPath(); x.ellipse(rim, h / 2, 6.6 * mx, 6.6 * mz, 0, s ? Math.PI / 2 : -Math.PI / 2, s ? Math.PI * 1.5 : Math.PI / 2); x.stroke(); }
+  x.save(); x.translate(w / 2, h / 2); x.fillStyle = 'rgba(244,240,232,.85)'; x.font = '900 46px Montserrat'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RIVERSIDE', 0, 0); x.restore();
 }, { repeat: false });
 export const WATER = canvasTex(512, 512, (x, w, h) => { x.fillStyle = '#1e4a6a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${150 + R() * 80},${190 + R() * 50},255,${R() * 0.25})`; x.fillRect(R() * w, R() * h, 6 + R() * 30, 1.5); } });
 

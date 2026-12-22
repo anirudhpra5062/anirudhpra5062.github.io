@@ -106,6 +106,21 @@ export function animCapsule(g, sp, t, st = 'idle', dt = 0.016) {
     if (st === 'talk') { A[1].rotation.x = -0.8 + Math.sin(q * 3.1) * 0.5; A[0].rotation.x = -0.3 + Math.sin(q * 2.3) * 0.25; bz = Math.sin(q * 1.3) * 0.1; }
     if (st === 'greet') { A[1].rotation.x = -2.9; A[1].rotation.z = -0.25 + Math.sin(q * 11) * 0.3; }
     if (st === 'skate') { by = 0.02; bx = 0.16; bz = 0.7; L[0].rotation.x = 0.35; L[1].rotation.x = -0.35; A[0].rotation.x = A[1].rotation.x = 0; A[0].rotation.z = -0.9 + Math.sin(q * 2) * 0.2; A[1].rotation.z = 0.9 + Math.sin(q * 2) * 0.2; sq = 0; }
+    // basketball
+    if (st === 'dribble') { A[1].rotation.x = -0.75 + Math.sin(t * 9 + u.ph) * 0.3; A[0].rotation.x = -0.55; A[0].rotation.z = -0.55; bx = 0.17; by *= 0.6; }
+    if (st === 'defend') { A[0].rotation.x = A[1].rotation.x = -0.75; A[0].rotation.z = -1.05 + Math.sin(q * 5) * 0.1; A[1].rotation.z = 1.05 + Math.sin(q * 4) * 0.1; bx = 0.2; by = by * 0.5 - 0.06; }
+    if (st === 'jumper') { A[0].rotation.x = -2.5; A[1].rotation.x = -2.75; A[0].rotation.z = 0.3; A[1].rotation.z = -0.15; bx = -0.05; L[0].rotation.x = L[1].rotation.x = 0.15; sq = -0.03; }
+    if (st === 'follow') { A[1].rotation.x = -2.95; A[1].rotation.z = -0.1; A[0].rotation.x = -2; bx = -0.04; L[0].rotation.x = 0.1; L[1].rotation.x = 0.2; }
+    if (st === 'layup') { A[1].rotation.x = -2.95; A[0].rotation.x = -1; L[0].rotation.x = -1.2; L[1].rotation.x = 0.35; bx = 0.06; sq = -0.04; }
+    if (st === 'dunk') { A[0].rotation.x = A[1].rotation.x = -3; A[0].rotation.z = 0.15; A[1].rotation.z = -0.15; L[0].rotation.x = -0.95; L[1].rotation.x = 0.7; bx = 0.12; sq = -0.07; }
+    if (st === 'contest') { A[0].rotation.x = A[1].rotation.x = -3; A[0].rotation.z = -0.2; A[1].rotation.z = 0.2; L[0].rotation.x = 0.25; L[1].rotation.x = 0.1; sq = -0.05; }
+    if (st === 'dive') { bx = 1.25; by = -0.1; A[0].rotation.x = A[1].rotation.x = -2.9; L[0].rotation.x = 0.4; L[1].rotation.x = 0.2; }
+    if (st === 'passing') { A[0].rotation.x = A[1].rotation.x = -1.55; A[0].rotation.z = 0.15; A[1].rotation.z = -0.15; bx = 0.15; }
+    if (st === 'screen') { A[0].rotation.x = A[1].rotation.x = -1; A[0].rotation.z = 0.75; A[1].rotation.z = -0.75; by = -0.05; sq = 0.03; }
+    if (st === 'reach') { A[1].rotation.x = -1.6; A[1].rotation.z = -0.3; A[0].rotation.z = -0.9; bx = 0.35; }
+    if (st === 'stumble') { bx = -0.22; bz = Math.sin(t * 14) * 0.22; A[0].rotation.z = -1.2 + Math.sin(t * 15) * 0.4; A[1].rotation.z = 1.2 + Math.sin(t * 13) * 0.4; }
+    if (st === 'callball') { A[1].rotation.x = -2.8 + Math.sin(q * 8) * 0.2; A[0].rotation.x = moving ? A[0].rotation.x : -0.5; }
+    if (st === 'laugh') { bx = 0.3 + Math.sin(q * 9) * 0.1; A[0].rotation.x = -0.9; A[1].rotation.x = -1.6 + Math.sin(q * 9) * 0.15; }
     if (st === 'cower') { A[0].rotation.x = A[1].rotation.x = -2.4; A[0].rotation.z = 0.6; A[1].rotation.z = -0.6; by = -0.2; bx = 0.3; }
   }
   // punch overlay: right arm jabs forward

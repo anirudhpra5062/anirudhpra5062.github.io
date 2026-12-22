@@ -9,7 +9,7 @@ import { EMBLEMS } from '../game/capsule.js';
 import { calendar } from '../game/calendar.js';
 
 export const PH = { tab: 'today', open: false, todo: () => [], onSuit: null, unread: 0 };
-const TABS = [['today', 'Today'], ['msgs', 'Messages'], ['feed', 'Chirp'], ['news', 'News'], ['people', 'People'], ['powers', 'Powers'], ['hero', 'Hero'], ['map', 'Map']];
+const TABS = [['today', 'Today'], ['msgs', 'Messages'], ['feed', 'Chirp'], ['news', 'News'], ['people', 'People'], ['hoops', 'Hoops'], ['powers', 'Powers'], ['hero', 'Hero'], ['map', 'Map']];
 export function togglePhone(tab) {
   PH.open = !PH.open || !!tab; if (tab) PH.tab = tab;
   $('phone').classList.toggle('show', PH.open);
@@ -29,7 +29,7 @@ function school(s) {
   const c = s.campus; if (s.path === 'work' && !c) return ''; const C = calendar(s.day), g = (c && c.grades) || [], avg = g.length ? g.reduce((a, b) => a + b.pct * (b.w || 1), 0) / g.reduce((a, b) => a + (b.w || 1), 0) : null, L = avg == null ? 'none yet' : (avg >= 0.9 ? 'A' : avg >= 0.8 ? 'B' : avg >= 0.65 ? 'C' : avg >= 0.5 ? 'D' : 'F') + ` (${Math.round(avg * 100)}%)`, fr = c ? Object.values(c.fam || {}).filter(v => v >= 6).length : 0;
   return `<h3>Halden University</h3><div class="dim">${C.holiday ? `${C.holiday}, no classes` : C.weekend ? 'Weekend' : C.examDay ? `<b style="color:#ff8a90">${C.examDay} today</b>` : C.examWeek ? C.examWeek + ' week' : 'Classes 9, 10, 11, 13 and 14:00, Room 204'}<br>Physics grade: ${L}${c ? ` · On time ${c.present || 0}, late ${c.late || 0} · Campus friends ${fr}` : ''}${c && c.quest ? `<br>Return ${c.quest.item} to its owner.` : ''}</div>`;
 }
-const VIEWS = {
+export const VIEWS = {
   today(s) {
     const items = PH.todo();
     return `<h3>${dayName(s.day)} · Day ${s.day}</h3><div class="todo">${items.map(i => `<div class="${i.done ? 'd' : ''}">${i.done ? '✓' : '○'} ${i.t}</div>`).join('') || '<div class="dim">Nothing planned. Explore.</div>'}</div>

@@ -29,7 +29,7 @@ export function initLife(deps) {
 function whereIs(id, h, d) {
   const sc = s(), post = sc.flags.eventDone;
   if (id === 'mom') { if (sc.flags.momTaken && !sc.flags.momSaved) return null; if ((h >= 6.8 && h < 9) || (h >= 17.5 && h < 21.5)) return { x: CITY.homeDoor.x + 1.6, z: CITY.homeDoor.z - 0.8, face: P.pos }; return null; }
-  if (id === 'dev') { if (sc.flags.devHurt) return null; const c = LOC.court; if (h >= 15 && h < 20) return { x: c.x - 3, z: c.z - 8, anim: 'shoot' }; if (d % 7 >= 5 && h >= 11 && h < 15) return { x: LOC.mall.x + 3, z: LOC.mall.z + 2 }; return null; }
+  if (id === 'dev') { if (sc.flags.devHurt) return null; if (h >= 15 && h < 20) return null; if ((d - 1) % 7 >= 5 && h >= 11 && h < 15) return { x: LOC.mall.x + 3, z: LOC.mall.z + 2 }; return null; }
   if (id === 'jordan') { const L = job() ? LOC.cafe : LOC.uni; if (h >= 8.5 && h < 15 && (d - 1) % 7 < 5) return { x: L.x + 2.5, z: L.z + (L.line === 'z' ? 0.8 : 0) }; if (h >= 17 && h < 19 && d >= 2) return { x: LOC.diner.x - 3, z: LOC.diner.z + 0.5 }; return null; }
   if (id === 'kira') { if (!post) return null; if (h >= 10 && h < 18) return { x: LOC.news.x + 3, z: LOC.news.z + 0.6 }; return null; }
   if (id === 'ortiz') { if (!post) return null; if (h >= 9 && h < 18) return { x: LOC.police.x + 2, z: LOC.police.z + 0.6 }; return null; }
@@ -71,7 +71,9 @@ export function todo() {
     if (d === 2) { day('gym', 'Work out at Iron Temple Gym', 0, 'gym'); day('mall', 'Pick something up at Bayfront Mall', 0, 'mall'); day('arena', 'Harbors game with Dev at Halden Arena (19:00)', 22, 'arena'); }
     if (d === 3) { day('cinema', 'Catch a movie at Starlight Cinema', 0, 'cinema'); day('bday', "Dev's birthday dinner at Lucky's (19:30)", 0, 'diner'); }
     day('sleep', 'Go home and sleep', 0, 'home');
+    if (d > 1 && LIFE.hoopGoals) L.push(...LIFE.hoopGoals());
   } else {
+    if (LIFE.hoopGoals) L.push(...LIFE.hoopGoals());
     for (const g of LIFE.goals ? LIFE.goals() : []) L.push(g);
     if (!job() && calendar(d).classes) day('work', calendar(d).examDay ? `Physics ${calendar(d).examDay} at Halden University, Room 204 (9, 10, 11, 13 or 14:00)` : 'Optional: Intro to Physics, Room 204 (9, 10, 11, 13 or 14:00)', 14.4, 'uni');
     day('sleep', 'Sleep at home', 0, 'home');
@@ -103,18 +105,12 @@ async function giveKeys() {
   flag('carKeys'); await say('mom', 'Keys are on the hook. Bring it back with gas in it. And no passengers who scream.');
   toast('You can drive the family car (blue, parked out front). Walk up to it and press <b>E</b>.', 'gold', 7000);
 }
+LIFE.devTalk = () => devTalk();
+// something Dev needs to say before you talk basketball
+LIFE.devPending = () => { const sc = s(); return sc.flags.eventDone ? !sc.done.devAfter || !sc.flags.knows_dev && sc.heat > 20 && !sc.done.devSus : sc.day === 2 && sc.hour < 19 && !sc.flags.arenaYes && !sc.flags.arenaNo; };
 async function devTalk() {
   const sc = s(), d = sc.day, h = sc.hour;
   if (sc.flags.eventDone && LIFE.devPost) return LIFE.devPost();
-  if (h >= 15.5 && !sc.done['hoops' + d]) {
-    const first = !sc.flags.metDevCourt; flag('metDevCourt');
-    const c = await say('dev', first ? "There they are! Thought you forgot about me now you're a big-time adult. First to 3. Loser buys at Lucky's." : 'Run it back? First to 3.', ['Let\'s go. (play)', 'Not today, I\'m wiped.']);
-    if (c === 1) { rel('dev', -2, 'Skipped hoops'); return say('dev', 'Weak. Tomorrow then.'); }
-    const won = await hoops(); mark('hoops'); sc.stats.fit += 1;
-    if (won) { rel('dev', 3, 'Beat him at hoops'); await say('dev', "Okay, okay. You've been practising. Lucky's on me."); flag('devOwesFood'); }
-    else { rel('dev', 4, 'Lost to him at hoops'); await say('dev', 'Ha! Still got it. You\'re buying. Fries and a shake. Large.'); flag('youOweFood'); }
-    LIFE.advance(1); return;
-  }
   if (d === 2 && h < 19) { const c = await say('dev', 'Game\'s at 7. Halden Arena. You\'re still coming right?', ['Wouldn\'t miss it.', 'Can\'t, sorry.']); if (c === 0) { flag('arenaYes'); rel('dev', 2); } else { rel('dev', -4, 'Bailed on the Harbors game'); flag('arenaNo'); } return; }
   await say('dev', pick(['You see the sky last night? Weird colours.', 'I swear the Harbors make the finals this year.', 'My mom wants you over for dinner Sunday. She thinks you\'re too skinny.']));
 }
@@ -143,13 +139,7 @@ export async function useLocation(L) {
       return;
     }
     case 'uni': return menu('Halden University', 'The doors are locked for the night. Somewhere inside, a vending machine hums.', [{ label: 'Leave', value: null }]);
-    case 'court': {
-      if (LIFE.people.dev && !LIFE.people.dev.hidden) return talkTo('dev');
-      const early = !sc.flags.devHurt && h >= 6 && h < 15 && !sc.done['hoops' + d];
-      const v = await menu('Riverside Courts', early ? 'Nobody here yet. Dev said after 3.' : 'Nobody here. The nets are half torn.', [...(early ? [{ label: 'Wait for Dev', sub: 'Skip ahead to 15:00', value: 'wait' }] : []), { label: 'Shoot around alone', sub: '+fitness, 30 min', value: 1 }, { label: 'Leave', value: null }]);
-      if (v === 'wait') { await LIFE.advance(15 - sc.hour, 'You shoot free throws until Dev shows up…'); if (LIFE.people.dev && !LIFE.people.dev.hidden) return talkTo('dev'); return; }
-      if (v) { await hoops(true); sc.stats.fit += 1; LIFE.advance(0.5); } return;
-    }
+    case 'court': return LIFE.hoops.menu();
     case 'gym': {
       const v = await menu('Iron Temple Gym', 'Clanking plates, a protein-shake bar and a sign: NO EXCUSES.', [{ label: 'Work out ($8)', sub: '+fitness, 1 hour', value: 1, disabled: sc.money < 8 }, { label: 'Leave', value: null }]);
       if (v) { sc.money -= 8; const reps = await lift(); sc.stats.fit += 1 + Math.floor(reps / 8); mark('gym'); sc.energy -= 10; toast(`${reps} reps. Fitness +${1 + Math.floor(reps / 8)}`, 'gold'); LIFE.advance(1); } return;
@@ -245,30 +235,6 @@ async function breakfast() {
 }
 
 // ---------------------------------------------------------------- minigames
-function hoops(alone) {
-  return new Promise(res => {
-    const sc = s(); let mine = 0, his = 0, shot = 0, t = 0, raf, fired = false; const total = alone ? 6 : 5, width = 0.1 + Math.min(0.1, sc.stats.fit * 0.004);
-    openPanel(`<h2>${alone ? 'Shooting around' : 'You vs Dev · first to 3'}</h2><p id="hpS">Press <kbd>Space</kbd> or click when the needle is in the green.</p>
-      <div class="game"><canvas id="hpC" width="520" height="220" style="width:100%;height:100%"></canvas></div><div class="meterH" id="hpM"><div class="zone"></div><div class="needle"></div></div>`, p => {
-      const cv = $('hpC'), x = cv.getContext('2d'), zone = p.querySelector('.zone'), needle = p.querySelector('.needle'); let zc = 0.5, ball = null;
-      const newZone = () => { zc = 0.25 + Math.random() * 0.5; zone.style.left = (zc - width / 2) * 100 + '%'; zone.style.width = width * 100 + '%'; }; newZone();
-      const draw = () => { x.clearRect(0, 0, 520, 220); x.fillStyle = '#c8603a'; x.fillRect(0, 200, 520, 20); x.fillStyle = '#eee'; x.fillRect(440, 40, 8, 70); x.strokeStyle = '#e8501a'; x.lineWidth = 4; x.beginPath(); x.moveTo(400, 90); x.lineTo(440, 90); x.stroke();
-        x.fillStyle = '#f2f4f8'; x.beginPath(); x.roundRect(60, 120, 36, 70, 18); x.fill(); x.fillStyle = '#9adcff'; x.fillRect(82, 135, 4, 10); x.fillRect(90, 135, 4, 10);
-        if (ball) { x.fillStyle = '#e8601a'; x.beginPath(); x.arc(ball.x, ball.y, 9, 0, 7); x.fill(); }
-        x.fillStyle = '#fff'; x.font = '800 20px Montserrat'; x.fillText(alone ? `Made ${mine}/${shot}` : `You ${mine} — ${his} Dev`, 200, 30); };
-      const step = () => { t += 0.016; const n = (Math.sin(t * (2.2 + shot * 0.25)) + 1) / 2; needle.style.left = n * 100 + '%'; needle.dataset.v = n;
-        if (ball) { ball.t += 0.02; const k = ball.t; ball.x = 90 + (ball.good ? 330 : 330 + ball.miss) * k; ball.y = 120 - Math.sin(k * Math.PI) * 110 + k * (ball.good ? -30 : -30 + ball.miss * 0.2); if (k >= 1) { const g = ball.good; ball = null; after(g); } }
-        draw(); raf = requestAnimationFrame(step); };
-      const after = g => { if (g) { mine++; play.swish(); } else play.rim(); fired = false;
-        if (!alone) { if (Math.random() < 0.5) his++; $('hpS').textContent = g ? 'Swish!' : 'Clank.'; }
-        newZone(); const over = alone ? shot >= total : (mine >= 3 || his >= 3);
-        if (over) { setTimeout(() => { cancelAnimationFrame(raf); removeEventListener('keydown', key); closePanel(); res(mine >= his); }, 700); } };
-      const fire = () => { if (fired || ball) return; fired = true; shot++; const n = +needle.dataset.v, good = Math.abs(n - zc) < width / 2; ball = { t: 0, good, miss: (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 40) }; play.bounce(); };
-      const key = e => { if (e.code === 'Space') { e.preventDefault(); fire(); } }; addEventListener('keydown', key); p.querySelector('.game').onclick = fire; $('hpM').onclick = fire;
-      step();
-    }, () => { cancelAnimationFrame(raf); res(mine >= his); });
-  });
-}
 function lift() {
   return new Promise(res => {
     let reps = 0, t = 15, need = 'KeyE', raf, last = performance.now(); const keys = ['KeyE', 'KeyQ']; let done = false;

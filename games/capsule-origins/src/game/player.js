@@ -18,7 +18,7 @@ export function placePlayer(x, z, yaw = 0, y = null) { P.pos.set(x, y ?? groundA
 const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), tmp = new THREE.Vector3();
 
 export function updatePlayer(dt, t) {
-  if (P.car) return;
+  if (P.car || P.hoop) return;   // on the basketball court the game engine moves you
   if (input.locked && (!P.locked || P.seated)) { P.camYaw -= input.dx * 0.0022 * input.sens; P.camPitch = clamp(P.camPitch + input.dy * 0.0022 * input.sens, -0.9, 1.25); P.dist = clamp(P.dist + input.wheel * 0.6, 2.6, 12); }
   fwd.set(-Math.sin(P.camYaw), 0, -Math.cos(P.camYaw)); right.set(-fwd.z, 0, fwd.x);
   mv.set(0, 0, 0);

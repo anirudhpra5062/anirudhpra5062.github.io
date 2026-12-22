@@ -443,7 +443,7 @@ function setupRun(e, C) {
   const def = e.def; if (e.out) { e.out.k = 0.3; }
   const run = SCN.run = { e, C, def, group: new THREE.Group(), probs: [], civs: [], actors: [], solids: [], fires: [], fx: [], used: {}, t: 0, time: def.time, saved: 0, hurt: 0, damage: 0, ext: 0, over: false, go: false, smokeGoal: def.smoke || 0, smokeClear: 0 };
   scene.add(run.group); C.smoke = def.smoke || 0; if (def.dark) C.power = 0.2;
-  def.setup(C); run.civN = run.expect || run.civs.length;
+  def.setup(C); if (SCN.onSetup) SCN.onSetup(run); run.civN = run.expect || run.civs.length;
   if (def.after && !def.setupAfter) {}
 }
 
@@ -547,6 +547,7 @@ function consequences(e, ok) {
   if (st.closed <= sc.day) st.closed = 0;
   news(h, (body ? body + ' ' : '') + (tier === 'great' || tier === 'good' ? `Witnesses credit ${hero}.` : `Some ask what ${hero} was doing.`));
   post(pick(['nurse_kay', 'jaz.films', 'downtowndan', 'grandma_ruth', 'deliverydre']), { great: `${hero} just walked everyone out of ${nm}. EVERYONE. i'm crying`, good: `${nm} could have been so much worse. thank you ${hero}`, messy: `people got hurt at ${nm} today. glad someone showed up but…`, fail: `what happened at ${nm} is unforgivable. we need real help, not vigilantes` }[tier], tier === 'great' || tier === 'good' ? '#HaldenBayHero' : '#HaldenBay', Math.floor(150 + sc.heat * 30));
+  if (run && SCN.onEnd) SCN.onEnd(run, tier);
   journal({ great: `${nm}: everyone got out. I used everything I had.`, good: `${nm}: we got them out. Mostly okay.`, messy: `${nm}: some people got hurt. I keep thinking about what I could have done differently.`, fail: `${nm}: it went wrong. I can't stop seeing it.` }[tier]);
   if (tier !== 'fail' && def.unlock && !sc.flags['scn_' + def.unlock]) { flag('scn_' + def.unlock); setTimeout(() => { if (def.unlock === 'museumTheft') msg('Det. Ortiz', 'That bank crew had a museum floor plan in the van. Something tells me we\'ll hear about the Bay Museum soon.'); if (def.unlock === 'courtEscort') msg('Kira Vance', 'A researcher from that lab is going to testify about what they were really building. People are scared. If anyone tries something at the courthouse…'); }, 8000); }
   if (tier !== 'fail' && def.after) setTimeout(def.after, 5000);

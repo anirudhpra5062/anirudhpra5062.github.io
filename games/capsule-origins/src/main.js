@@ -26,6 +26,10 @@ import { PH, togglePhone, renderPhone, msg, journal } from './ui/phone.js';
 import { initInteriors, INT, BUILDINGS, enterBuilding, exitBuilding, isOpen, interiorCandidates, doorCandidates, updateInterior, postInterior, worldPos } from './world/interiors.js';
 import { initQuad, updateQuad, quadCandidates, QUAD } from './game/campusquad.js';
 import { CLASS } from './game/lecture.js';
+import { HOOP, initHoops, updateHoops, hoopCandidates, cameoCandidates, hoopGoals, hoopView, tournament, oneOnOne, todayEvent } from './hoops/life.js';
+import { PL, runGame, drill, playContest, updatePlay } from './hoops/play.js';
+import { H as hoop, my, wear, MEN } from './hoops/state.js';
+import { VIEWS } from './ui/phone.js';
 import { camp, planOf, topicFor } from './game/campuslife.js';
 import { SCN, scenarioCandidates, scenarioDoor, scenarioPower, scenarioWave } from './game/scenarios.js';
 
@@ -34,8 +38,8 @@ window.CO = G;
 
 // ---------------------------------------------------------------- boot
 await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
-buildCity(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
-LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
+buildCity(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
+VIEWS.hoops = hoopView; LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
 PW.onUse = (id, k, pos) => { powerSeen(id, k, pos); scenarioPower(id); }; PW.onHurtCiv = a => { const sc = S.cur; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
 PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); scenarioWave(pos, R); };
 TRAFFIC.peds = pedsNear;
@@ -76,7 +80,7 @@ async function begin(sv, fresh) {
   CAM.override = null; P.hp = sc.hp || 100;
   const fam = familyCar(CITY.homeDoor.x + 3.4, CITY.homeDoor.z - 4.8, Math.PI); fam.mine = true; G.car = fam;
   if (sc.pos && !fresh) placePlayer(sc.pos.x, sc.pos.z, sc.pos.yaw, sc.pos.y); else placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 2.6, 0);
-  ENV.hour = sc.hour; settleCrowd(sc.hour); applyMods(); PW.ready = true;
+  ENV.hour = sc.hour; settleCrowd(sc.hour); applyMods(); PW.ready = true; wear(P, false);
   if (sc.flags.eventDone) ENV.aurora = 0.35;
   if (sc.flags.awakened) LIFE.goals = storyGoals;
   if (sc.suitOn && sc.suit.made) wearSuit(true, true);
@@ -111,7 +115,7 @@ async function sleep() {
 export function wearSuit(on, quiet) {
   const sc = S.cur; if (on && !sc.suit.made) { toast('Design a suit first (phone → Hero). You need gear from Bayfront Mall.'); return; }
   if (!quiet) { const w = visibleNear(P.pos.x, P.pos.y, P.pos.z, 25); if (w.length) { sc.idRisk = Math.min(100, sc.idRisk + w.length * 9); toast(`${w.length} ${w.length === 1 ? 'person' : 'people'} saw you change!`, 'red'); react(w, 'film', { x: P.pos.x, z: P.pos.z }, 8); } else toast(on ? `Suited up${sc.suit.name ? ' as <b>' + sc.suit.name + '</b>' : ''}.` : 'Back to normal clothes.'); }
-  sc.suitOn = on; dress(P.mesh, on ? { outfit: 'suit', suit1: sc.suit.suit1, suit2: sc.suit.suit2, mask: sc.suit.mask, accent: sc.suit.accent, accentCss: sc.suit.accentCss, emblem: sc.suit.emblem, cape: sc.suit.cape, pack: false } : { outfit: 'hoodie', hoodie: sc.hoodie, pack: true });
+  sc.suitOn = on; dress(P.mesh, on ? { outfit: 'suit', suit1: sc.suit.suit1, suit2: sc.suit.suit2, mask: sc.suit.mask, accent: sc.suit.accent, accentCss: sc.suit.accentCss, emblem: sc.suit.emblem, cape: sc.suit.cape, pack: false } : { outfit: 'hoodie', hoodie: sc.hoodie, pack: true }); if (!on) wear(P, false);
   play.whoosh();
 }
 PH.onSuit = () => { if (S.cur.suitOn) wearSuit(true, true); };
@@ -126,7 +130,7 @@ function candidates(far = 0) {
     const sd = b && scenarioDoor(b); if (sd) { out.push(Object.assign(base, sd)); continue; }
     if (b) { const o = isOpen(b); out.push(Object.assign(base, o.ok ? { label: L.name, sub: L.kind === 'station' ? 'Go down to the platform' : 'Go in', act: () => enterBuilding(b) } : { label: L.name, sub: o.why, act: () => useLocation(L) })); continue; }
     out.push(Object.assign(base, { label: L.name, sub: 'Go in', act: () => useLocation(L) })); }
-  out.push(...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far));
+  out.push(...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far));
   for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8 + far) out.push({ d: d - 0.5, x: a.pos.x, z: a.pos.z, y: a.pos.y, h: 3.3, ready: d < 2.8, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
   for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r + far) out.push({ d: d - 1, x: o.x, z: o.z, ready: d < o.r, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
   const car = nearestCar(px, pz, 3.6 + far, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
@@ -146,7 +150,7 @@ function exitCar() { const c = P.car; P.car = null; c.v = 0; c.parked = true; P.
 let busy = false;
 async function runAct(c) { if (busy) return; busy = true; try { await c.act(); } catch (e) { console.error(e); } busy = false; }
 function interact(dt) {
-  if (busy || UI.dlg || UI.open || UI.cine || PH.open) { prompt(null); updateHints(dt, 0, null); return; }
+  if (busy || P.hoop || UI.dlg || UI.open || UI.cine || PH.open) { prompt(null); updateHints(dt, 0, null); return; }
   const near = candidates(12), hl = near.find(c => c.ready) || near[0];
   updateHints(dt, performance.now() / 1000, hl && hl.x != null ? { x: hl.x, z: hl.z, y: hl.y, h: hl.h, label: labelFor(hl), sub: hl.hold ? 'Hold E' + (hl.sub ? ' · ' + hl.sub : '') : hl.sub, ready: hl.ready && !hl.disabled } : null);
   const c = candidates()[0];
@@ -185,20 +189,20 @@ onTick((dt, t) => {
   if (!S.cur) return;
   const sc = S.cur, frozen = G.paused || UI.open || UI.dlg || PH.open;
   // the clock runs unless a menu or dialogue is open or the Event is playing
-  if (!frozen && EV.t < 0 && !UI.cine) { sc.hour += dt * RATE; sc.playT += dt; sc.energy = Math.max(0, sc.energy - dt * 0.04); if (sc.hour >= 24) { rollDay(); } ENV.hour = sc.hour;
+  if (!frozen && !P.hoop && EV.t < 0 && !UI.cine) { sc.hour += dt * RATE; sc.playT += dt; sc.energy = Math.max(0, sc.energy - dt * 0.04); if (sc.hour >= 24) { rollDay(); } ENV.hour = sc.hour;
     if (!sc.flags.eventDone && sc.day === 3 && sc.hour >= EVENT_H - 0.4 && (INT.inside || INT.busy)) { if (!INT.busy) { toast('The air feels strange, heavy, electric. You step outside.', 'gold', 5000); exitBuilding(); } }
     else if (!sc.flags.eventDone && sc.day === 3 && sc.hour >= EVENT_H) startEvent();
     if (sc.day > 3 && !sc.flags.eventDone && EV.t < 0) { sc.day = 3; sc.hour = EVENT_H; startEvent(); }
     if (sc.hour >= 2.5 && sc.hour < 5 && !ST.fightOn) passOut(); }
   if (!frozen) {
     P.mods.speed = P.mods.speed; TRAFFIC.hour = sc.hour; TRAFFIC.night = ENV.night; updatePlayer(dt, t); updateTraffic(dt, t); updateActors(dt, t, P);
-    updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateQuad(dt, t);
-    if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
+    if (!P.hoop) updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateQuad(dt, t); updateHoops(dt, t);
+    if (P.hoop) shove(P.pos.x, P.pos.z, 3); else if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
     if (P.car && Math.abs(P.car.v) > 4) shove(P.car.pos.x, P.car.pos.z, 2.2, c => { if (c.react !== 'flee') react([c], 'flee', { x: P.car.pos.x, z: P.car.pos.z }, 3); });
-    if (pressed('KeyF') && !P.car && EV.t < 0 && !CLASS.seat) punch();
-    if (pressed('KeyG') && EV.t < 0 && !P.car && !CLASS.seat) wearSuit(!sc.suitOn);
-    if (pressed('Tab') || pressed('KeyM')) togglePhone(pressed('KeyM') ? 'map' : null);
-    if (pressed('KeyN')) { nextGoal(); play.click(); }
+    if (pressed('KeyF') && !P.car && EV.t < 0 && !CLASS.seat && !P.hoop) punch();
+    if (pressed('KeyG') && EV.t < 0 && !P.car && !CLASS.seat && !P.hoop) wearSuit(!sc.suitOn);
+    if (!P.hoop && (pressed('Tab') || pressed('KeyM'))) togglePhone(pressed('KeyM') ? 'map' : null);
+    if (pressed('KeyN') && !P.hoop) { nextGoal(); play.click(); }
     interact(dt);
     if (P.hp <= 0 && !ST.fightOn) knockedOut();
   } else if (PH.open && (pressed('Tab') || pressed('Escape'))) togglePhone();
@@ -227,7 +231,7 @@ function billboard() {
 }
 
 // ---------------------------------------------------------------- debugging helpers (console)
-Object.assign(G, { CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
+Object.assign(G, { HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
   weather: (w) => { WEATHER.forced = w || null; }, skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
   event: () => { S.cur.day = 3; S.cur.hour = EVENT_H - 0.01; },
   grant: id => grant(id), emergency: k => spawnRandom(k), xp: (id, n) => { S.cur.powers[id].xp += n; } });

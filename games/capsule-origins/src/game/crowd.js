@@ -43,7 +43,7 @@ function places(r) {
       if (d === 'down' || d === 'park' || d === 'arena' || d === 'port') out.sights.push(p);
     }
   }
-  for (let k = 0; k < 6; k++) { const c = LOC.court; out.fun.push({ x: c.x, z: c.z, line: c.line, inner: { x: c.x - 10 + r() * 20, z: c.z - 6 - r() * 4 }, d: 'park' }); }
+  for (let k = 0; k < 6; k++) { const c = LOC.court; out.fun.push({ x: c.x, z: c.z, line: c.line, inner: { x: c.x - 19 - r() * 7, z: c.z - 3 - r() * 22 }, d: 'park' }); }
   return out;
 }
 let PL;

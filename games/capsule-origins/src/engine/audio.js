@@ -108,5 +108,12 @@ export const play = {
   marker: () => { for (let i = 0; i < 6; i++) tone(1500 + Math.random() * 500, 0.07, 'triangle', 0.012, 1900, i * 0.22); },
   whisper: () => { for (let i = 0; i < 4; i++) burst(0.12, 2600 + Math.random() * 1600, 0.035, 'bandpass', 2, noise, i * 0.15); },
   clap: () => { for (let i = 0; i < 26; i++) burst(0.05, 1500 + Math.random() * 900, 0.05, 'bandpass', 1.4, noise, Math.random() * 1.7); },
+  // the courts
+  dribble: (v = 0.5) => { tone(125 + Math.random() * 12, 0.09, 'sine', 0.42 * v, 62); burst(0.03, 1300, 0.09 * v, 'bandpass', 1); },
+  squeak2: (v = 0.4) => tone(1500 + Math.random() * 500, 0.09, 'sawtooth', 0.035 * v, 2300),
+  boom2: () => { tone(95, 0.35, 'sine', 0.55, 42); tone(420, 0.3, 'square', 0.07, 290); burst(0.2, 1400, 0.3); },
+  crowdOoh: (v = 0.3) => { burst(1.1, 520, v, 'bandpass', 2.4, noise, 0, 820); burst(0.9, 700, v * 0.6, 'bandpass', 3, noise, 0.1, 460); },
+  laugh: (v = 0.25) => { for (let i = 0; i < 6; i++) burst(0.09, 760 + (i % 2) * 180, v * (1 - i * 0.11), 'bandpass', 3.5, noise, i * 0.13); },
+  kick: (v) => tone(120, 0.16, 'sine', v, 42), hat: (v) => burst(0.035, 8000, v, 'highpass'), snare: (v) => burst(0.12, 1900, v, 'bandpass', 0.9), bass: (f, v) => tone(f, 0.26, 'triangle', v),
   brake: (v = 0.15) => burst(0.6, 3200, v, 'bandpass', 6),
 };

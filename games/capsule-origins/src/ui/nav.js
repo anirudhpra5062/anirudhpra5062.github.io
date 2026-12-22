@@ -12,7 +12,7 @@ export const NAV = { idx: 0, target: null, goalText: null, route: null, dist: 0 
 // a goal's `at` is a LOC id or { x, z, name }
 function resolve(at) {
   if (!at) return null;
-  if (typeof at === 'string') { const L = LOC[at]; return L ? { x: L.x, z: L.z, name: L.name || at, icon: ICONS[L.kind] || ICONS[at] || '•' } : null; }
+  if (typeof at === 'string') { const L = LOC[at]; return L ? { x: (L.nav || L).x, z: (L.nav || L).z, name: L.name || at, icon: ICONS[L.kind] || ICONS[at] || '•' } : null; }
   return { x: at.x, z: at.z, name: at.name || 'Objective', icon: at.icon || '!' };
 }
 

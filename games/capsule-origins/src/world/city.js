@@ -218,13 +218,16 @@ const BLOCKS = {
     const { K, r, x0, z0, x1, z1, i, j } = ctx; lotFloor(ctx, 'grass');
     K.flat(x0, z0 + B / 2 - 1.6, x1, z0 + B / 2 + 1.6, 0.025, 'pavers', 0xd8d0c0); K.flat(x0 + B / 2 - 1.6, z0, x0 + B / 2 + 1.6, z1, 0.026, 'pavers', 0xd8d0c0);
     if (i === 1 && j === 3) { // the basketball courts
-      const cx = x0 + B / 2, cz = z0 + B * 0.72; const m = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), new THREE.MeshStandardMaterial({ map: COURT, roughness: 0.8 })); m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.05, cz); m.receiveShadow = true; CITY.group.add(m);
-      for (const s of [-1, 1]) { const hx = cx + s * 12.6; K.box(hx + s * 0.6 - 0.1, 0, cz - 0.1, hx + s * 0.6 + 0.1, 3.4, cz + 0.1, 'steel', 0x3a3e44, 'steel', true); K.box(hx + s * 0.05 - 0.04, 2.9, cz - 0.9, hx + s * 0.05 + 0.04, 3.95, cz + 0.9, 'gloss', 0xf4f4f4, 'gloss', false);
-        K.geo(new THREE.TorusGeometry(0.23, 0.02, 6, 16).rotateX(Math.PI / 2), hx - s * 0.25, 3.05, cz, 0, 'paint', 0xe8501a); }
-      CITY.hoops = [{ x: cx - 12.6 + 0.25, y: 3.05, z: cz }, { x: cx + 12.6 - 0.25, y: 3.05, z: cz }]; CITY.court = { x: cx, z: cz };
-      for (const s of [-1, 1]) { K.box(cx - 15, 0, cz + s * 8.5 - 0.06, cx + 15, 1.1, cz + s * 8.5 + 0.06, 'paint', 0x8a948a, 'paint', true); for (let k = -15; k <= 15; k += 3) K.box(cx + k - 0.05, 0, cz + s * 8.5 - 0.05, cx + k + 0.05, 3, cz + s * 8.5 + 0.05, 'steel', 0x8a948a, 'steel', false); }
-      scatterTrees(ctx, 14, 3, (x, z) => Math.abs(z - cz) < 11 || Math.abs(x - (x0 + B / 2)) < 3 || Math.abs(z - (z0 + B / 2)) < 3);
-      for (let c = 0; c < 4; c++) CITY.props.push({ kind: 'bench', x: x0 + 8 + c * 12, z: z0 + B / 2 + 3 });
+      const cx = x0 + B / 2; CITY.hoops = []; CITY.courts = [z0 + B * 0.72, z0 + 14].map(cz => ({ x: cx, z: cz })); CITY.court = CITY.courts[0];
+      for (const { z: cz } of CITY.courts) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), new THREE.MeshStandardMaterial({ map: COURT, roughness: 0.8 })); m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.05, cz); m.receiveShadow = true; CITY.group.add(m); (CITY.courtMats = CITY.courtMats || []).push(m.material);
+        for (const s of [-1, 1]) { const hx = cx + s * 12.6; K.box(hx + s * 0.95 - 0.1, 0, cz - 0.1, hx + s * 0.95 + 0.1, 3.6, cz + 0.1, 'steel', 0x3a3e44, 'steel', true); K.box(hx + s * 0.1, 3.3, cz - 0.06, hx + s * 0.95, 3.45, cz + 0.06, 'steel', 0x3a3e44, 'steel', false); K.box(hx + s * 0.05 - 0.03, 2.9, cz - 0.9, hx + s * 0.05 + 0.03, 3.95, cz + 0.9, 'gloss', 0xf4f4f4, 'gloss', false);
+          for (const [a, b, c, d] of [[3.1, 3.14, -0.3, 0.3], [3.5, 3.54, -0.3, 0.3], [3.1, 3.54, -0.3, -0.26], [3.1, 3.54, 0.26, 0.3]]) K.box(hx + s * 0.015, a, cz + c, hx + s * 0.03, b, cz + d, 'paint', 0xc8281e, 'paint', false);
+          K.geo(new THREE.TorusGeometry(0.23, 0.02, 6, 20).rotateX(Math.PI / 2), hx - s * 0.25, 3.05, cz, 0, 'paint', 0xe8501a); CITY.hoops.push({ x: hx - s * 0.25, y: 3.05, z: cz }); }
+      }
+      { const cz = CITY.court.z; for (const s of [-1, 1]) { K.box(cx - 15, 0, cz + s * 8.9 - 0.05, cx + 15, 0.9, cz + s * 8.9 + 0.05, 'paint', 0x8a948a, 'paint', true); for (let k = -15; k <= 15; k += 3) K.box(cx + k - 0.05, 0, cz + s * 8.9 - 0.05, cx + k + 0.05, 2.4, cz + s * 8.9 + 0.05, 'steel', 0x8a948a, 'steel', false); K.box(cx - 15, 2.34, cz + s * 8.9 - 0.03, cx + 15, 2.4, cz + s * 8.9 + 0.03, 'steel', 0x8a948a, 'steel', false); } }
+      scatterTrees(ctx, 14, 3, (x, z) => (Math.abs(x - cx) < 17 && z > z0 + 3) || Math.abs(x - cx) < 3 || Math.abs(z - (z0 + B / 2)) < 3);
+      return;
     } else if (i === 0 && j === 2) { // pond
       K.geo(new THREE.CircleGeometry(14, 32).rotateX(-Math.PI / 2), x0 + 18, 0.04, z0 + 38, 0, 'gloss', 0x2a5a7a); K.geo(new THREE.TorusGeometry(14, 0.4, 4, 40).rotateX(Math.PI / 2), x0 + 18, 0.05, z0 + 38, 0, 'paint', 0x9a9488);
       scatterTrees(ctx, 18, 3, (x, z) => Math.hypot(x - x0 - 18, z - z0 - 38) < 16 || Math.abs(x - (x0 + B / 2)) < 3 || Math.abs(z - (z0 + B / 2)) < 3);

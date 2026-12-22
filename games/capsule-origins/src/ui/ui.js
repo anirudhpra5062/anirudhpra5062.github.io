@@ -43,6 +43,7 @@ export function openPanel(html, onMount, onClose) {
   UI.onClose = onClose; $('pX').onclick = () => closePanel(); if (onMount) onMount(p);
 }
 export function closePanel() { if (!UI.open) return; UI.open = null; $('panel').classList.remove('show'); $('panel').innerHTML = ''; const f = UI.onClose; UI.onClose = null; if (f) f(); setTimeout(modalClose, 0); }
+addEventListener('keydown', e => { if (e.code === 'Escape' && UI.open && !e.repeat) { e.preventDefault(); closePanel(); } }); // Esc is the same as the X
 // a menu of choices in a panel; resolves with the chosen value (or null)
 export function menu(title, text, items) {
   return new Promise(res => {
