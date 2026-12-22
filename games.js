@@ -27,7 +27,6 @@ const GAMES = [
     tags: ["3D", "Battle Royale", "Solo & Duos", "Party + Voice"],
     thumbnail: "images/capsule-royale.jpg?v=3",
     folder: "capsule-royale",
-    featured: true,
   },
   {
     title: "Capsule Undead",
@@ -52,5 +51,6 @@ const GAMES = [
     tags: ["3D", "Open World", "Superhero RPG", "Single-player"],
     thumbnail: "images/capsule-origins.jpg",
     folder: "capsule-origins",
+    featured: true,
   },
 ];
