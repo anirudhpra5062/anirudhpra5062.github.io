@@ -5,6 +5,7 @@ import { scene, angDiff, time } from '../engine/core.js';
 import { collide, groundAt } from '../engine/phys.js';
 import { makeCapsule, animCapsule, nameTag } from './capsule.js';
 import { UI } from '../ui/ui.js';
+import { DUO } from '../coop/link.js';
 
 export const ACTORS = [];
 export function spawnActor(o) {
@@ -27,7 +28,7 @@ export function updateActors(dt, t, player) {
       if (d > stop) { const s = a.run ? a.speed * 1.7 : a.speed; a.vel.x = dx / d * s; a.vel.z = dz / d * s; sp = s; } else { a.vel.x = a.vel.z = 0; if (a.onArrive) { const f = a.onArrive; a.onArrive = null; f(a); } } }
     else { a.vel.x *= 0.8; a.vel.z *= 0.8; }
     // hostile actors wait while a dialogue, panel or cinematic is open
-    if (a.ai) { if (UI.dlg || UI.open || UI.cine) { if (a.team === 'bad') a.goal = null; } else a.ai(a, sdt, t, player); }
+    if (a.ai) { if (UI.dlg || UI.open || UI.cine || UI.still) { if (a.team === 'bad') a.goal = null; } else a.ai(a, sdt, t, player); }
     a.vel.y -= 22 * sdt; a.pos.addScaledVector(a.vel, sdt);
     if (!a.ghost) collide(a.pos, 0.45, 1.8);
     const g = a.fixY ?? groundAt(a.pos.x, a.pos.z, a.pos.y + 0.5); if (a.fixY != null) a.pos.y = g; if (a.pos.y <= g) { a.pos.y = g; a.vel.y = Math.max(0, a.vel.y); if (a.knock) { a.knock = false; a.vel.x *= 0.3; a.vel.z *= 0.3; } }
@@ -41,7 +42,8 @@ export function updateActors(dt, t, player) {
 }
 export function hitActor(a, dmg, from, force = 6) {
   if (a.state === 'down' || a.invuln) return false;
-  a.hp -= dmg; a.stun = Math.max(a.stun, 0.5); const dx = a.pos.x - from.x, dz = a.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
+  if (a.net) { DUO.hit(a, dmg, from, force); a.hp = Math.max(1, a.hp - dmg); return true; }   // theirs to keep: the host decides what it does
+  if (DUO.landed(a, dmg)) return false; a.hp -= dmg; a.stun = Math.max(a.stun, 0.5); const dx = a.pos.x - from.x, dz = a.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
   a.vel.x = dx / d * force; a.vel.z = dz / d * force; a.vel.y = Math.min(8, force * 0.5); a.knock = true;
   if (a.hp <= 0) { a.state = 'down'; a.goal = null; if (a.onDown) a.onDown(a); }
   return true;

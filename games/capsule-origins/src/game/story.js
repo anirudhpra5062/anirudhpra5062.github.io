@@ -1,5 +1,6 @@
 // The origin story: awakening, the ally who explains, the second power, the villain's first move,
 // the investigation, the confrontation at Pier 9, and how Chapter 1 ends. Different for every origin.
+import { DUO, foe, land, both } from '../coop/link.js';
 import { INT } from '../world/interiors.js';
 import * as THREE from 'three';
 import { pick, clamp } from '../engine/core.js';
@@ -74,6 +75,7 @@ export async function afterEvent() {
   const o = sc.origin, first = O().powers[0];
   const text = { cosmic: 'You trip on the porch step — and don\'t fall. You hang there, an inch above the concrete, for one long, silent second. Then you drop.', relic: 'Your phone slides across the porch railing into your open hand. You didn\'t touch it.', quantum: 'A bird takes off from the fence and the world goes thick, like syrup. You watch its wings beat once. Twice. Then everything snaps back.', nano: 'You touch the door handle and a blue spark cracks between your fingers. The porch light bursts. Your fingertips are buzzing.', echo: 'You reach for the door. You are already on the other side of it. Behind you, through the glass, there is an afterimage of you, still reaching.' }[o];
   await say('You', woke || text, ['…What was that?'], 'the morning after');
+  if (DUO.remembers()) { DUO.awake(); LIFE.goals = goals; LIFE.saveNow(); return; }   // a hero from another story, waking in this one
   grant(first); flag('awakened'); sc.story = 1; EM.nextT = 150;
   journal('Something is happening to me. I need to figure out what — somewhere nobody can see.');
   toast(`Try it: <b>${POWERS[first].name}</b> — ${POWERS[first].desc} Practice somewhere quiet: your backyard, the park at night, a rooftop.`, 'gold', 12000);
@@ -132,11 +134,11 @@ function villainMoves(again) {
 }
 // ---------------------------------------------------------------- the confrontation
 async function confrontation() {
-  const sc = s(), o = O(), V = VILLAIN[o.villain]; ST.fightOn = true; unmark('story'); if (P.car && LIFE.leaveCar) LIFE.leaveCar(); setMood('tense');
+  const sc = s(), o = O(), V = VILLAIN[o.villain]; ST.fightOn = true; DUO.mission('pier9', true); unmark('story'); if (P.car && LIFE.leaveCar) LIFE.leaveCar(); setMood('tense');
   const hostage = sc.flags.knows_mom || sc.revealed ? 'mom' : sc.rel.dev.v >= 30 ? 'dev' : 'jordan';
   const hostageA = { cosmic: hostage, relic: hostage, quantum: 'theo', nano: 'rhea', echo: hostage }[sc.origin];
   ST.hostageId = hostageA; const c0 = CITY.pier9;
-  const vil = spawnActor({ x: c0.x, z: c0.z - 8, tag: V.name, tagCol: '#ff8a80', look: V.look, team: 'bad', hp: V.hp, speed: 2.6 }); ST.villain = vil; vil.boss = true;
+  const vil = spawnActor({ x: c0.x, z: c0.z - 8, tag: V.name, tagCol: '#ff8a80', look: V.look, team: 'bad', hp: V.hp * (DUO.on ? 1.25 : 1), speed: 2.6 }); ST.villain = vil; vil.boss = true; vil.col = o.color;
   const hA = hostageA === 'mom' || hostageA === 'dev' || hostageA === 'jordan' ? LIFE.people[hostageA] : (ST.allyA || spawnActor({ x: 0, z: 0, tag: PEOPLE[hostageA].name, look: ALLY[hostageA].look }));
   hA.busy = true; hA.hidden = false; hA.pos.set(c0.x + 4, 0, c0.z - 12); hA.goal = null; hA.anim = 'cower'; ST.hostage = hA; if (hostageA === 'mom') flag('momTaken');
   ST.goons = []; for (let i = 0; i < 4; i++) { const g = spawnActor({ x: c0.x - 6 + i * 4, z: c0.z - 3 + (i % 2) * 3, tag: 'Henchman', tagCol: '#ff8a80', look: { outfit: 'coat', coat: 0x2a2a2a, hoodie: 0x222222, pants: 0x111111, eyes: 0xff6a5a }, team: 'bad', hp: 60, speed: 3.2 }); g.face = P.pos; ST.goons.push(g); }
@@ -144,26 +146,27 @@ async function confrontation() {
   await talk([[V.name, V.motive, ['…'], 'Pier 9'], ...(LIFE.villainKnows && LIFE.villainKnows() ? [[V.name, LIFE.villainKnows(), ['…'], 'Pier 9']] : []), [V.name, hostageA === 'mom' ? 'Your mother has been very brave. Don\'t make her watch you lose.' : `${PEOPLE[hostageA].name} has been very brave. Don\'t make them watch you lose.`, ['…'], 'Pier 9']]);
   const c = await say(V.name, 'So. Do we do this the easy way?', ['"Let them go. Now."', '"You don\'t have to do this. There are other ways."', 'Say nothing. Get ready.'], 'Pier 9');
   if (c === 1) { choose('talkVillain', 'reason'); await say(V.name, sc.approval > 15 ? 'The whole city loves you. Of course you think there are other ways. …No. I\'m past that.' : 'Other ways. Spoken like someone who has never had to choose.', ['Then I\'m sorry.'], 'Pier 9'); }
+  if (DUO.on) await DUO.confront(V.name);
   toast('Defeat the henchmen and ' + V.name + '. Use everything you have.', 'red', 6000); setMood('event'); loop('rumble', 0.1);
   for (const g of ST.goons) g.ai = goonAI;
   vil.ai = bossAI; vil.onDown = () => endFight();
 }
-function goonAI(a, dt) { if (a.state === 'down' || a.stun > 0 ) return; const d = a.pos.distanceTo(P.pos); a.goal = { x: P.pos.x, z: P.pos.z, r: 1.3 }; a.run = d > 4; if (d < 1.6 && !a.hitCD) { a.hitCD = 1.2; a.mesh.userData.anim.punch = 1; hurt(8); } }
+function goonAI(a, dt) { if (a.state === 'down' || a.stun > 0 ) return; const T = foe(a, P), d = a.pos.distanceTo(T.pos); a.goal = { x: T.pos.x, z: T.pos.z, r: 1.3 }; a.run = d > 4; if (d < 1.6 && !a.hitCD) { a.hitCD = 1.2; a.mesh.userData.anim.punch = 1; land(T, 8, hurt); } }
 const orbs = [];
 function bossAI(a, dt, t) {
-  if (a.state === 'down' || a.stun > 0) return; const d = a.pos.distanceTo(P.pos), c = O().color;
-  a.face = P.pos; a.goal = d > 9 ? { x: P.pos.x, z: P.pos.z, r: 8 } : d < 4 ? { x: a.pos.x + (a.pos.x - P.pos.x), z: a.pos.z + (a.pos.z - P.pos.z), r: 0.5 } : null;
-  a.shootT = (a.shootT || 2) - dt; if (a.shootT <= 0) { a.shootT = 1.8 + Math.random(); a.mesh.userData.anim.punch = 1; play.beam();
+  if (a.state === 'down') return; if (a.act) return a.act(dt); if (a.stun > 0) return; const T = DUO.aim ? DUO.aim(a, dt) || P : P, d = a.pos.distanceTo(T.pos), c = O().color;
+  a.face = T.pos; a.goal = d > 9 ? { x: T.pos.x, z: T.pos.z, r: 8 } : d < 4 ? { x: a.pos.x + (a.pos.x - T.pos.x), z: a.pos.z + (a.pos.z - T.pos.z), r: 0.5 } : null;
+  a.shootT = (a.shootT || 2) - dt; if (a.shootT <= 0) { a.shootT = 1.8 + Math.random(); if (DUO.here() && (a.shots = (a.shots || 0) + 1) % 3 === 0 && DUO.bossMove(a, d, a.hp / a.maxHp < 0.4)) return; a.mesh.userData.anim.punch = 1; play.beam();
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshBasicMaterial({ color: c })); m.position.copy(a.pos).setY(a.pos.y + 1.3); a.mesh.parent.add(m);
-    const v = P.pos.clone().setY(P.pos.y + 1).sub(m.position).normalize().multiplyScalar(16); orbs.push({ m, v, life: 3 }); }
-  if (d < 1.8 && !a.hitCD) { a.hitCD = 1; a.mesh.userData.anim.punch = 1; hurt(12); }
+    const v = T.pos.clone().setY(T.pos.y + 1).sub(m.position).normalize().multiplyScalar(16); orbs.push({ m, v, life: 3 }); if (DUO.bits) DUO.bits.push(m); }
+  if (d < 1.8 && !a.hitCD) { a.hitCD = 1; a.mesh.userData.anim.punch = 1; land(T, 12, hurt); }
 }
 function updateFight(dt) {
-  for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.life -= dt; o.m.position.addScaledVector(o.v, dt); if (o.m.position.distanceTo(P.pos.clone().setY(P.pos.y + 1)) < 0.9) { hurt(14); play.punch(); o.life = 0; } if (o.life <= 0) { o.m.parent.remove(o.m); orbs.splice(i, 1); } }
+  for (let i = orbs.length - 1; i >= 0; i--) { const o = orbs[i]; o.life -= dt; o.m.position.addScaledVector(o.v, dt); for (const H of both(P)) if (o.life > 0 && o.m.position.distanceTo(H.pos.clone().setY(H.pos.y + 1)) < 0.9) { land(H, 14, hurt); play.punch(); o.life = 0; } if (o.life <= 0) { if (o.m.parent) o.m.parent.remove(o.m); if (DUO.bits) DUO.bits = DUO.bits.filter(q => q !== o.m); orbs.splice(i, 1); } }
   if (P.hp <= 0 && ST.fightOn && !ST.lost) { ST.lost = true; lose(); }
 }
 async function lose() {
-  await fade(true); P.hp = 60; ST.lost = false; const v = ST.villain; v.hp = v.maxHp; for (const g of ST.goons) { g.hp = 60; g.state = 'idle'; g.pos.set(CITY.pier9.x + (Math.random() - 0.5) * 8, 0, CITY.pier9.z); }
+  DUO.raise(); await fade(true); P.hp = 60; ST.lost = false; const v = ST.villain; v.hp = v.maxHp; for (const g of ST.goons) { g.hp = 60; g.state = 'idle'; g.pos.set(CITY.pier9.x + (Math.random() - 0.5) * 8, 0, CITY.pier9.z); }
   placePlayer(LOC.pier9.x, LOC.pier9.z + 6, Math.PI); await fade(false); toast('You were knocked down. You get back up. Again.', 'red', 5000);
 }
 async function endFight() {
@@ -183,7 +186,7 @@ async function endFight() {
   if (pick4 === 'expose') { sc.approval += 6; sc.heat += 30; rel('kira', 15, 'Gave her the story of the year'); }
   if (pick4 === 'free') { sc.approval -= 6; }
   removeActor(ST.villain); for (const g of ST.goons) removeActor(g); h.busy = false; h.hidden = true; if (h !== ST.allyA && !['mom', 'dev', 'jordan'].includes(ST.hostageId)) removeActor(h);
-  sc.story = 6; await ending();
+  sc.story = 6; await ending(); DUO.mission('pier9', false);
 }
 // the choices you made, in words
 const CH = { dream: ['What powers would be for', { help: 'helping people', money: 'getting rich', unsure: 'no idea' }], allyAnswer: ['What you\'d do with them', { help: 'help people', secret: 'keep it secret', unsure: 'not sure yet' }], jordanChannel: ['Jordan\'s channel', { discourage: 'told them to drop it', inside: 'joined in, to keep an eye on it', warn: 'warned them off' }], publicReveal: ['Your mask', { yes: 'came off, live on air' }], talkVillain: ['Before the fight', { reason: 'you tried to talk' }], toldMom: ['Mom', { yes: 'knows the truth', lied: 'was lied to', notyet: 'is waiting for the truth' }], tomas: ['Tomas, 17', { law: 'handed to the police', mercy: 'let go', both: 'helped, then handed in' }], villain: ['The one at Pier 9', { police: 'arrested', oae: 'taken by the OAE', expose: 'exposed on live TV', free: 'let go' }] };
@@ -201,6 +204,7 @@ async function ending() {
     fear: ['THE LONG NIGHT', 'The city remembers the wreckage more than the rescues. People lock their doors. ' + (ch.villain === 'free' ? 'Somewhere, the villain you let go is recruiting.' : 'And somewhere, somebody worse is watching the footage, and taking notes.')],
     peace: ['A FRAGILE PEACE', 'The city doesn\'t know what to think of you yet. Neither do you. The truce between the powered, the police and the OAE holds — for now.'] }[end];
   news('CHAPTER 1: ' + E[0], E[1]); journal('Chapter 1 ended: ' + E[0] + '. ' + E[1]); ticker('HB7 · ' + E[0]);
+  DUO.confide({ title: E[0], text: () => E[1] });
   await new Promise(r => openPanel(`<div class="tag">CHAPTER 1 COMPLETE · ${ORIGINS[sc.origin].name.toUpperCase()}</div><h2 style="font-size:30px">${E[0]}</h2><p>${E[1]}</p>
     ${lawLine(sc)}<p class="dim">Your choices: ${choicesText(sc)}</p>
     <p>That was only the beginning. People have started to have opinions about you, and they don\'t agree. What you do next will decide more than you can see.</p><button class="primary" id="endOk">Chapter 2: Fallout</button>`, p => { document.getElementById('endOk').onclick = () => closePanel(); }, r));

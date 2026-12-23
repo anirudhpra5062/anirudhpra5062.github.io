@@ -1,4 +1,5 @@
 // The save: everything that persists about this life. Saved to localStorage.
+import { DUO } from '../coop/link.js';
 export const SAVE_KEY = 'capsule-origins-save-v1';
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const ORIGINS = {
@@ -64,7 +65,7 @@ export function newSave(opts) {
   };
 }
 export const S = { cur: null };
-export function save() { if (!S.cur) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S.cur)); } catch (e) {} }
+export function save() { if (!S.cur) return; if (S.hold) return S.hold(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S.cur)); } catch (e) {} }
 export function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 1 ? mend(s) : null; } catch (e) { return null; } }
 // an old or half-written save still opens: anything missing or of the wrong kind falls back to a new life's value
 function mend(s) {
@@ -74,7 +75,7 @@ function mend(s) {
 export function wipe() { localStorage.removeItem(SAVE_KEY); }
 export const dayName = d => DAYS[(d - 1) % 7];
 export const fmtHour = h => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };
-export function rel(id, dv, memory) { const r = S.cur.rel[id]; if (!r) return; r.met = true; r.v = Math.max(-100, Math.min(100, r.v + dv)); if (dv) track(dv > 0 ? 'warm' : 'cold'); if (memory) { r.mem.unshift('Day ' + S.cur.day + ': ' + memory); r.mem.length = Math.min(r.mem.length, 6); } }
+export function rel(id, dv, memory) { DUO.share('rel', [id, dv]); const r = S.cur.rel[id]; if (!r) return; r.met = true; r.v = Math.max(-100, Math.min(100, r.v + dv)); if (dv) track(dv > 0 ? 'warm' : 'cold'); if (memory) { r.mem.unshift('Day ' + S.cur.day + ': ' + memory); r.mem.length = Math.min(r.mem.length, 6); } }
 export function flag(k, v = true) { S.cur.flags[k] = v; }
 export const has = k => !!(S.cur && S.cur.flags[k]);
 export function choose(id, text) { S.cur.choices.push({ day: S.cur.day, id, text }); }
@@ -84,6 +85,6 @@ export function choose(id, text) { S.cur.choices.push({ day: S.cur.day, id, text
 export function track(k, n = 1) { const c = S.cur; if (!c) return; const d = c.deeds || (c.deeds = {}); d[k] = (d[k] || 0) + n; }
 export const did = k => (S.cur && S.cur.deeds && S.cur.deeds[k]) || 0;
 // groups: citizens (sc.approval), police, gov, science, press, under, powered
-export function think(g, n) { const c = S.cur; if (!c) return; if (g === 'citizens') c.approval = Math.max(-100, Math.min(100, c.approval + n)); else { const o = c.op || (c.op = {}); o[g] = Math.max(-100, Math.min(100, (o[g] || 0) + n)); } }
+export function think(g, n) { if (g !== 'citizens') DUO.share('think', [g, n]); const c = S.cur; if (!c) return; if (g === 'citizens') c.approval = Math.max(-100, Math.min(100, c.approval + n)); else { const o = c.op || (c.op = {}); o[g] = Math.max(-100, Math.min(100, (o[g] || 0) + n)); } }
 // how a neighborhood is doing, by name. 0 is the way you found it
-export function hood(name, n) { const c = S.cur; if (!c) return 0; const h = c.hood || (c.hood = {}); if (n) h[name] = Math.max(-50, Math.min(50, (h[name] || 0) + n)); return h[name] || 0; }
+export function hood(name, n) { if (n) DUO.share('hood', [name, n]); const c = S.cur; if (!c) return 0; const h = c.hood || (c.hood = {}); if (n) h[name] = Math.max(-50, Math.min(50, (h[name] || 0) + n)); return h[name] || 0; }

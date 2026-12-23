@@ -14,6 +14,7 @@ import { LIFE } from './life.js';
 import { cine, cineText, broadcast, flashScreen, fade, say, talk, toast, ticker } from '../ui/ui.js';
 import { msg, post, news, journal } from '../ui/phone.js';
 import { ACTORS } from './actors.js';
+import { DUO } from '../coop/link.js';
 
 const s = () => S.cur;
 export const EV = { t: -1, done: null };
@@ -39,7 +40,7 @@ export async function birthday() {
 // the cinematic timeline (seconds)
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), up = new THREE.Vector3();
 export function startEvent() {
-  const sc = s(); if (EV.t >= 0 || sc.flags.eventDone) return;
+  const sc = s(); if (EV.t >= 0 || sc.flags.eventDone || DUO.guest && !DUO.eventGo) return; DUO.eventGo = false; DUO.event();
   EV.t = 0; EV.fired = {}; EV.q = LIFE.nightQ && LIFE.nightQ(); EV.asked = 0; if (!EV.q && LIFE.nightLost) LIFE.nightLost(); sc.hour = Math.max(sc.hour, 20.6);
   cine(true, '<small>WEDNESDAY · 20:41</small>'); setMood('event'); P.locked = true; P.vel.set(0, 0, 0);
   document.getElementById('cineSkip').textContent = 'Space to skip';

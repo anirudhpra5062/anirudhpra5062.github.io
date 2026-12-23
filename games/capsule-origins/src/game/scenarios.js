@@ -20,6 +20,7 @@ import { INT, IO, BUILDINGS, enterBuilding, exitBuilding, bstate, local, isOpen 
 import { toast, say, talk, menu, openPanel, closePanel, flashScreen, sub, marker } from '../ui/ui.js';
 import { msg, news, post, journal } from '../ui/phone.js';
 
+import { DUO, foe, land, both } from '../coop/link.js';
 export const SCN = { run: null };
 const s = () => S.cur;
 const pw = id => !!(s() && s().powers[id]);
@@ -83,6 +84,7 @@ function blaze(lx, lz, k = 1, r = 2.4) {
     e: () => run.ext > 0 ? { label: `Spray the extinguisher (${run.ext} left)`, hold: 1 } : { label: 'Too hot to touch', sub: run.hasExt ? 'Find a fire extinguisher' : '', disabled: true }, onE: () => { if (run.ext > 0) { run.ext--; cool(0.55, 'ext'); } },
     wave: () => cool(0.6, 'wave'), blast: () => cool(0.3, 'blast'), tk: dt => cool(dt * 0.45, 'tk', true), whirl: dt => cool(dt * 0.55, 'speed', true), slam: () => cool(0.7, 'leap'),
     update(dt, t) { stepFire(f, dt, t); if (p.done) return; f.k = Math.min(1.3, f.k + dt * (run.sprinkler ? -0.12 : 0.006)); run.damage += f.k * dt * 0.0012; if (f.k < 0.06) out();
+      if (DUO.here() && Math.hypot(DUO.mate.pos.x - p.x, DUO.mate.pos.z - p.z) < r * f.k && DUO.mate.pos.y < 2.6 && (!p.burnM || p.burnM < run.t)) { p.burnM = run.t + 0.8; DUO.harm(4); }
       if (dist(p) < r * f.k && P.pos.y < 2.6 && PW.slowT <= 0 && (!p.burnT || p.burnT < run.t)) { p.burnT = run.t + 0.8; hurt(4); } } });
   function cool(n, how, quiet) { if (p.done) return; f.k -= n; if (!quiet) { note(run, how); play.wave(); } else if (!p.cooled) { p.cooled = 1; note(run, how); } if (f.k < 0.06) out(); }
   function out() { p.done = true; f.k = 0; play.good(); toast('Fire out.', 'gold', 1800); }
@@ -107,7 +109,7 @@ function beam(lx, lz, o = {}) {
     e: () => ({ label: pw('leap') ? 'Lift it back into place (nanite strength)' : pw('speed') ? 'Wedge a support column under it' : 'Brace it with your shoulders and push', hold: holdT(9, { leap: 1.6, speed: 1.4 }) }), onE: () => secure('hand'),
     blast: () => { p.hits = (p.hits || 0) + 1; play.zap(); if (p.hits >= 3) secure('blast'); else toast(`Weld ${p.hits}/3`, '', 1000); }, shock: () => { p.hits = (p.hits || 0) + 1.5; play.zap(); if (p.hits >= 3) secure('shock'); else toast('One more…', '', 1000); },
     tk: dt => { p.tkT = (p.tkT || 0) + dt; p.held = true; if (p.tkT > 2.2) secure('tk'); }, wave: () => { if (p.done) return; p.t = Math.max(1, p.t - 14); play.crack(); toast('The shockwave shakes the beam loose! It\'s going to fall!', 'red', 3000); },
-    update(dt) { if (p.done) return; const brace = down('KeyE') && dist(p) < 2.8; if (brace && !pw('leap') && Math.random() < dt * 2) hurt(1); if (!brace && !p.held) p.t -= dt; p.held = false;
+    update(dt) { if (p.done) return; const brace = down('KeyE') && dist(p) < 2.8 || DUO.here() && DUO.mate.holdE && Math.hypot(DUO.mate.pos.x - p.x, DUO.mate.pos.z - p.z) < 2.8; if (brace && !pw('leap') && Math.random() < dt * 2) hurt(1); if (!brace && !p.held) p.t -= dt; p.held = false;
       const k = 1 - p.t / p.max; m.position.y = H - 0.45 - k * 0.8; m.rotation[along === 'x' ? 'z' : 'x'] = k * 0.25 * Math.sin(run.t * 0.7 + 1); if (Math.random() < dt * (0.2 + k)) play.crack(); if (p.t <= 0) collapse(); } });
   function secure(how) { if (p.done) return; p.done = true; note(run, how); m.position.y = H - 0.45; m.rotation.set(0, 0, 0); play.good(); toast({ tk: 'You hold the beam with your mind and seat it back home.', blast: 'Welded. It holds.', shock: 'The bolts fuse. It holds.', hand: pw('leap') ? 'You press the beam back into place one-handed.' : 'You brace it until it locks. It holds.' }[how], 'gold', 3000); }
   function collapse() { p.done = true; p.failed = true; play.boom(); CAM.shake = 1; run.damage += 0.15; toast('The beam comes down!', 'red', 3000);
@@ -181,8 +183,8 @@ function deduction(q, opts, ans, onRight) {
 function hostiles(list, o = {}) {
   const run = SCN.run, out = [];
   for (const [lx, lz, tag] of list) { const w = W(lx, lz), a = spawnActor({ x: w.x, z: w.z, tag: tag || 'Attacker', tagCol: '#ff8a80', look: o.look ? o.look() : LK.bad(), team: 'bad', hp: o.hp || 60, speed: o.speed || 3.2 }); a.calm = !!o.calm; a.inside = true;
-    a.ai = (a) => { if (a.state === 'down' || a.stun > 0 || a.calm) return; const tgt = o.hunt ? o.hunt() : null, tp = tgt && tgt.pos.distanceTo(a.pos) < a.pos.distanceTo(P.pos) ? tgt.pos : P.pos, d = a.pos.distanceTo(tp);
-      if (d < 14) { a.goal = { x: tp.x, z: tp.z, r: 1.2 }; a.run = true; if (d < 1.6 && !a.hitCD) { a.hitCD = 1.2; a.mesh.userData.anim.punch = 1; if (tp === P.pos) hurt(o.dmg || 7); else if (o.onHitTarget) o.onHitTarget(); } } };
+    a.ai = (a) => { if (a.state === 'down' || a.stun > 0 || a.calm) return; const tgt = o.hunt ? o.hunt() : null, T = foe(a, P), tp = tgt && tgt.pos.distanceTo(a.pos) < a.pos.distanceTo(T.pos) ? tgt.pos : T.pos, d = a.pos.distanceTo(tp);
+      if (d < 14) { a.goal = { x: tp.x, z: tp.z, r: 1.2 }; a.run = true; if (d < 1.6 && !a.hitCD) { a.hitCD = 1.2; a.mesh.userData.anim.punch = 1; if (tp === T.pos) land(T, o.dmg || 7, hurt); else if (o.onHitTarget) o.onHitTarget(); } } };
     run.actors.push(a); out.push(a); }
   const p = prob({ type: 'hostile', x: 0, z: 0, size: 0, r: 0, label: o.label || 'Attackers', group: o.group || 'Stop the attackers', req: true, hidden: true, list: out, update() { if (out.every(a => a.state === 'down' || a.surrender)) { p.done = true; for (const a of out) { a.goal = null; if (a.surrender) a.anim = 'cower'; } } } });
   return p;
@@ -209,7 +211,7 @@ function civCandidates(px, pz, far) {
     const base = { d: d - 0.6, x: c.a.pos.x, z: c.a.pos.z, y: c.a.pos.y, h: c.dog ? 1.6 : 3.2, ready: d < 2.4 };
     if (c.st === 'stay') { out.push(Object.assign(base, { label: c.name, sub: c.why || 'Stay with them', disabled: true })); continue; }
     if (c.st === 'panic') { out.push(Object.assign(base, { label: `Calm ${c.name} and point them out`, sub: pw('speed') ? 'Super Speed: E carries out everyone near you' : '', act: () => { if (pw('speed')) { for (const o of run.civs) if (o.st === 'panic' && Math.hypot(o.a.pos.x - P.pos.x, o.a.pos.z - P.pos.z) < 14) saveCiv(o, 'speed'); } else { c.st = 'leave'; c.a.run = true; c.a.anim = null; play.click(); } } })); continue; }
-    if (run.carry) { out.push(Object.assign(base, { label: c.name, sub: 'Your hands are full. Get ' + run.carry.name + ' out first.', disabled: true })); continue; }
+    if (DUO.acting ? run.carry2 : run.carry) { out.push(Object.assign(base, { label: c.name, sub: 'Your hands are full. Get ' + (DUO.acting ? run.carry2 : run.carry).name + ' out first.', disabled: true })); continue; }
     if (c.escort) { out.push(Object.assign(base, { label: `Lead ${c.name}`, sub: 'They\'ll follow you. Keep them safe.', hold: 0.4, act: () => { c.st = 'follow'; c.a.anim = null; c.a.run = true; play.click(); } })); continue; }
     const alt = []; if (pw('tk')) alt.push('[Q] hold: float them out');
     if (pw('speed')) out.push(Object.assign(base, { label: `Get ${c.name} out at super speed`, sub: alt.join(' · '), hold: 0.3, act: () => { PW.energy = Math.max(0, PW.energy - 8); use('speed', 2); saveCiv(c, 'speed'); } }));
@@ -226,18 +228,19 @@ function civStep(run, dt) {
     // hazards
     if (!c.hurt && c.st !== 'stay' && c.st !== 'carried') { let hz = 0; for (const p of run.probs) { if (p.done) continue; const d = Math.hypot(a.pos.x - p.x, a.pos.z - p.z); if (p.type === 'fire' && d < 3.6 * p.f.k) hz += 6 * p.f.k; if (p.type === 'leak' && p.clear <= 0 && d < p.R) hz += 4; }
       if (run.C.smoke > 0.6) hz += 0.5; if (run.water > 1.15 && !c.high) hz += 3; c.health -= hz * dt; if (c.health <= 0) hurtCiv(c); }
-    if (c.st === 'follow') { const d = Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z); a.goal = { x: P.pos.x, z: P.pos.z, r: 1.6 }; a.ghost = d > 4; a.speed = c.hurt ? 1.6 : 2.6;
+    if (c.st === 'follow') { const F = c.lead && DUO.on ? DUO.mate : P, d = Math.hypot(a.pos.x - F.pos.x, a.pos.z - F.pos.z); a.goal = { x: F.pos.x, z: F.pos.z, r: 1.6 }; a.ghost = d > 4; a.speed = c.hurt ? 1.6 : 2.6;
       const tgt = c.target ? W(c.target.x, c.target.z) : ex; if (Math.hypot(a.pos.x - tgt.x, a.pos.z - tgt.z) < 2.8) { if (c.target) { c.st = 'arrived'; a.goal = null; a.ghost = false; if (c.onArrive) c.onArrive(c); } else saveCiv(c, 'walk'); } }
     if (c.st === 'leave') { a.goal = { x: ex.x, z: ex.z, r: 0.8 }; a.ghost = true; if (Math.hypot(a.pos.x - ex.x, a.pos.z - ex.z) < 1.6) saveCiv(c, 'guide'); }
     if (c.st === 'float') { a.ghost = true; const dx = ex.x - a.pos.x, dz = ex.z - a.pos.z, d = Math.hypot(dx, dz); a.pos.x += dx / d * Math.min(d, dt * 5); a.pos.z += dz / d * Math.min(d, dt * 5); a.vel.set(0, 0, 0); a.anim = 'hover'; a.mesh.position.y = 1.2; if (d < 1) saveCiv(c, 'tk'); }
     if (c.st === 'panic') { if (!a.goal || Math.random() < dt * 0.3) { const h = pick(run.C.hall); const w = W(h.x, h.z); a.goal = { x: w.x + (Math.random() - 0.5) * 3, z: w.z + (Math.random() - 0.5) * 3, r: 0.5 }; a.run = true; } }
   }
+  if (run.carry2) { const c = run.carry2; if (!DUO.on) { run.carry2 = null; c.st = 'trapped'; c.a.hidden = false; } else if (Math.hypot(DUO.mate.pos.x - ex.x, DUO.mate.pos.z - ex.z) < 3.4) { run.carry2 = null; saveCiv(c, 'carry'); } }
   if (run.carry && Math.hypot(P.pos.x - ex.x, P.pos.z - ex.z) < 3.4) { const c = run.carry; saveCiv(c, pw('leap') ? 'strength' : 'carry'); }
 }
 
 // ---------------------------------------------------------------- aiming at problems with powers
-function aimTarget() {
-  const run = SCN.run; if (!run) return null; const d = new THREE.Vector3(); camera.getWorldDirection(d); const o = camera.position; let best = null, bt = 1e9;
+function aimTarget(eye, dir) {
+  const run = SCN.run; if (!run) return null; const d = dir || camera.getWorldDirection(new THREE.Vector3()); const o = eye || camera.position; let best = null, bt = 1e9;
   const cands = [...run.probs.filter(p => !p.done && !p.hidden && p.size), ...run.civs.filter(c => ['trapped', 'follow'].includes(c.st)).map(c => ({ civ: c, x: c.a.pos.x, z: c.a.pos.z, y: c.a.pos.y + 1, size: 0.9 }))];
   for (const p of cands) { const vx = p.x - o.x, vy = (p.y ?? 1) - o.y, vz = p.z - o.z, along = vx * d.x + vy * d.y + vz * d.z; if (along < 0.5 || along > 32) continue; const px = vx - d.x * along, py = vy - d.y * along, pz = vz - d.z * along, perp = Math.hypot(px, py, pz); if (perp < p.size + along * 0.02 && along < bt) { bt = along; best = p; } }
   return best;
@@ -430,6 +433,7 @@ function make(def, B) {
 }
 // the door of a building with an emergency inside offers to go in and help
 export function scenarioDoor(b) {
+  const g = DUO.door(b); if (g) return g;
   const e = EM.cur; if (!e || !e.def || e.building !== b || e.over || e.entered) return null;
   return { label: `Respond: ${e.title}`, sub: 'Go in and help', act: () => goIn(e) };
 }
@@ -444,7 +448,7 @@ function setupRun(e, C) {
   const def = e.def; if (e.out) { e.out.k = 0.3; }
   const run = SCN.run = { e, C, def, group: new THREE.Group(), probs: [], civs: [], actors: [], solids: [], fires: [], fx: [], used: {}, t: 0, time: def.time, saved: 0, hurt: 0, damage: 0, ext: 0, over: false, go: false, smokeGoal: def.smoke || 0, smokeClear: 0 };
   scene.add(run.group); C.smoke = def.smoke || 0; if (def.dark) C.power = 0.2;
-  def.setup(C); if (SCN.onSetup) SCN.onSetup(run); run.civN = run.expect || run.civs.length;
+  def.setup(C); if (DUO.on && run.time) run.time *= 0.9; if (SCN.onSetup) SCN.onSetup(run); run.civN = run.expect || run.civs.length;
   if (def.after && !def.setupAfter) {}
 }
 
@@ -555,3 +559,15 @@ function consequences(e, ok) {
   if (sc.rescued >= 10 && !sc.flags.rescuer10) { flag('rescuer10'); setTimeout(() => { news(`${heroName()} has now pulled ${pl(sc.rescued, 'person', 'people')} out of danger`, 'The city is starting to recognize its hero on sight.'); }, 12000); }
 }
 export { DEFS as SCENARIOS };
+
+// ---------------------------------------------------------------- your partner's powers, inside the same building
+export function remoteScenario(id, pos, dir, eye, R, dt) {
+  const run = SCN.run; if (!run || run.over || !run.go) return;
+  if (id === 'punch') { for (const p of run.probs) if (!p.done && p.punch && Math.hypot(p.x - pos.x, p.z - pos.z) < 2.6) { p.punch(); break; } return; }
+  if (id === 'wave') { note(run, 'wave'); for (const p of run.probs) if (!p.done && p.wave && Math.hypot(p.x - pos.x, p.z - pos.z) < R + 2) p.wave(); run.C.smoke = Math.max(0, run.C.smoke - 0.5); run.smokeClear = 6; return; }
+  if (id === 'leap') { for (const p of run.probs) if (!p.done && p.slam && Math.hypot(p.x - pos.x, p.z - pos.z) < 4.5) { p.slam(); play.boom(); } return; }
+  if (id === 'speed') { for (const p of run.probs) if (!p.done && p.whirl && Math.hypot(p.x - pos.x, p.z - pos.z) < p.r + 2.5) p.whirl(0.35); return; }
+  if (!eye || !['blast', 'shock', 'tk'].includes(id)) return; const t = aimTarget(eye, dir); if (!t) return;
+  if (id === 'blast' && t.blast) t.blast(); if (id === 'shock' && t.shock) t.shock();
+  if (id === 'tk') { if (t.civ) { if (['trapped', 'follow'].includes(t.civ.st)) { t.civ.tkT = (t.civ.tkT || 0) + dt; if (t.civ.tkT > 1.3) { t.civ.st = 'float'; play.lift(); } } } else if (t.tk) t.tk(dt); }
+}

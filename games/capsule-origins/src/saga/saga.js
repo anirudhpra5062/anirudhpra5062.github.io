@@ -1,5 +1,6 @@
 // Runs everything after Chapter 1: which story beat is waiting, people who come back, the signal, your team around town,
 // the last night, the ending, and beginning again.
+import { DUO } from '../coop/link.js';
 import { S, ORIGINS, POWERS, PEOPLE, flag, has, rel, track, did, think } from '../game/state.js';
 import { LOC, CITY } from '../world/city.js';
 import { P } from '../game/player.js';
@@ -103,7 +104,7 @@ async function last() {
   if (busy) return; busy = true; const g = sg(), sc = s(), F = FINALES[g.finale]; try { await dressed(); if (sc.hour > 5 && sc.hour < 20) { sub('You wait for dark. You call the people you want to call.', 3500); await fade(true); sc.hour = 20.6; ENV.hour = 20.6; P.hp = 100; if (LIFE.saveNow) LIFE.saveNow(); await fade(false); } P.hp = 100; for (const k of Object.keys(LIFE.people)) { LIFE.people[k].busy = true; LIFE.people[k].hidden = true; }
     const act = await mission('finale', F.run); if (!act) { toast('Not yet. Try again when you\'re ready.', 'red'); return; } await finishLife(act); } finally { busy = false; }
 }
-export async function finishLife(act) { const g = sg(); g.act = act; const end = pickEnding(); g.ending = end; record(end); await epilogue(end); const v = await summary(end); g.over = 1; if (LIFE.saveNow) LIFE.saveNow(); if (v === 'plus') { try { sessionStorage.setItem('capsule-plus', '1'); } catch (e) {} location.reload(); return; } toast('This life goes on. New Game+ is waiting on the main menu.', 'gold', 8000); }
+export async function finishLife(act) { const g = sg(); g.act = act; const end = pickEnding(); g.ending = end; record(end); DUO.mission('epilogue', true); await epilogue(end); DUO.mission('epilogue', false); DUO.confide(ENDINGS[end]); const v = await summary(end); g.over = 1; if (LIFE.saveNow) LIFE.saveNow(); if (v === 'plus') { try { sessionStorage.setItem('capsule-plus', '1'); } catch (e) {} location.reload(); return; } toast('This life goes on. New Game+ is waiting on the main menu.', 'gold', 8000); }
 
 // ---------------------------------------------------------------- beginning again
 export async function plusIntro() {

@@ -1,5 +1,6 @@
 // The phone: today's plans, messages, the Chirp social feed, HB7 news, people, powers, the map,
 // the hero designer and the journal.
+import { DUO } from '../coop/link.js';
 import { $ } from '../engine/core.js';
 import { input, lock, unlock } from '../engine/input.js';
 import { play } from '../engine/audio.js';
@@ -9,7 +10,7 @@ import { EMBLEMS } from '../game/capsule.js';
 import { calendar } from '../game/calendar.js';
 
 export const PH = { tab: 'today', open: false, todo: () => [], onSuit: null, unread: 0 };
-export const TABS = [['today', 'Today'], ['msgs', 'Messages'], ['feed', 'Chirp'], ['news', 'News'], ['people', 'People'], ['life', 'Life'], ['hoops', 'Hoops'], ['powers', 'Powers'], ['hero', 'Hero'], ['map', 'Map']];
+export const TABS = [['today', 'Today'], ['msgs', 'Messages'], ['feed', 'Chirp'], ['news', 'News'], ['people', 'People'], ['duo', 'Together'], ['life', 'Life'], ['hoops', 'Hoops'], ['powers', 'Powers'], ['hero', 'Hero'], ['map', 'Map']];
 export function togglePhone(tab) {
   PH.open = !PH.open || !!tab; if (tab) PH.tab = tab;
   $('phone').classList.toggle('show', PH.open);
@@ -89,5 +90,5 @@ function drawSuit(cv, u) {
 // helpers for adding content
 export function msg(from, t) { const s = S.cur; s.msgs.unshift({ from, t, day: s.day, h: s.hour }); PH.unread++; play.ping(); renderPhone(); }
 export function post(u, t, tag, likes) { const s = S.cur; s.feed.unshift({ u, t, tag, likes: likes ?? Math.floor(Math.random() * 400), day: s.day }); if (s.feed.length > 80) s.feed.length = 80; renderPhone(); }
-export function news(t, body) { const s = S.cur; s.news.unshift({ t, body, day: s.day }); if (s.news.length > 60) s.news.length = 60; renderPhone(); }
+export function news(t, body) { DUO.share('news', [t, body]); const s = S.cur; s.news.unshift({ t, body, day: s.day }); if (s.news.length > 60) s.news.length = 60; renderPhone(); }
 export function journal(t) { const s = S.cur; s.journal.unshift({ t, day: s.day }); renderPhone(); }

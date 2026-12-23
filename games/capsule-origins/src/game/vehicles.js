@@ -362,7 +362,7 @@ export function buildVehicle(m, o = {}) {
   const axles = []; for (const z of m.axles) { const a = new THREE.Mesh(axleGeoFor(m, style, rim, ww, track), VM.detail); a.position.set(0, m.wr, z); a.castShadow = true; g.add(a); axles.push(a); }
   let drum = null; if (m.drum) drum = g.children.find(c => c.material === p2);
   g.userData = { model: m, body, tail, bars, axles, drum };
-  return { m: g, pt, model: m, tail, bars, axles, drum, len: m.L, wid: m.W, emergency: m.emergency || null, two: !!m.two, color };
+  g.userData.car = ['m', m.id, color]; return { m: g, pt, model: m, tail, bars, axles, drum, len: m.L, wid: m.W, emergency: m.emergency || null, two: !!m.two, color };
 }
 function axleGeoFor(m, style, rim, ww, track) {
   if (!m.two) return axleGeo(m.wr, ww, track, style, rim);

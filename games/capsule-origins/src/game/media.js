@@ -10,6 +10,7 @@ import { ACTORS, spawnActor, removeActor } from './actors.js';
 import { P } from './player.js';
 import { toast, ticker, say } from '../ui/ui.js';
 import { post, news, msg, journal } from '../ui/phone.js';
+import { DUO } from '../coop/link.js';
 
 export const MEDIA = { pending: [], lastPost: 0, agents: [], onReveal: null };
 const s = () => S.cur;
@@ -34,7 +35,10 @@ export function powerSeen(id, k, pos) {
   if (!sc.flags.firstSeen && n) { flag('firstSeen'); toast(`${n} ${n === 1 ? 'person' : 'people'} saw that. Some are filming.`, 'red', 5000); }
   if (sc.idRisk >= 100 && !sc.revealed) reveal('viral');
 }
-export function heroName() { const sc = s(); return sc.suitOn && sc.suit.name ? sc.suit.name : sc.publicName || NICK[Object.keys(sc.powers)[0]] || 'the mystery hero'; }
+const oneName = () => { const sc = s(); return sc.suitOn && sc.suit.name ? sc.suit.name : sc.publicName || NICK[Object.keys(sc.powers)[0]] || 'the mystery hero'; };
+// the city knows how to count: with somebody beside you there are two names in the headline
+export const mateName = () => { const m = DUO.mate; return m ? m.masked && m.suit ? m.suit : NICK[Object.keys(m.powers)[0]] || 'their partner' : ''; };
+export function heroName() { const a = oneName(); return DUO.on && DUO.mate.awake && s().flags.eventDone ? `${a} and ${mateName()}` : a; }
 export function updateMedia(dt) {
   const sc = s(); if (!sc.flags.eventDone) return; sc.approval = clamp(sc.approval, -100, 100); sc.heat = Math.max(0, sc.heat);
   for (let i = MEDIA.pending.length - 1; i >= 0; i--) { const p = MEDIA.pending[i]; if (sc.playT < p.at) continue; MEDIA.pending.splice(i, 1);

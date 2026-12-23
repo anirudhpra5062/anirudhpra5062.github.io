@@ -14,6 +14,7 @@ import { ENV } from '../world/sky.js';
 import { toast, flashScreen } from '../ui/ui.js';
 import { journal, renderPhone } from '../ui/phone.js';
 import { CROWD, react, visibleNear } from './crowd.js';
+import { DUO } from '../coop/link.js';
 
 export const PW = { energy: 100, cd: {}, held: null, slowT: 0, used: null, onUse: null, ready: false };
 const s = () => S.cur;
@@ -105,7 +106,7 @@ export function updatePowers(dt, t) {
 }
 function cost(n, cd, id) { if (PW.energy < n || (PW.cd[id] || 0) > 0) { if (PW.energy < n) toast('Too drained. Wait a moment.', '', 1500); return false; } PW.energy -= n; PW.cd[id] = cd; return true; }
 // tell the world (witnesses, news) a power was used here
-function report(id, k, pos) { track(S.cur.suitOn ? 'pwMask' : 'pwBare', k); if (PW.onUse) PW.onUse(id, k, pos || P.pos); }
+function report(id, k, pos) { track(S.cur.suitOn ? 'pwMask' : 'pwBare', k); DUO.power(id, k, pos); if (PW.onUse) PW.onUse(id, k, pos || P.pos); }
 
 function blast(c) {
   const tr = tier('blast'); if (!cost(8 + tr * 2, 0.35 - tr * 0.04, 'blast')) return;
@@ -167,7 +168,7 @@ function tkHold(dt, c) {
     const consider = (obj, pos, mass, type) => { if (mass > LIMIT[tr]) return; const v = pos.clone().sub(ray.o), d = v.length(); if (d > 30 + tr * 8) return; const a = v.normalize().dot(ray.d); if (a > bd) { bd = a; best = { obj, mass, type }; } };
     for (const p of PROPS) consider(p, p.pos, p.mass, 'prop');
     for (const car of CARS) if (car !== P.car && !car.mine) consider(car, car.pos.clone().setY(1), 6, 'car');
-    for (const a of ACTORS) if (!a.hidden && a.team !== 'player' && !a.invuln) consider(a, a.pos.clone().setY(a.pos.y + 1), 3, 'actor');
+    for (const a of ACTORS) if (!a.hidden && a.team !== 'player' && !a.invuln && !a.inv) consider(a, a.pos.clone().setY(a.pos.y + 1), 3, 'actor');
     if (!best) { PW.tkTry = (PW.tkTry || 0) + dt; if (PW.tkTry > 0.6) { PW.tkTry = -2; toast(tr < 3 ? 'Nothing you can lift there. Try something smaller.' : 'Aim at something.', '', 1500); } return; }
     PW.held = best; play.lift(); if (best.type === 'car') { best.obj.held = true; best.obj.traffic = false; } if (best.type === 'actor') { best.obj.stun = 99; best.obj.ghost = true; }
     if (best.type === 'prop') best.obj.rest = false;
@@ -176,7 +177,7 @@ function tkHold(dt, c) {
   const pos = h.type === 'car' ? o.pos : o.pos; pos.lerp(target, Math.min(1, dt * (8 - h.mass * 0.6)));
   if (h.type === 'car') { o.m.position.copy(o.pos); o.m.rotation.z = Math.sin(time.now * 2) * 0.1; }
   if (h.type === 'prop') { o.vel.set(0, 0, 0); o.mesh.position.copy(o.pos); o.mesh.rotation.y += dt; }
-  if (h.type === 'actor') { o.vel.set(0, 0, 0); o.pos.y = Math.max(o.pos.y, target.y - 1); }
+  if (h.type === 'actor') { o.vel.set(0, 0, 0); o.pos.y = Math.max(o.pos.y, target.y - 1); if (o.net) { o.fixY = null; o.vel.y = 22 * dt; DUO.grab(o); } }
   zapLine(handPos(), pos.clone(), c); PW.energy -= dt * (2 + h.mass * 1.2); use('tk', dt * (0.5 + h.mass * 0.3)); report('tk', dt * (1 + h.mass), pos);
   P.mesh.userData.anim.lift = 1; P.faceCam = true;
   if (pressed('Mouse0') || PW.energy <= 0) { const dir = aimRay(10).d; releaseHeld(true, dir.multiplyScalar(18 + tr * 6 - h.mass)); }
@@ -199,3 +200,18 @@ export function punch() {
   for (const p of PROPS) if (p.pos.distanceTo(P.pos.clone().setY(p.pos.y)) < 1.5) { p.rest = false; p.vel.set(fx2 * 6 / p.mass, 2, fz * 6 / p.mass); play.bounce(); return true; }
   return false;
 }
+
+// ---------------------------------------------------------------- somebody else's powers, seen from here
+const at1 = new THREE.Vector3();
+export function remoteFx(id, p, dir, c, tr, mate) {
+  const from = at1.copy(p).setY(p.y + (id === 'blast' || id === 'shock' ? 0 : 1)).clone(), far = Math.min(1, 26 / Math.max(6, p.distanceTo(P.pos)));
+  if (id === 'blast') { const m = new THREE.Mesh(orbG, glowMat(c)); m.scale.setScalar(0.6 + tr * 0.35); m.position.copy(from); const v = dir.clone().multiplyScalar(40 + tr * 10); addFx(m, 0.7, (f, k, dt) => { f.o.position.addScaledVector(v, dt); f.o.material.opacity = Math.min(1, k * 4); }); light.color.set(c); light.position.copy(from); light.intensity = 5 * far; play.beam(); }
+  else if (id === 'shock') { const end = from.clone().addScaledVector(dir, 12 + tr * 6); zapLine(from, end, 0xe8f0ff); zapLine(from, end, c); light.color.set(0xc8d8ff); light.position.copy(from); light.intensity = 8 * far; play.zap(); }
+  else if (id === 'wave') { const R = 5 + tr * 3; ring(p, c, R, 0.7); ring(p, 0xffffff, R * 0.7, 0.5); play.wave(); CAM.shake = Math.max(CAM.shake, 0.2 * far); }
+  else if (id === 'blink') { ring(p, c, 3, 0.45); if (mate) ring(mate.to, c, 3, 0.45); play.whoosh(); }
+  else if (id === 'ward') { const m = new THREE.Mesh(shell.geometry, glowMat(c, 0.2)); m.material.side = THREE.DoubleSide; addFx(m, [2.5, 4, 5.5, 7, 9][tr] || 3, (f, k) => { if (mate) f.o.position.copy(mate.pos).setY(mate.pos.y + 1); f.o.material.opacity = 0.2 * Math.min(1, k * 6); }); play.lift(); }
+  else if (id === 'leap' || id === 'slow') { ring(p, c, id === 'slow' ? 9 : 4); if (id === 'leap') play.whoosh(); }
+  else if (id === 'tk') zapLine(mate ? at1.copy(mate.pos).setY(mate.pos.y + 1.2).clone() : from, from, c);
+  if (mate && mate.mesh) mate.mesh.userData.anim[id === 'tk' ? 'lift' : 'punch'] = id === 'tk' ? 0.4 : 1;
+}
+export { ring as fxRing, zapLine as fxLine, addFx, glowMat };

@@ -6,15 +6,17 @@ import { play } from '../engine/audio.js';
 import { HALF, LOC, STATIONS, D, N, X, B, DNAME, CITY } from '../world/city.js';
 import { PHOTO, EXT } from '../world/aerial.js';
 import { PEOPLE, track } from '../game/state.js';
+import { DUO } from '../coop/link.js';
 
 export const UI = { open: null, dlg: false, cine: false, onClose: null, markers: [], wantLock: true };
 export function toast(text, cls = '', ms = 4200) {
+  DUO.toast(text, cls, ms);
   const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = text; $('toasts').prepend(d);
   while ($('toasts').children.length > 5) $('toasts').lastChild.remove();
   setTimeout(() => d.classList.add('out'), ms); setTimeout(() => d.remove(), ms + 900);
 }
 let subT = 0;
-export function sub(html, ms = 4000) { $('subs').innerHTML = html; clearTimeout(subT); subT = setTimeout(() => { $('subs').innerHTML = ''; }, ms); }
+export function sub(html, ms = 4000) { DUO.sub(html, ms); $('subs').innerHTML = html; clearTimeout(subT); subT = setTimeout(() => { $('subs').innerHTML = ''; }, ms); }
 export function prompt(html) { const p = $('prompt'); if (!html) { p.classList.remove('show'); return; } if (p._h !== html) { p.innerHTML = html; p._h = html; } p.classList.add('show'); }
 export function setGoal(title, items) { $('goal').innerHTML = items && items.length ? `<h3>${title}</h3>` + items.map(i => `<div class="${i.done ? 'd' : ''}${!i.done && i.t === UI.navGoal ? ' nav' : ''}">${i.done ? '✓' : !i.done && i.t === UI.navGoal ? '➤' : '•'} ${i.t}</div>`).join('') : ''; }
 export function flashScreen(a = 0.9, ms = 600) { if (OPT.calm) { a *= 0.15; ms = Math.max(ms, 1200); } const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = `opacity ${ms}ms`; f.style.opacity = 0; }); }
@@ -26,11 +28,11 @@ function modalClose() { if (!UI.open && !UI.dlg && !UI.cine && !$('phone').class
 
 // ---------------------------------------------------------------- dialogue: say() resolves with the chosen option index
 export function say(who, text, opts = ['Continue'], sub = '') {
-  UI.dlg = true; modalOpen(); $('dlg').classList.add('show');
+  UI.dlg = true; modalOpen(); $('dlg').classList.add('show'); DUO.say(who, text, opts, sub);
   const p = PEOPLE[who]; $('dlgWho').innerHTML = (p ? p.full : who) + (sub ? `<small>${sub}</small>` : p ? `<small>${p.role.split('.')[0]}</small>` : '');
   $('dlgText').innerHTML = text; const box = $('dlgOpts'); box.innerHTML = '';
   return new Promise(res => {
-    const done = i => { removeEventListener('keydown', key); play.click(); if (opts.length > 1) track('decisions'); $('dlg').classList.remove('show'); UI.dlg = false; setTimeout(modalClose, 0); res(i); };
+    const done = i => { removeEventListener('keydown', key); play.click(); DUO.said(i); if (opts.length > 1) track('decisions'); $('dlg').classList.remove('show'); UI.dlg = false; setTimeout(modalClose, 0); res(i); };
     opts.forEach((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>` + o; b.onclick = () => done(i); box.appendChild(b); });
     const key = e => { const n = parseInt(e.key); if (n >= 1 && n <= opts.length) { e.preventDefault(); done(n - 1); } else if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') && opts.length === 1) { e.preventDefault(); done(0); } };
     setTimeout(() => addEventListener('keydown', key), 150);
@@ -49,8 +51,9 @@ export function closePanel() { if (!UI.open) return; UI.open = null; $('panel').
 addEventListener('keydown', e => { if (e.code === 'Escape' && UI.open && !e.repeat) { e.preventDefault(); closePanel(); } }); // Esc is the same as the X
 // a menu of choices in a panel; resolves with the chosen value (or null)
 export function menu(title, text, items) {
+  DUO.menu(title, text, items);
   return new Promise(res => {
-    let done = false; const fin = v => { if (done) return; done = true; if (v != null && items.length > 2) track('decisions'); res(v); };
+    let done = false; const fin = v => { if (done) return; done = true; DUO.said(items.findIndex(q => q.value === v)); if (v != null && items.length > 2) track('decisions'); res(v); };
     // the main choice (first one you can pick that does something) glows gold; number keys pick, like dialogue
     const main = items.findIndex(it => !it.disabled && it.value != null);
     const key = e => { if (e.repeat) return; const n = parseInt(e.key); if (n >= 1 && n <= items.length && !items[n - 1].disabled) { e.preventDefault(); play.click(); fin(items[n - 1].value); closePanel(); } else if ((e.code === 'Enter' || e.code === 'KeyE') && main >= 0) { e.preventDefault(); play.click(); fin(items[main].value); closePanel(); } };

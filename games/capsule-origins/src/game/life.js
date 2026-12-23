@@ -1,5 +1,6 @@
 // Ordinary life: Mom, Dev and Jordan; class or work; hoops, the gym, the diner, the mall, movies, the arena;
 // what's on today's list; messages and the small strange signs before the Event.
+import { DUO } from '../coop/link.js';
 import { $, pick } from '../engine/core.js';
 import { play } from '../engine/audio.js';
 import { S, rel, flag, has, choose, dayName, fmtHour, PEOPLE } from './state.js';
@@ -38,14 +39,14 @@ function whereIs(id, h, d) {
 export function updateLife(dt, t) {
   const sc = s(), h = sc.hour, d = sc.day;
   for (const id in LIFE.people) {
-    const a = LIFE.people[id]; if (a.busy) continue; const w = whereIs(id, h, d);
+    const a = LIFE.people[id]; if (DUO.hides(id)) { a.hidden = true; continue; } if (a.busy) continue; const w = whereIs(id, h, d);
     if (!w) { a.hidden = true; continue; }
     if (a.hidden || Math.hypot(a.pos.x - w.x, a.pos.z - w.z) > 30) { a.pos.set(w.x, 0, w.z); a.hidden = false; }
     a.goal = { x: w.x, z: w.z, r: 0.3 }; a.anim = w.anim && Math.hypot(P.pos.x - a.pos.x, P.pos.z - a.pos.z) > 4 ? w.anim : null;
     a.face = Math.hypot(P.pos.x - a.pos.x, P.pos.z - a.pos.z) < 8 ? P.pos : null;
   }
   // timed things that happen on ordinary days
-  for (const ev of TIMED) { const key = 'ev_' + ev.id + '_' + (ev.daily ? d : ''); if (sc.done[key] || ev.day && ev.day !== d || h < ev.h || (ev.until && h > ev.until) || (ev.when && !ev.when())) continue; sc.done[key] = 1; ev.run(); }
+  if (!DUO.guest) for (const ev of TIMED) { const key = 'ev_' + ev.id + '_' + (ev.daily ? d : ''); if (sc.done[key] || ev.day && ev.day !== d || h < ev.h || (ev.until && h > ev.until) || (ev.when && !ev.when())) continue; sc.done[key] = 1; ev.run(); }
   setGoal(dayName(d) + ' · Day ' + d, todo().filter(i => !i.done).slice(0, 4));
 }
 const TIMED = [
@@ -60,7 +61,7 @@ const TIMED = [
 
 // ---------------------------------------------------------------- today's list
 export function todo() {
-  const jg = LIFE.jailGoals && LIFE.jailGoals(); if (jg) return jg; const mg = LIFE.missionGoals && LIFE.missionGoals(); if (mg) return mg;
+  const jg = LIFE.jailGoals && LIFE.jailGoals(); if (jg) return jg; const mg = LIFE.missionGoals && LIFE.missionGoals(); if (mg) return mg; if (DUO.guest) return DUO.todo();
   const sc = s(), d = sc.day, dn = sc.done, L = LIFE.lawGoals ? LIFE.lawGoals() : [];
   // until: hour after which a missed task drops off the list
   // until: hour after which a missed task drops off the list; at: the place it happens (for the waypoint)

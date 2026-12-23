@@ -15,6 +15,7 @@ import { report, heroName } from './media.js';
 import { toast, say, talk, menu, openPanel, closePanel, marker, unmark, sub } from '../ui/ui.js';
 import { msg, journal, news, post } from '../ui/phone.js';
 import { LIFE } from './life.js';
+import { DUO, foe, land, both, anyNear, FIRES } from '../coop/link.js';
 
 export const EM = { cur: null, nextT: 40, interact: [], cases: [] };
 export const EXT = {};   // building emergencies registered by scenarios.js
@@ -28,7 +29,7 @@ function fire(x, z, w = 8, h = 6, n = 26) {
   for (let i = 0; i < n; i++) { const smoke = i % 3 === 0, sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smoke ? smokeTex : flameTex, transparent: true, depthWrite: false, blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending, color: 0xffffff }));
     const p = { sp, ox: (Math.random() - 0.5) * w, oz: (Math.random() - 0.5) * 2, t: Math.random(), smoke, h: smoke ? h * 2.4 : h }; parts.push(p); g.add(sp); }
   const L = new THREE.PointLight(0xff8a30, 6, 30, 1.6); L.position.set(0, 3, 0); g.add(L);
-  g.position.set(x, 0, z); scene.add(g); return { g, parts, L, k: 1, x, z, w };
+  g.position.set(x, 0, z); scene.add(g); const f = { g, parts, L, k: 1, x, z, w }; FIRES.add(f); return f;
 }
 function stepFire(f, dt, t) { for (const p of f.parts) { p.t = (p.t + dt * (p.smoke ? 0.25 : 0.9)) % 1; const k = p.t, sc = (p.smoke ? 2 + k * 5 : 2.4 * (1 - k * 0.7)) * Math.max(0.2, f.k); p.sp.position.set(p.ox * (1 - k * 0.3), k * p.h * f.k + 0.5, p.oz); p.sp.scale.set(sc, sc, 1); p.sp.material.opacity = (p.smoke ? 0.55 : 0.75) * Math.sin(k * Math.PI) * Math.min(1, f.k * 1.5); } f.L.intensity = 2.2 * f.k + Math.random() * f.k; }
 function iprompt(o) { EM.interact.push(o); return o; }
@@ -37,9 +38,9 @@ const lookBad = () => ({ hoodie: pick([0x1a1a1a, 0x2a2a2a, 0x3a2a2a]), pants: 0x
 
 // ---------------------------------------------------------------- the dispatcher
 export function updateEmergencies(dt, t) {
-  const sc = s(); if (!sc.flags.awakened || EM.story || EM.hold && !EM.cur) return;
+  const sc = s(); if (DUO.guest || !sc.flags.awakened || EM.story || EM.hold && !EM.cur) return;   // with a friend, trouble starts in the host's city
   if (!EM.cur) { EM.nextT -= dt; if (EM.nextT <= 0) { EM.nextT = 90 + Math.random() * 120; spawnRandom(); } return; }
-  const e = EM.cur; if (!e.near && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < 45) e.near = true; e.t += dt * time.scale; if (e.update) e.update(dt, t);
+  const e = EM.cur; if (!e.near && anyNear(P, e.x, e.z, 45)) e.near = true; e.t += dt * time.scale; if (e.update) e.update(dt, t);
   if (e.limit && e.t > e.limit && !e.over) finish(false);
 }
 export function spawnRandom(kind) {
@@ -47,7 +48,7 @@ export function spawnRandom(kind) {
   const ext = Object.keys(EXT).filter(k => EXT[k].can());
   const kinds = ['robbery', 'fire', 'crash', ...(night ? ['mugging'] : []), ...(!sc.done.missingCase && sc.day >= 5 ? ['missing'] : []), ...ext, ...ext];
   kind = kind || pick(kinds); const f = TYPES[kind] || (EXT[kind] && EXT[kind].make); if (!f) return; const B = { kind, t: 0, actors: [], tag: 'em' + Date.now() }; EM.cur = f(B); const e = EM.cur; if (!e) { EM.cur = null; return; }
-  marker('em', e.x, e.z, '#ff3a44'); play.ping(); toast(`<b>${e.scanner || 'POLICE SCANNER'}</b> · ${e.title} · ${districtName(e.x, e.z)}`, 'red', 9000); setMood('tense');
+  DUO.extra(e, iprompt); marker('em', e.x, e.z, '#ff3a44'); play.ping(); toast(`<b>${e.scanner || 'POLICE SCANNER'}</b> · ${e.title} · ${districtName(e.x, e.z)}`, 'red', 9000); setMood('tense');
   msg(e.scanner ? 'Emergency dispatch' : 'Police scanner', `${e.title}, ${districtName(e.x, e.z)}. All units.`);
 }
 function finish(ok, msgTxt) {
@@ -72,12 +73,12 @@ const TYPES = {
     const vanP = { x: x + (L.line === 'z' ? 22 : -2), z: z + (L.line === 'z' ? -2.5 : 22) }; const van = makeCar(0, 'van'); van.position.set(vanP.x, 0, vanP.z); van.rotation.y = L.line === 'z' ? Math.PI / 2 : 0; scene.add(van); e.vanM = van;
     const kid = Math.random() < 0.6;
     for (let i = 0; i < 3; i++) { const a = spawnActor({ x: x + (i - 1) * 1.2, z: z + 0.5, tag: i === 2 && kid ? 'Robber?' : 'Robber', tagCol: '#ff8a80', look: lookBad(), team: 'bad', hp: 50, speed: 3 }); a.kid = i === 2 && kid; a.goal = { x: vanP.x, z: vanP.z, r: 1.2 };
-      a.ai = (a, dt) => { if (a.state === 'down' || a.stun > 0) return; const d = a.pos.distanceTo(P.pos); if (d < 6 && !a.kid) { a.goal = { x: P.pos.x, z: P.pos.z, r: 1.3 }; a.run = true; if (d < 1.6 && !a.hitCD) { a.hitCD = 1.1; a.mesh.userData.anim.punch = 1; hurt(7); } } else a.goal = { x: vanP.x, z: vanP.z, r: 1.2 }; };
+      a.ai = (a, dt) => { if (a.state === 'down' || a.stun > 0) return; const T = foe(a, P), d = a.pos.distanceTo(T.pos); if (d < 6 && !a.kid) { a.goal = { x: T.pos.x, z: T.pos.z, r: 1.3 }; a.run = true; if (d < 1.6 && !a.hitCD) { a.hitCD = 1.1; a.mesh.userData.anim.punch = 1; land(T, 7, hurt); } } else a.goal = { x: vanP.x, z: vanP.z, r: 1.2 }; };
       a.onArrive = null; e.actors.push(a); }
     const crowdNear = visibleNear(x, 0, z, 30, false); react(crowdNear, 'flee', { x, z }, 12);
     e.update = (dt) => { const up = e.actors.filter(a => a.team === 'bad' && a.state !== 'down'), atVan = up.filter(a => Math.hypot(a.pos.x - vanP.x, a.pos.z - vanP.z) < 2.2);
       if (!up.length) return finish(true, 'Robbers stopped.');
-      if (e.t > 25 && atVan.length === up.length) { for (const a of up) a.hidden = true; finish(false, 'The robbers got away in a van.'); } };
+      if (e.t > (e.vanDead ? 55 : 25) && atVan.length === up.length) { for (const a of up) a.hidden = true; finish(false, 'The robbers got away in a van.'); } };
     e.cleanup = async ok => { scene.remove(van); if (!ok) return; const cop = police(e, x, z); const k = e.actors.find(a => a.kid);
       if (k) { await sleep(1500); await talk([['Robber', 'Wait — wait! I\'m seventeen. My little brother needs his inhaler and we don\'t have insurance. They said nobody would get hurt.', ['…'], 'pinned on the ground']]);
         const c = await say('Robber', 'Please. If they take me in I lose everything.', ['Hand him to the police. Actions have consequences.', 'Let him go. "Get your brother his medicine. Don\'t make me regret this."', 'Pay for the inhaler yourself ($30) and hand him in gently.'], 'Tomas, 17');
@@ -94,8 +95,8 @@ const TYPES = {
       iprompt({ tag: e.tag, get x() { return a.pos.x; }, get z() { return a.pos.z; }, r: 2.2, label: 'Get them out', sub: 'Hold E', hold: (1.6 - Math.max(0, tier('speed')) * 0.25) * LIFE.perk.hold(), when: () => !a.saved, act: () => { a.saved = true; a.anim = null; a.run = true; a.ghost = true; a.goal = { x: p.x + ox * 9 + (Math.random() - 0.5) * 6, z: p.z + oz * 9 + (Math.random() - 0.5) * 6, r: 0.5 }; a.tagS.visible = false; saved++; play.good(); toast(`Rescued ${saved}/3`); } }); }
     react(visibleNear(p.x, 0, p.z, 30, false), 'film', { x: p.x, z: p.z }, 30);
     e.update = (dt, t) => { stepFire(e.fire, dt, t); loop('fire', Math.max(0, 0.25 - P.pos.distanceTo(new THREE.Vector3(fwx, 0, fwz)) * 0.005) * e.fire.k);
-      if (Math.hypot(P.pos.x - fwx, P.pos.z - fwz) < 3.2 * e.fire.k && P.pos.y < 6) { if (!e.burnT || e.burnT < t) { e.burnT = t + 0.8; hurt(3); } }
-      if (saved >= 3) finish(true, 'Everyone is out. The fire crew takes over.'); };
+      for (const H of both(P)) if (Math.hypot(H.pos.x - fwx, H.pos.z - fwz) < 3.2 * e.fire.k && H.pos.y < 6) { const k = H.mate ? 'burnM' : 'burnT'; if (!e[k] || e[k] < t) { e[k] = t + 0.8; land(H, 3, hurt); } }
+      if (saved >= 3 && (!e.more || e.more())) finish(true, 'Everyone is out. The fire crew takes over.'); };
     e.onWave = (pos, R) => { if (Math.hypot(pos.x - fwx, pos.z - fwz) < R + 5) { e.fire.k = Math.max(0.25, e.fire.k - 0.3); toast('The blast knocks the flames back!'); } };
     e.cleanup = ok => { loop('fire', 0); if (!ok) { news('Three hurt in ' + districtName(p.x, p.z) + ' fire', ''); } const f = e.fire; let k = f.k; const iv = setInterval(() => { k -= 0.05; f.k = Math.max(0, k); stepFire(f, 0.05, 0); if (k <= 0) clearInterval(iv); }, 50); };
     return e;
@@ -117,7 +118,7 @@ const TYPES = {
     const p = spot(d => d === 'park' || d === 'market'), e = Object.assign(B, { title: 'Mugging in progress', x: p.x, z: p.z, limit: 70 });
     const v = spawnActor({ x: p.x, z: p.z, tag: 'Victim', tagCol: '#ffc84a', look: { hoodie: 0xc85a8a, pants: 0x2a2a3a, outfit: 'coat', coat: 0x8a6a4a }, team: 'civ' }); v.anim = 'cower';
     const m = spawnActor({ x: p.x + 1.4, z: p.z + 0.5, tag: 'Mugger', tagCol: '#ff8a80', look: lookBad(), team: 'bad', hp: 60, speed: 3.4 }); m.face = v.pos;
-    m.ai = (a) => { if (a.state === 'down' || a.stun > 0) return; const d = a.pos.distanceTo(P.pos); if (d < 7) { a.face = null; a.goal = { x: P.pos.x, z: P.pos.z, r: 1.3 }; a.run = true; if (d < 1.6 && !a.hitCD) { a.hitCD = 1; a.mesh.userData.anim.punch = 1; hurt(9); } } };
+    m.ai = (a) => { if (a.state === 'down' || a.stun > 0) return; const T = foe(a, P), d = a.pos.distanceTo(T.pos); if (d < 7) { a.face = null; a.goal = { x: T.pos.x, z: T.pos.z, r: 1.3 }; a.run = true; if (d < 1.6 && !a.hitCD) { a.hitCD = 1; a.mesh.userData.anim.punch = 1; land(T, 9, hurt); } } };
     e.actors.push(v, m);
     e.update = () => { if (m.state === 'down') { v.anim = null; finish(true, 'Mugger down. The victim thanks you, a little scared of you.'); } };
     return e;
@@ -163,7 +164,7 @@ export function startCase(c) {
   });
 }
 async function openClue(c, cl) {
-  if (cl.kind === 'witness') await say(cl.who, cl.text, ['Thanks.'], 'witness');
+  if (await DUO.tell?.(cl.kind === 'cctv' ? 'Security footage' : cl.who || cl.label, cl.kind === 'cctv' ? `CAM 2 · ${cl.cctv.time}. ${cl.cctv.note}` : cl.text)) ; else if (cl.kind === 'witness') await say(cl.who, cl.text, ['Thanks.'], 'witness');
   else if (cl.kind === 'cctv') await new Promise(r => openPanel(`<h2>Security footage</h2><canvas id="cctv" class="cctvimg" width="320" height="180"></canvas><p class="dim">CAM 2 · ${cl.cctv.time} · ${cl.cctv.note}</p><button id="ccOk" class="primary">Got it</button>`, p => { drawCCTV(document.getElementById('cctv'), cl.cctv); document.getElementById('ccOk').onclick = () => closePanel(); }, r));
   else await new Promise(r => openPanel(`<h2>${cl.label}</h2><p>${cl.text}</p><button id="evOk" class="primary">Note it</button>`, p => { document.getElementById('evOk').onclick = () => closePanel(); }, r));
   c.found.add(cl.i); scene.remove(cl.ring); unmark('clue' + c.id + cl.i); journal(`Clue (${c.title}): ${cl.label}.`); play.good();

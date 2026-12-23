@@ -6,7 +6,7 @@
 <title>Capsule: Origins</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -30,6 +30,8 @@
   <div id="ticker"><b>HALDEN BAY 7</b><span id="tickerText"></span></div>
   <div id="minimap"><canvas id="mm" width="360" height="360"></canvas></div>
   <div id="nav"><div id="navArrBox"><div id="navArr"></div></div><div class="nt"><b><span id="navIcon"></span> <span id="navName"></span></b><small id="navSub"></small></div></div>
+  <div id="duo" role="status"></div>
+  <div id="combo" aria-live="polite"></div>
   <div id="keys"><kbd>WASD</kbd> move <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>E</kbd> interact <kbd>F</kbd> punch <kbd>Tab</kbd> phone <kbd>M</kbd> map <kbd>N</kbd> next goal <kbd>Esc</kbd> pause</div>
 </div>
 
@@ -41,6 +43,8 @@
 </div></div>
 
 <div id="dlg" role="dialog" aria-labelledby="dlgWho" aria-describedby="dlgText"><div class="dbox"><div id="dlgWho"></div><div id="dlgText"></div><div id="dlgOpts"></div></div></div>
+<div id="duoSay" aria-live="polite"></div>
+<div id="duoChat"><input maxlength="160" placeholder="Say something… Enter to send, Esc to close" aria-label="Message to your friend"></div>
 <div id="panel"></div>
 <div id="broadcast"><div class="bcBar">EMERGENCY ALERT SYSTEM</div><div id="bcText"></div></div>
 <div id="cine"><div class="bar top"></div><div class="bar bot"></div><div id="cineText"></div><div class="skip" id="cineSkip"></div></div>
@@ -54,6 +58,7 @@
     <p>Pick an ordinary life in Halden Bay: student, medic, mechanic, seven more. Superheroes only exist in movies. Then the sky breaks.</p>
     <button id="bContinue" class="primary">Continue</button>
     <button id="bNew">New life</button>
+    <button id="bParty">Play with a friend</button>
     <button id="bLives" style="display:none">Lives lived</button>
     <button id="bHelp" class="ghost">How to play</button>
     <div class="dim" id="saveInfo"></div>
@@ -72,6 +77,9 @@
   <div class="row2"><button id="cBack" class="ghost">Back</button><button id="cGo" class="primary">Start your life</button></div>
 </div></div>
 
+<div id="party" class="screen"><div class="card wide" id="partyBox"></div></div>
+<div id="partyInv" role="status"></div>
+
 <div id="help" class="screen"><div class="card wide">
   <h2>How to play</h2>
   <ul>
@@ -81,6 +89,7 @@
     <li><b>People are watching.</b> Use powers in front of witnesses and they film it. The news, social media and the government notice. Wear your suit to protect your identity — or don't.</li>
     <li><b>The city needs help.</b> Robberies, fires, crashes and mysteries pop up on your phone. Not all of them are solved with fists.</li>
     <li><b>Riverside Courts.</b> You start as the worst player in the park. Go to the Courts board to play, practice, enter contests and climb six tournaments. Hold <kbd>Space</kbd> to shoot and let go in the green; press <kbd>L</kbd> to leave a game. Your phone's Hoops page tracks your ratings.</li>
+    <li><b>Bring a friend.</b> One friend can live this story with you: open your city from your phone's <b>Together</b> page and share the code. Everything can still be done alone. Together: <kbd>J</kbd> go to them, <kbd>T</kbd> talk, <kbd>B</kbd> point, and use your powers at the same moment to combine them.</li>
     <li><b>Choices stick.</b> People remember what you did, and what you didn't. Nobody will show you a score. Different people will think different things of you (your phone's World page), and how your life ends grows out of all of it. The game saves when you sleep and every few minutes.</li>
   </ul>
   <p class="dim"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>E</kbd> talk / use / enter car · <kbd>F</kbd> punch · <kbd>Q</kbd> / <kbd>R</kbd> powers · hold <kbd>Mouse</kbd> on some powers · <kbd>G</kbd> suit up · <kbd>Tab</kbd> phone · <kbd>M</kbd> map · <kbd>N</kbd> next goal · <kbd>V</kbd> photo · <kbd>X</kbd> cancel a job</p>
@@ -99,7 +108,7 @@
   <button id="bResume" class="primary">Resume</button><button id="bSave">Save now</button><button id="bQuit" class="ghost">Save and quit to menu</button>
 </div></div>
 
-<script type="module" src="src/main.js?v=20"></script>
+<script type="module" src="src/main.js?v=21"></script>
 <script src="../../back-button.js"></script>
 </body>
 </html>
