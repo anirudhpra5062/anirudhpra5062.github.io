@@ -1,5 +1,6 @@
 // Driving and crashing. The car you drive has weight, grip, body roll and brakes that lock; every vehicle can be
 // bent, lose its glass and lights, smoke, burst a tire and finally stop working. How bad it is depends on speed.
+import { LIFE } from './life.js';
 import * as THREE from 'three';
 import { scene, clamp, lerp } from '../engine/core.js';
 import { collide } from '../engine/phys.js';
@@ -46,6 +47,7 @@ function dent(c, lx, ly, lz, depth, rad) {
 }
 // hit: impact speed J (m/s) at world point (x, z). Bigger is much worse.
 export function damage(c, J, x, z) {
+  if (c === P.car && LIFE.perk) J *= LIFE.perk.crash();
   if (!c.pt || J < 2.5) return 0; const S = Math.sin(c.yaw), C = Math.cos(c.yaw), dx = x - c.pos.x, dz = z - c.pos.z, lx = clamp(dx * C - dz * S, -c.wid / 2, c.wid / 2), lz = clamp(dx * S + dz * C, -c.len / 2, c.len / 2);
   const d = Math.pow(J - 2.5, 1.45) * 1.05, was = c.dmg || 0; c.dmg = Math.min(130, was + d);
   if (c.m.visible) { dent(c, lx, 0.7, lz, clamp((J - 2) * 0.032, 0.03, 0.55), 0.8 + J * 0.05); play.crunch(clamp(J * 0.03, 0.08, 0.6)); for (let i = 0; i < Math.min(8, J / 2); i++) puff(x, 0.6 + Math.random() * 0.5, z, 0xb8b0a4, 0.7, 0.8, 0.8);

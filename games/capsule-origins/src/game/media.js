@@ -1,5 +1,6 @@
 // The world reacts: witnesses film you, clips go viral on Chirp, HB7 runs stories, the city gives you a
 // name, a federal agency shows up, and if enough people see your face, your identity gets out.
+import { LIFE } from './life.js';
 import { pick, clamp } from '../engine/core.js';
 import { play } from '../engine/audio.js';
 import { S, POWERS, rel, flag, has, think } from './state.js';
@@ -63,7 +64,7 @@ export async function reveal(how) {
   journal(how === 'viral' ? 'Someone got my face. It\'s everywhere. There\'s no going back.' : 'I did it. I told the whole city who I am.');
   msg('Mom', how === 'viral' ? 'Come home. Now. There are cameras on our lawn. I need to hear it from you.' : 'I saw it. I\'m terrified and I\'m proud of you. Come home tonight.');
   msg('Dev', how === 'viral' ? 'IS THAT YOU?? THE FLYING/WHATEVER PERSON IS YOU?? call me' : 'you absolute LEGEND. also why didn\'t you tell me first');
-  msg(sc.path === 'work' ? 'Grindhouse Coffee' : 'Halden University', sc.path === 'work' ? 'Hi. Given the media situation outside the store, we think it\'s best you take some time off. Paid. Stay safe.' : 'The Dean\'s office would like to discuss "accommodations" for your situation. Please call us.');
+  msg(sc.path === 'work' ? (LIFE.path() && LIFE.path().job ? LIFE.path().job.n : 'Grindhouse Coffee') : 'Halden University', sc.path === 'work' ? 'Hi. Given the media situation outside, we think it\'s best you take some time off. Paid. Stay safe.' : 'The Dean\'s office would like to discuss "accommodations" for your situation. Please call us.');
   sc.agents = 1; flag('knows_mom'); flag('knows_dev'); flag('knows_jordan');
   if (MEDIA.onReveal) MEDIA.onReveal(how);
 }

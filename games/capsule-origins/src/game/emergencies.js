@@ -91,7 +91,7 @@ const TYPES = {
     const e = Object.assign(B, { title: 'Building fire, people trapped', x: p.x, z: p.z, limit: 150 });
     const fwx = p.x - ox * 2.2, fwz = p.z - oz * 2.2; e.fire = fire(fwx, fwz, 8, 5, 22); e.fire.g.rotation.y = p.face; let saved = 0;
     for (let i = 0; i < 3; i++) { const a = spawnActor({ x: fwx + ax * (i - 1) * 2.6 + ox * 0.6, z: fwz + az * (i - 1) * 2.6 + oz * 0.6, tag: 'Trapped', tagCol: '#ffc84a', look: { hoodie: pick([0xe8e8e8, 0x8a8e96, 0x3a8ac8]), pants: 0x3a3a4a }, team: 'civ', invuln: true }); a.anim = 'cower'; e.actors.push(a);
-      iprompt({ tag: e.tag, get x() { return a.pos.x; }, get z() { return a.pos.z; }, r: 2.2, label: 'Get them out', sub: 'Hold E', hold: 1.6 - Math.max(0, tier('speed')) * 0.25, when: () => !a.saved, act: () => { a.saved = true; a.anim = null; a.run = true; a.ghost = true; a.goal = { x: p.x + ox * 9 + (Math.random() - 0.5) * 6, z: p.z + oz * 9 + (Math.random() - 0.5) * 6, r: 0.5 }; a.tagS.visible = false; saved++; play.good(); toast(`Rescued ${saved}/3`); } }); }
+      iprompt({ tag: e.tag, get x() { return a.pos.x; }, get z() { return a.pos.z; }, r: 2.2, label: 'Get them out', sub: 'Hold E', hold: (1.6 - Math.max(0, tier('speed')) * 0.25) * LIFE.perk.hold(), when: () => !a.saved, act: () => { a.saved = true; a.anim = null; a.run = true; a.ghost = true; a.goal = { x: p.x + ox * 9 + (Math.random() - 0.5) * 6, z: p.z + oz * 9 + (Math.random() - 0.5) * 6, r: 0.5 }; a.tagS.visible = false; saved++; play.good(); toast(`Rescued ${saved}/3`); } }); }
     react(visibleNear(p.x, 0, p.z, 30, false), 'film', { x: p.x, z: p.z }, 30);
     e.update = (dt, t) => { stepFire(e.fire, dt, t); loop('fire', Math.max(0, 0.25 - P.pos.distanceTo(new THREE.Vector3(fwx, 0, fwz)) * 0.005) * e.fire.k);
       if (Math.hypot(P.pos.x - fwx, P.pos.z - fwz) < 3.2 * e.fire.k && P.pos.y < 6) { if (!e.burnT || e.burnT < t) { e.burnT = t + 0.8; hurt(3); } }
@@ -106,7 +106,7 @@ const TYPES = {
     const car = { m: makeCar(pick([0x8a1a1a, 0x1a3a6a, 0xe8e8e8])), pos: new THREE.Vector3(e.x, 0.8, z), yaw: 0.4, v: 0, crash: true }; car.m.rotation.set(0, 0.4, Math.PI); car.m.position.copy(car.pos); scene.add(car.m); CARS.push(car); e.car = car;
     e.fire = fire(e.x, z, 2, 2, 10); e.fire.k = 0.35; let freed = false;
     const victim = spawnActor({ x: e.x + 1.5, z: z + 1, tag: 'Driver', tagCol: '#ffc84a', look: { hoodie: 0xd8a020, pants: 0x2a3a5a }, team: 'civ', invuln: true, hidden: true }); e.actors.push(victim);
-    iprompt({ tag: e.tag, x: e.x, z, r: 3.2, label: 'Pry the door open', sub: 'Hold E (stronger = faster)', hold: Math.max(1.2, 6 - s().stats.fit * 0.1 - Math.max(0, tier('leap')) * 1.2), when: () => !freed, act: () => free() });
+    iprompt({ tag: e.tag, x: e.x, z, r: 3.2, label: 'Pry the door open', sub: 'Hold E (stronger = faster)', hold: Math.max(1.2, 6 - s().stats.fit * 0.1 - Math.max(0, tier('leap')) * 1.2) * LIFE.perk.hold(), when: () => !freed, act: () => free() });
     const free = () => { freed = true; victim.hidden = false; victim.pos.set(e.x + 2, 0, z + 1.5); victim.goal = { x: e.x + 8, z: z + 6 }; finish(true, 'Driver out safe. Then the car goes up.'); setTimeout(() => { e.fire.k = 1.2; play.boom(); }, 1500); };
     e.update = (dt, t) => { stepFire(e.fire, dt, t); e.fire.k = Math.min(1, 0.35 + e.t / e.limit); if (PW.held && PW.held.obj === car && !freed) { toast('You lift the whole car off the driver!', 'gold'); free(); }
       if (e.t > e.limit - 1 && !freed) { play.boom(); e.fire.k = 1.4; } };
@@ -170,7 +170,8 @@ async function openClue(c, cl) {
   if (c.found.size >= c.clues.length) deduce(c); else toast(`Clue ${c.found.size}/${c.clues.length}`, 'gold');
 }
 async function deduce(c) {
-  for (;;) { const v = await menu('Work it out: ' + c.title, c.q, c.opts.map((o, i) => ({ label: o, value: i + 1 })));
+  const no = LIFE.perk.clue() && c.opts.length > 2 ? (c.ans + 1 + (c.title.length % (c.opts.length - 1))) % c.opts.length : -1;
+  for (;;) { const v = await menu('Work it out: ' + c.title, c.q, c.opts.map((o, i) => ({ label: o, value: i + 1, disabled: i === no, sub: i === no ? 'You\'ve been trained to notice: this one doesn\'t fit' : '' })));
     if (!v) { toast('Take your time. Press E here once you have worked it out.', '', 3000); iprompt({ tag: c.tag || 'case' + c.id, x: P.pos.x, z: P.pos.z, r: 4, label: 'Work out: ' + c.title, once: true, act: () => deduce(c) }); return; }
     const ok = v - 1 === c.ans; if (c.onSolve(ok) !== false || ok) { EM.cases = EM.cases.filter(x => x !== c); if (ok) journal(`Solved: ${c.title}.`); return; } }
 }

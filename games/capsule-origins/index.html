@@ -6,7 +6,7 @@
 <title>Capsule: Origins</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -51,7 +51,7 @@
   <div class="card">
     <h1>CAPSULE<br><span>ORIGINS</span></h1>
     <div class="tag">EVERY LEGEND BEGINS ORDINARY</div>
-    <p>You're 18, you just graduated, and life in Halden Bay is completely normal. Superheroes only exist in movies. Then the sky breaks.</p>
+    <p>Pick an ordinary life in Halden Bay: student, medic, mechanic, seven more. Superheroes only exist in movies. Then the sky breaks.</p>
     <button id="bContinue" class="primary">Continue</button>
     <button id="bNew">New life</button>
     <button id="bLives" style="display:none">Lives lived</button>
@@ -62,16 +62,13 @@
 
 <div id="create" class="screen"><div class="card wide">
   <h2>Who are you?</h2>
-  <p class="dim">An ordinary 18-year-old capsule in Halden Bay. Something will happen to you later. Nobody knows what — not even you.</p>
+  <p class="dim">Everyone in Halden Bay has a life already. Pick yours. Three days from now something will happen to it, and it will not care who you were. You will.</p>
+  <div class="lives" id="cPath"></div>
+  <div class="lifeD" id="cPathD"></div>
+  <div class="who"><label>First name <input id="cName" maxlength="14" value="Alex"></label>
+  <div><div class="lbl">Hoodie</div><div class="swatches" id="cHood"></div></div>
+  <div><div class="lbl">Eye glow</div><div class="swatches" id="cEyes"></div></div></div>
   <div id="cPlus"></div>
-  <label>First name <input id="cName" maxlength="14" value="Alex"></label>
-  <div class="lbl">Hoodie</div><div class="swatches" id="cHood"></div>
-  <div class="lbl">Eye glow</div><div class="swatches" id="cEyes"></div>
-  <div class="lbl">After graduation you…</div>
-  <div class="choices" id="cPath">
-    <button data-v="college" class="sel"><b>Started college</b><span>Classes at Halden University on weekdays.</span></button>
-    <button data-v="work"><b>Got a job</b><span>Barista shifts at Grindhouse Coffee on Market St.</span></button>
-  </div>
   <div class="row2"><button id="cBack" class="ghost">Back</button><button id="cGo" class="primary">Start your life</button></div>
 </div></div>
 
@@ -102,7 +99,7 @@
   <button id="bResume" class="primary">Resume</button><button id="bSave">Save now</button><button id="bQuit" class="ghost">Save and quit to menu</button>
 </div></div>
 
-<script type="module" src="src/main.js?v=19"></script>
+<script type="module" src="src/main.js?v=20"></script>
 <script src="../../back-button.js"></script>
 </body>
 </html>

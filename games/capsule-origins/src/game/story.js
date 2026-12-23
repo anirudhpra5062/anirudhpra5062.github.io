@@ -1,5 +1,6 @@
 // The origin story: awakening, the ally who explains, the second power, the villain's first move,
 // the investigation, the confrontation at Pier 9, and how Chapter 1 ends. Different for every origin.
+import { INT } from '../world/interiors.js';
 import * as THREE from 'three';
 import { pick, clamp } from '../engine/core.js';
 import { play, setMood, loop } from '../engine/audio.js';
@@ -64,27 +65,27 @@ export const VILLAIN = {
 
 // ---------------------------------------------------------------- awakening (morning after the Event)
 export async function afterEvent() {
-  const sc = s(); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.5, Math.PI); await fade(false);
+  const sc = s(); const woke = LIFE.pathWake && await LIFE.pathWake(); if (!woke) { placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.5, Math.PI); await fade(false);
   await talk([['mom', 'You\'re up. Oh thank God. The paramedics brought you home last night. They said exhaustion. Half the city fainted, they said.'], ['mom', 'The whole world saw it. The sky just… opened. Nobody knows anything. Are you okay? Really okay?']]);
   const c = await say('mom', '', ['"I\'m fine, Mom. Really."', '"Something feels… different."', '"Is Dev okay? Is Jordan?"']);
   if (c === 1) { flag('toldMomDifferent'); rel('mom', 4, 'Admitted something felt different after the Event'); await say('mom', 'Different how? …You know what, you can tell me when you\'re ready. I\'m not going anywhere.'); }
   else if (c === 2) { rel('mom', 2); rel('dev', 3, 'Asked if he was okay after the Event'); await say('mom', 'They\'re fine. Dev called four times. Call him back before he drives over.'); }
-  else await say('mom', 'Okay. Okay. I\'m on shift — the hospital is chaos. Stay inside today if you can.');
+  else await say('mom', 'Okay. Okay. I\'m on shift — the hospital is chaos. Stay inside today if you can.'); }
   const o = sc.origin, first = O().powers[0];
   const text = { cosmic: 'You trip on the porch step — and don\'t fall. You hang there, an inch above the concrete, for one long, silent second. Then you drop.', relic: 'Your phone slides across the porch railing into your open hand. You didn\'t touch it.', quantum: 'A bird takes off from the fence and the world goes thick, like syrup. You watch its wings beat once. Twice. Then everything snaps back.', nano: 'You touch the door handle and a blue spark cracks between your fingers. The porch light bursts. Your fingertips are buzzing.', echo: 'You reach for the door. You are already on the other side of it. Behind you, through the glass, there is an afterimage of you, still reaching.' }[o];
-  await say('You', text, ['…What was that?'], 'the morning after');
+  await say('You', woke || text, ['…What was that?'], 'the morning after');
   grant(first); flag('awakened'); sc.story = 1; EM.nextT = 150;
   journal('Something is happening to me. I need to figure out what — somewhere nobody can see.');
   toast(`Try it: <b>${POWERS[first].name}</b> — ${POWERS[first].desc} Practice somewhere quiet: your backyard, the park at night, a rooftop.`, 'gold', 12000);
-  LIFE.goals = goals;
+  LIFE.goals = goals; LIFE.saveNow();   // the first morning is kept, wherever you woke up
 }
 // the nearest clue or prompt still waiting in the current case or emergency
 function nextClue() { let best = null, bd = 1e9; for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - P.pos.x, o.z - P.pos.z); if (d < bd) { bd = d; best = { x: o.x, z: o.z, name: o.label }; } } return best; }
 export function goals() {
   const sc = s(), o = O(), out = []; const ally = PEOPLE[o.ally];
-  if (sc.story === 1) out.push({ t: `Practice your new ability away from people (${POWERS[o.powers[0]].name})`, at: 'home', done: (sc.powers[o.powers[0]] || {}).xp >= 6 });
+  if (sc.story === 1) out.push({ t: `Practice your new ability away from people (${POWERS[o.powers[0]].name})`, at: LIFE.bedAt(), done: (sc.powers[o.powers[0]] || {}).xp >= 6 });
   if (sc.story === 2) out.push({ t: `Meet ${ally.full} (${LOC[ALLY[o.ally].at] ? LOC[ALLY[o.ally].at].name : 'Riverside Park'}, 9:00–21:00)`, at: ST.allyA ? { x: ST.allyA.pos.x, z: ST.allyA.pos.z, name: ally.full } : ALLY[o.ally].at });
-  if (sc.story === 3) out.push({ t: 'Grow your powers: practice in your backyard, or answer an emergency', at: 'home' }, sc.flags.suitUnlocked ? { t: 'Design your suit: open your phone (Tab), then Hero', done: sc.suit.made } : { t: 'Buy a sewing kit at Bayfront Mall to make a suit', at: 'mall' });
+  if (sc.story === 3) out.push({ t: 'Grow your powers: practice in your backyard, or answer an emergency', at: LIFE.bedAt() }, sc.flags.suitUnlocked ? { t: 'Design your suit: open your phone (Tab), then Hero', done: sc.suit.made } : { t: 'Buy a sewing kit at Bayfront Mall to make a suit', at: 'mall' });
   if (sc.story === 4) out.push({ t: `Investigate: ${VILLAIN[o.villain].case.title}`, at: nextClue() });
   if (sc.story === 5) out.push(ST.fightOn && ST.villain ? { t: `Defeat ${VILLAIN[o.villain].name}`, at: { x: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.x, z: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.z, name: ST.goons.some(g => g.state !== 'down') ? 'Henchman' : VILLAIN[o.villain].name, icon: '⚔' } } : { t: 'Go to the Pier 9 warehouse (after 20:00)', at: 'pier9' });
   if (sc.story >= 6 && ST.more) out.push(...ST.more());
@@ -94,7 +95,7 @@ export function goals() {
 }
 export function updateStory(dt) {
   const sc = s(); if (!sc.flags.awakened) return; const o = O();
-  if (sc.story === 1 && ((sc.powers[o.powers[0]] || {}).xp >= 6 || sc.day >= 5)) { sc.story = 2; setTimeout(() => msg(PEOPLE[o.ally].full, ALLY[o.ally].contact), 4000); journal(`A stranger knows what happened to me: ${PEOPLE[o.ally].full}.`); }
+  if (sc.story === 1 && ((sc.powers[o.powers[0]] || {}).xp >= 6 || sc.day >= 5)) { sc.story = 2; setTimeout(() => msg(PEOPLE[o.ally].full, LIFE.contact && LIFE.contact(o.ally) || ALLY[o.ally].contact), 4000); journal(`A stranger knows what happened to me: ${PEOPLE[o.ally].full}.`); }
   if (sc.story >= 2) allyPresence();
   if (sc.story === 3 && !sc.powers[o.powers[1]] && (tier(o.powers[0]) >= 2 || sc.day >= 6)) { grant(o.powers[1], true); toast(ALLY[o.ally].second, 'gold', 9000); setTimeout(() => toast(`New ability: <b>${POWERS[o.powers[1]].name}</b> — ${POWERS[o.powers[1]].desc}`, 'gold', 9000), 1200); journal(ALLY[o.ally].second); }
   if (sc.story === 3 && sc.powers[o.powers[1]] && (sc.emerg.done >= 2 || sc.day >= 7) && !EM.cur) { sc.story = 4; villainMoves(); }
@@ -140,7 +141,7 @@ async function confrontation() {
   hA.busy = true; hA.hidden = false; hA.pos.set(c0.x + 4, 0, c0.z - 12); hA.goal = null; hA.anim = 'cower'; ST.hostage = hA; if (hostageA === 'mom') flag('momTaken');
   ST.goons = []; for (let i = 0; i < 4; i++) { const g = spawnActor({ x: c0.x - 6 + i * 4, z: c0.z - 3 + (i % 2) * 3, tag: 'Henchman', tagCol: '#ff8a80', look: { outfit: 'coat', coat: 0x2a2a2a, hoodie: 0x222222, pants: 0x111111, eyes: 0xff6a5a }, team: 'bad', hp: 60, speed: 3.2 }); g.face = P.pos; ST.goons.push(g); }
   vil.face = P.pos; await sleepMs(600);
-  await talk([[V.name, V.motive, ['…'], 'Pier 9'], [V.name, hostageA === 'mom' ? 'Your mother has been very brave. Don\'t make her watch you lose.' : `${PEOPLE[hostageA].name} has been very brave. Don\'t make them watch you lose.`, ['…'], 'Pier 9']]);
+  await talk([[V.name, V.motive, ['…'], 'Pier 9'], ...(LIFE.villainKnows && LIFE.villainKnows() ? [[V.name, LIFE.villainKnows(), ['…'], 'Pier 9']] : []), [V.name, hostageA === 'mom' ? 'Your mother has been very brave. Don\'t make her watch you lose.' : `${PEOPLE[hostageA].name} has been very brave. Don\'t make them watch you lose.`, ['…'], 'Pier 9']]);
   const c = await say(V.name, 'So. Do we do this the easy way?', ['"Let them go. Now."', '"You don\'t have to do this. There are other ways."', 'Say nothing. Get ready.'], 'Pier 9');
   if (c === 1) { choose('talkVillain', 'reason'); await say(V.name, sc.approval > 15 ? 'The whole city loves you. Of course you think there are other ways. …No. I\'m past that.' : 'Other ways. Spoken like someone who has never had to choose.', ['Then I\'m sorry.'], 'Pier 9'); }
   toast('Defeat the henchmen and ' + V.name + '. Use everything you have.', 'red', 6000); setMood('event'); loop('rumble', 0.1);
@@ -241,7 +242,7 @@ export function initStoryTalk() {
     if (id === 'ortiz') return say('ortiz', pick(['Since the Event, crime is up 40%. And now we have people who can fly. Great.', sc.flags.ortizAlly ? 'Off the record: thanks for the robbery on Market. Don\'t make me regret this.' : 'Move along, kid. Busy day.']));
   };
   LIFE.homeExtra = () => { const sc = s(), out = []; if (sc.flags.awakened) out.push({ label: 'Practice powers in the backyard', sub: 'Private · 1 hour · grows your powers', value: 'practice' }); return out; };
-  LIFE.homeAct = async v => { if (v === 'practice') { const sc = s(); for (const k in sc.powers) { const p = sc.powers[k]; p.xp += 4; } use(Object.keys(sc.powers)[0], 0.01); sc.energy -= 15; toast('An hour of practice behind the garage. You\'re getting better.', 'gold'); return LIFE.advance(1); } };
+  LIFE.homeAct = async v => { if (v === 'practice') { const sc = s(); for (const k in sc.powers) { const p = sc.powers[k]; p.xp += 4; } use(Object.keys(sc.powers)[0], 0.01); sc.energy -= 15; toast((INT.inside && INT.door.id === 'pad' ? 'An hour of practice. The lamp survives. Mostly.' : 'An hour of practice behind the garage.')+'  You\'re getting better.', 'gold'); return LIFE.advance(1); } };
   LIFE.locHook = async L => {
     const sc = s();
     if (L.kind === 'warehouse') { const v = await menu('Pier 9 Warehouse', sc.story === 5 ? 'Lights inside. Voices. Whatever happens here happens after dark.' : 'Rusty doors. Gulls. Nothing to see.', [...(sc.story === 5 && sc.hour >= 4 && sc.hour < 20 ? [{ label: 'Watch the place until dark', sub: 'Skip ahead to 20:00. Rest first if you need to', value: 1 }] : []), { label: 'Leave', value: null }]); if (v) await LIFE.advance(20.02 - sc.hour, 'You wait behind the containers. The gulls go quiet.'); return; }

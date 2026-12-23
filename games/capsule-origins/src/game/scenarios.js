@@ -2,6 +2,7 @@
 // Each one is a set of problems (rubble, fire, a failing beam, a gas leak, a dead generator, a bomb, people
 // who need you) and every problem can be solved several ways: by hand, slowly and painfully, or with
 // whatever powers YOU have. The outcome is scored and the city remembers it.
+import { LIFE } from './life.js';
 import * as THREE from 'three';
 import { scene, camera, pick, clamp, lerp, time, $, pl } from '../engine/core.js';
 import { down, pressed } from '../engine/input.js';
@@ -47,7 +48,7 @@ const DROPS = 700, dropG = new THREE.BufferGeometry(); dropG.setAttribute('posit
 const drops = new THREE.Points(dropG, new THREE.PointsMaterial({ color: 0xaad8ff, size: 0.07, transparent: true, opacity: 0.7, depthWrite: false })); drops.visible = false; drops.frustumCulled = false; scene.add(drops);
 
 // ---------------------------------------------------------------- how long a job takes by hand, and who is faster
-function holdT(base, o = {}) { const sc = s(); let t = base - sc.stats.fit * 0.06; if (o.leap && pw('leap')) t = Math.min(t, o.leap); if (o.speed && pw('speed')) t = Math.min(t, o.speed); if (sc.flags.fireTrained) t *= 0.85; return Math.max(0.5, t); }
+function holdT(base, o = {}) { const sc = s(); let t = base - sc.stats.fit * 0.06; if (o.leap && pw('leap')) t = Math.min(t, o.leap); if (o.speed && pw('speed')) t = Math.min(t, o.speed); if (sc.flags.fireTrained) t *= 0.85; if (LIFE.perk) t *= LIFE.perk.hold(); return Math.max(0.5, t); }
 const W = (x, z) => local(x, z);
 const dist = p => Math.hypot(p.x - P.pos.x, p.z - P.pos.z);
 function note(run, how) { run.used[how] = (run.used[how] || 0) + 1; }

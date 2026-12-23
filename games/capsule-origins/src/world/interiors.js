@@ -236,7 +236,7 @@ function build(b, opt) {
   if (!C.opt.scenario && LIFE.lawStations) for (const q of LIFE.lawStations(b.arch)) F(R, C).station(...q);
   // windows to the outside on the side walls: daylight or city night
   for (const w of C.windows) { const wc = night ? 0x1a2238 : 0xcfe2ff; if (w.nx) R.box(w.x + w.nx * 0.36, 1.1, w.z - 1.2, w.x + w.nx * 0.42, 2.5, w.z + 1.2, 'glow', wc, undefined, false); else R.box(w.x - 1.2, 1.1, w.z + w.nz * 0.36, w.x + 1.2, 2.5, w.z + w.nz * 0.42, 'glow', wc, undefined, false); }
-  K.finish(); scene.add(group);
+  K.finish(); for (const m of C.later || []) group.add(m); scene.add(group);
   // interior lights from the shared pool (no new lights, so no shader rebuilds)
   const lc = A.warm ? 0xffe2c0 : A.cool ? 0xe8f2ff : 0xfff0dd;
   lights.forEach((l, k) => { const z = Dp * (k + 0.5) / 4, x = W > 20 ? (k % 2 ? W / 4 : -W / 4) : 0; l.position.set(IO.x + x, H - 0.5, IO.z + z); l.color.set(lc); l.distance = Math.max(18, W * 1.1); });
@@ -573,7 +573,7 @@ export function interiorCandidates(px, pz, far = 0) {
   const L = (x, z) => Math.hypot(IO.x + x - px, IO.z + z - pz);
   const ex = C.opt.noExit ? 99 : L(C.exit.x, C.exit.z); if (ex < 2.6 + Math.min(far, 0.5)) out.push({ d: ex, x: IO.x + C.exit.x, z: IO.z + C.exit.z, ready: ex < 2.6, label: 'Leave ' + INT.door.name, sub: 'Back out to the street', act: () => exitBuilding() });
   const b = INT.door;
-  if (b.loc && !C.opt.scenario && !['bank', 'police', 'home'].includes(b.loc.kind)) {
+  if (b.loc && !C.opt.scenario && !['bank', 'police', 'home', 'pad'].includes(b.loc.kind)) {
     const m = C.main || { x: 2.5, z: 3.5 }, d = L(m.x, m.z); if (d < 2.4 + far) out.push({ d: d - 0.3, x: IO.x + m.x, z: IO.z + m.z, ready: d < 2.4, label: LOCMAIN[b.loc.kind] || b.name, sub: b.name, act: () => m.act ? m.act() : useLocation(b.loc) });
   }
   if (!C.opt.scenario) for (const st of C.stations) { if (st.when && !st.when()) continue; const d = L(st.x, st.z); if (d < 2.4 + far) out.push({ d: d - 0.2, x: IO.x + st.x, z: IO.z + st.z, ready: d < 2.4, label: st.label, sub: st.sub || '', act: st.act }); }

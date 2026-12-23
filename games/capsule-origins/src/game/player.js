@@ -16,7 +16,7 @@ export const P = {
 export function initPlayer(opt) {
   P.mesh = makeCapsule(Object.assign({ pack: true }, opt)); scene.add(P.mesh);
 }
-export function placePlayer(x, z, yaw = 0, y = null) { P.pos.set(x, y ?? groundAt(x, z, 0), z); if (y == null) { collide(P.pos, 0.48, 1.85); P.pos.y = groundAt(P.pos.x, P.pos.z, 0); } P.vel.set(0, 0, 0); P.yaw = yaw; P.camYaw = yaw + Math.PI; P.flying = false; P.onGround = y == null; P.fallStart = P.pos.y; P.chargeT = 0; }   // street level unless told otherwise, never a roof; and a fall never follows you through a door
+export function placePlayer(x, z, yaw = 0, y = null) { P.pos.set(x, y ?? groundAt(x, z, 0), z); if (y == null) { collide(P.pos, 0.48, 1.85); P.pos.y = groundAt(P.pos.x, P.pos.z, 0); } P.vel.set(0, 0, 0); P.yaw = yaw; P.camYaw = yaw + Math.PI; P.flying = false; P.onGround = y == null; P.fallStart = P.pos.y; P.chargeT = 0; if (P.mesh) { P.mesh.position.copy(P.pos); P.mesh.rotation.y = yaw; } }   // street level unless told otherwise, never a roof; and a fall never follows you through a door
 const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), tmp = new THREE.Vector3();
 
 export function updatePlayer(dt, t) {
@@ -36,10 +36,10 @@ export function updatePlayer(dt, t) {
     P.vel.lerp(tmp, Math.min(1, dt * 3));
     if (pressed('KeyX')) { P.flying = false; }
   } else {
-    const base = P.run ? 7.2 : 4.2, sp = base * (P.run ? M.speed : 1), acc = P.onGround ? 14 : 4;
+    const base = P.run ? 7.2 : 4.2, sp = base * (P.runK || 1) * (P.run ? M.speed : 1), acc = P.onGround ? 14 : 4;
     P.vel.x = lerp(P.vel.x, mv.x * sp, Math.min(1, dt * acc)); P.vel.z = lerp(P.vel.z, mv.z * sp, Math.min(1, dt * acc));
     P.vel.y -= 22 * dt;
-    if (P.onGround && pressed('Space') && !P.locked && !M.leapCharge) { P.vel.y = 7 * M.jump; P.onGround = false; P.jumpT = t; }
+    if (P.onGround && pressed('Space') && !P.locked && !M.leapCharge) { P.vel.y = 7 * M.jump * (P.jumpK || 1); P.onGround = false; P.jumpT = t; }
     if (M.leapCharge && P.onGround && !P.locked) { if (down('Space')) P.chargeT = Math.min(1, P.chargeT + dt * 0.9); else if (P.chargeT > 0) { P.vel.y = 7 + P.chargeT * M.leapCharge; P.vel.x *= 1 + P.chargeT; P.vel.z *= 1 + P.chargeT; P.onGround = false; P.chargeT = 0; P.leapt = true; } }
     // floaty jumps, glide, hover: hold Space while falling
     if (!P.onGround && down('Space') && P.vel.y < 0) {
@@ -69,7 +69,7 @@ export function updatePlayer(dt, t) {
   animCapsule(P.mesh, hs, t, st, dt);
   P.hurtT = Math.max(0, P.hurtT - dt);
 }
-export function hurt(n) { if (P.ward > 0) n *= 0.12; P.hp = Math.max(0, P.hp - n); P.hurtT = 0.6; P.restT = 0; if (P.onHurt) P.onHurt(n); }
+export function hurt(n) { if (P.ward > 0) n *= 0.12; if (P.hurtK) n *= P.hurtK(); P.hp = Math.max(0, P.hp - n); P.hurtT = 0.6; P.restT = 0; if (P.onHurt) P.onHurt(n); }
 
 // ---------------------------------------------------------------- camera: orbit behind the player, pulled in by walls
 const camT = new THREE.Vector3(), camP = new THREE.Vector3(), camLook = new THREE.Vector3();

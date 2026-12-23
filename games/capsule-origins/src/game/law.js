@@ -61,7 +61,7 @@ export function crime(id, o = {}) {
   const w = visibleNear(at.x, 1, at.z, 34).filter(c => c.react !== 'hurt' && !c.kid); if (w.length || o.force) { const c = w[0]; if (c) react([c], 'call', at, 14); if (C.lv > 1) react(w.slice(1, 9), 'film', at, 12); LAW.calls.push({ id, at, t: 6 + Math.random() * 6, n: w.length }); return true; }
   if (C.lv >= 3) { LAW.cold = LAW.cold || {}; add(LAW.cold, id); } return false;   // nobody saw. But evidence turns up.
 }
-function note(id) { add(LAW.charges, id); track('crime'); track('crime_' + id); think('police', -CRIMES[id].lv * 1.5); think('citizens', -CRIMES[id].lv * 0.6); LAW.suitCrime = !!S.cur.suitOn; shame(CRIMES[id].pub * 0.5); toast(`<b>${CRIMES[id].n}</b>`, 'red', 3000); LAW.look = lookNow(); }
+function note(id) { add(LAW.charges, id); track('crime'); track('crime_' + id); think('police', -CRIMES[id].lv * 1.5 * LIFE.perk.law()); think('citizens', -CRIMES[id].lv * 0.6); LAW.suitCrime = !!S.cur.suitOn; shame(CRIMES[id].pub * 0.5); toast(`<b>${CRIMES[id].n}</b>`, 'red', 3000); LAW.look = lookNow(); }
 const lookNow = () => (P.car ? 'car:' + (P.car.lid || (P.car.lid = Math.random())) : 'foot') + (S.cur.suitOn ? ':suit' : '');
 function raise(lv) { if (lv > LAW.lv) { LAW.lv = Math.min(5, lv); LAW.lvT = 0; } }
 function see(p) { LAW.last = { x: p.x, z: p.z }; LAW.seenT = 0; }

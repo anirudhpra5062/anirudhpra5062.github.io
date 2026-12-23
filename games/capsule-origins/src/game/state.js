@@ -53,11 +53,11 @@ export const PEOPLE = {
 export const newHome = () => ({ day: 0, trust: 50, worry: 8, sus: 0, nights: 0, near: 0, late: 0, streak: 0, missed: 0, asked: 0, mood: 'sunny', mem: [], said: {}, seen: {}, tod: {}, ev: [], lies: [], chores: [], mail: [], gotMail: [], decor: {}, dishes: 0, trash: 1, laundry: 1, mess: 2, water: 1, garden: null, tend: 0, tended: 0, scorch: 0, fixed: 0, dinners: 0, resolve: 0, edge: 0 });
 export function newSave(opts) {
   const keys = Object.keys(ORIGINS).filter(k => !ORIGINS[k].secret), origin = ORIGINS[opts.origin] ? opts.origin : keys[Math.floor(Math.random() * keys.length)];
-  const rel = {}; for (const k in PEOPLE) rel[k] = { v: k === 'mom' ? 60 : k === 'dev' ? 55 : k === 'jordan' ? 15 : 0, met: ['mom', 'dev'].includes(k), mem: [] };
+  const st = opts.st || {}, rel = {}; for (const k in PEOPLE) rel[k] = { v: k === 'mom' ? 60 : k === 'dev' ? 55 : k === 'jordan' ? 15 : 0, met: ['mom', 'dev'].includes(k), mem: [] };
   return {
-    v: 1, seed: Math.floor(Math.random() * 1e9), origin, name: opts.name || 'Alex', hoodie: opts.hoodie, eyes: opts.eyes, path: opts.path,
-    day: 1, hour: 7.0, money: 60, stats: { fit: 10, smarts: 10, social: 10 }, energy: 100, hp: 100,
-    rel, flags: {}, done: {}, powers: {}, heat: 0, idRisk: 0, approval: 0, revealed: false, publicName: null,
+    v: 1, seed: Math.floor(Math.random() * 1e9), origin, name: opts.name || 'Alex', hoodie: opts.hoodie, eyes: opts.eyes, path: opts.path, start: opts.start || null, life: null,
+    day: 1, hour: 7.0, money: opts.cash ?? 60, stats: { fit: 10 + (st.fit || 0), smarts: 10 + (st.smarts || 0), social: 10 + (st.social || 0) }, energy: 100, hp: 100,
+    rel, flags: opts.start && ORIGINS[opts.origin] ? { fixedOrigin: true } : {}, done: {}, powers: {}, heat: 0, idRisk: 0, approval: 0, revealed: false, publicName: null,
     suit: { made: false, name: '', suit1: 0x1a2a6a, suit2: 0x111111, mask: 0x111111, accent: 0xffc84a, accentCss: '#ffc84a', emblem: '★', cape: false }, suitOn: false,
     news: [], feed: [], msgs: [], journal: [], choices: [], chapter: 1, story: 0, pos: null, emerg: { done: 0, failed: 0 }, agents: 0, ending: null, playT: 0,
     deeds: {}, op: { police: 0, gov: 0, science: 0, press: 0, under: 0, powered: 0 }, hood: {}, saga: {}, home: newHome(), plus: opts.plus || 0, carry: opts.carry || null, past: opts.past || null,

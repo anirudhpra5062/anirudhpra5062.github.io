@@ -19,7 +19,7 @@ export function togglePhone(tab) {
 export function renderPhone() {
   if (!PH.open) return; const s = S.cur;
   $('phTime').textContent = fmtHour(s.hour);
-  const awake = s.flags.awakened, tabs = TABS.filter(([k]) => (k !== 'powers' || awake) && (k !== 'world' || s.flags.eventDone) && (k !== 'law' || s.law && (s.law.notor > 0 || s.law.record.length || s.law.mug || s.law.dmg > 3)) && (k !== 'hero' || s.flags.suitUnlocked));
+  const awake = s.flags.awakened, tabs = TABS.filter(([k]) => (k !== 'powers' || awake) && (k !== 'world' || s.flags.eventDone) && (k !== 'law' || s.law && (s.law.notor > 0 || s.law.record.length || s.law.mug || s.law.dmg > 3)) && (k !== 'hero' || s.flags.suitUnlocked) && (k !== 'mylife' || s.start));
   $('phTabs').innerHTML = tabs.map(([k, n]) => `<button data-t="${k}" class="${PH.tab === k ? 'sel' : ''}">${n}${k === 'msgs' && PH.unread ? ` (${PH.unread})` : ''}</button>`).join('');
   $('phTabs').querySelectorAll('button').forEach(b => b.onclick = () => { PH.tab = b.dataset.t; if (PH.tab === 'msgs') PH.unread = 0; play.click(); renderPhone(); });
   $('phone').classList.toggle('map', PH.tab === 'map'); if (PH.tab !== 'map') PH.zoom = null;

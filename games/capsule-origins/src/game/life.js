@@ -13,7 +13,7 @@ import { calendar } from './calendar.js';
 
 export const LIFE = { people: {}, advance: null, onSleep: null, hooks: [] };
 const s = () => S.cur;
-const job = () => s().path === 'work';
+const job = () => s().path === 'work', classic = () => !s().start || s().start === 'graduate', barista = () => job() && classic();
 
 // ---------------------------------------------------------------- people in the world
 export function initLife(deps) {
@@ -49,13 +49,13 @@ export function updateLife(dt, t) {
   setGoal(dayName(d) + ' · Day ' + d, todo().filter(i => !i.done).slice(0, 4));
 }
 const TIMED = [
-  { id: 'welcome', day: 1, h: 7, run: () => { msg('Dev', "yo graduate 🎓 courts after 3? loser buys at Lucky's"); journal('Graduated. Officially an adult. Mom cried twice.'); } },
+  { id: 'welcome', day: 1, h: 7, run: () => { msg('Dev', classic() ? "yo graduate 🎓 courts after 3? loser buys at Lucky's" : 'first real monday!! go be a grown up. courts whenever ur free. loser buys at Lucky\'s'); journal(classic() ? 'Graduated. Officially an adult. Mom cried twice.' : 'A new week. My own life. I keep checking whether somebody is going to stop me.'); } },
   { id: 'n1', day: 1, h: 7.2, run: () => { news('Harbors win 4th straight at Halden Arena', 'Big crowds expected for Tuesday night\'s game.'); post('maplegrrl', 'graduation pics are up!! class of the year fr', '#HBgrads', 212); post('haldenbayeats', "Lucky's Diner turns 40 this week. Free pie with every burger.", '#halden', 980); } },
-  { id: 'n2', day: 2, h: 7, run: () => { news('Observatories report "unusual" solar readings', 'Scientists say there is no cause for concern.'); post('stargazer_jo', 'anyone else\'s compass app spinning?? mine says north is the mall', '', 31); msg('Dev', 'Harbors game tonight 7pm, I got 2 tickets. you in?'); } },
-  { id: 'n3', day: 3, h: 7, run: () => { news('Auroras seen as far south as Texas', 'Birds circling over Halden Bay in "unprecedented" numbers.'); post('portside_mike', 'why are ALL the gulls flying in a circle over pier 9. this is a horror movie', '#HaldenBay', 4300); msg('Dev', 'birthday dinner Lucky\'s 7:30 tonight. be there or be a square. (Jordan\'s coming too)'); } },
+  { id: 'n2', day: 2, h: 7, run: () => { news('Observatories report "unusual" solar readings', 'Scientists say there is no cause for concern.'); post('stargazer_jo', 'anyone else\'s compass app spinning?? mine says north is the mall', '', 31); if (classic()) msg('Dev', 'Harbors game tonight 7pm, I got 2 tickets. you in?'); } },
+  { id: 'n3', day: 3, h: 7, run: () => { news('Auroras seen as far south as Texas', 'Birds circling over Halden Bay in "unprecedented" numbers.'); post('portside_mike', 'why are ALL the gulls flying in a circle over pier 9. this is a horror movie', '#HaldenBay', 4300); msg('Dev', classic() ? 'birthday dinner Lucky\'s 7:30 tonight. be there or be a square. (Jordan\'s coming too)' : 'its my BIRTHDAY and ur working. unforgivable. im saving u a slice. it will be small'); } },
   { id: 'flick3', day: 3, h: 15, run: () => { toast('The street lights flicker for a second. Then again.', '', 5000); post('techbro_halden', 'power just blipped across all of downtown?? my monitors died', '#outage', 820); } },
-  { id: 'remind3', day: 3, h: 19, when: () => !s().flags.eventDone, run: () => msg('Jordan', 'omw to Lucky\'s. where u at?') },
-  { id: 'momnight', day: 2, h: 21, run: () => msg('Mom', 'On shift till 7. There\'s lasagna. Love you. Lock the door.') },
+  { id: 'remind3', day: 3, h: 19, when: () => classic() && !s().flags.eventDone, run: () => msg('Jordan', 'omw to Lucky\'s. where u at?') },
+  { id: 'momnight', day: 2, h: 21, when: () => LIFE.bedAt() === 'home', run: () => msg('Mom', 'On shift till 7. There\'s lasagna. Love you. Lock the door.') },
 ];
 
 // ---------------------------------------------------------------- today's list
@@ -65,19 +65,21 @@ export function todo() {
   // until: hour after which a missed task drops off the list
   // until: hour after which a missed task drops off the list; at: the place it happens (for the waypoint)
   const day = (k, t, until, at) => { if (until && sc.hour >= until && !dn[k + d]) return; L.push({ t, done: !!dn[k + d], at }); };
-  if (!sc.flags.eventDone) {
+  if (!sc.flags.eventDone && !classic()) {
+    L.push(...LIFE.pathGoals()); if (sc.path === 'college' && calendar(d).classes) L.splice(1, 0, ...[{ t: 'Intro to Physics at Halden University, Room 204 (9, 10, 11, 13 or 14:00)', done: !!dn['work' + d], at: 'uni' }].filter(() => sc.hour < 14.4 || dn['work' + d]));
+  } else if (!sc.flags.eventDone) {
     day('breakfast', 'Breakfast with Mom (home, before 9:00)', 9, 'home');
     if (d % 7 < 6 && d % 7 > 0 && (job() || calendar(d).classes)) day('work', job() ? 'Barista shift at Grindhouse Coffee (go any time before 14:00)' : `${calendar(d).examDay ? calendar(d).examDay[0].toUpperCase() + calendar(d).examDay.slice(1) + ' exam' : 'Intro to Physics'} at Halden University, Room 204 (9, 10, 11, 13 or 14:00)`, 14.4, job() ? 'cafe' : 'uni');
     if (d === 1) { day('hoops', 'Shoot hoops with Dev at Riverside Courts (after 15:00)', 0, 'court'); day('diner', "Dinner at Lucky's Diner", 0, 'diner'); }
     if (d === 2) { day('gym', 'Work out at Iron Temple Gym', 0, 'gym'); day('mall', 'Pick something up at Bayfront Mall', 0, 'mall'); day('arena', 'Harbors game with Dev at Halden Arena (19:00)', 22, 'arena'); }
     if (d === 3) { day('cinema', 'Catch a movie at Starlight Cinema', 0, 'cinema'); day('bday', "Dev's birthday dinner at Lucky's (19:30)", 0, 'diner'); }
     day('sleep', 'Go home and sleep', 0, 'home');
-    if (d > 1 && LIFE.hoopGoals) L.push(...LIFE.hoopGoals());
+    if (sc.start) L.splice(-1, 0, ...LIFE.pathGoals()); if (d > 1 && LIFE.hoopGoals) L.push(...LIFE.hoopGoals());
   } else {
     if (LIFE.hoopGoals) L.push(...LIFE.hoopGoals());
-    for (const g of LIFE.goals ? LIFE.goals() : []) L.push(g);
+    for (const g of LIFE.goals ? LIFE.goals() : []) L.push(g); if (sc.start) L.push(...LIFE.pathGoals());
     if (!job() && calendar(d).classes) day('work', calendar(d).examDay ? `Physics ${calendar(d).examDay} at Halden University, Room 204 (9, 10, 11, 13 or 14:00)` : 'Optional: Intro to Physics, Room 204 (9, 10, 11, 13 or 14:00)', 14.4, 'uni');
-    if (sc.hour >= 17.5 || sc.hour < 5) day('sleep', 'Sleep at home', 0, 'home');
+    if (sc.hour >= 17.5 || sc.hour < 5) day('sleep', 'Sleep at home', 0, LIFE.bedAt());
   }
   const side = LIFE.sideGoals ? LIFE.sideGoals() : []; if (side.length && side[0].job) L.unshift(side.shift()); L.push(...side);
   return L;
@@ -121,11 +123,11 @@ async function devTalk() {
 async function jordanTalk() {
   const sc = s(), d = sc.day;
   if (!sc.flags.metJordan) { flag('metJordan');
-    const c = await say('jordan', job() ? "You're the new barista? I'm Jordan. Rule one: never make the regular in the green hat wait. Rule two: the milk steamer hates everyone." : "Hey — you're in Intro to Physics too, right? I'm Jordan. I need a lab partner who won't set anything on fire.", ['Deal. I\'m ' + sc.name + '.', 'I make no promises about fire.', '...Sure.']);
+    const c = await say('jordan', LIFE.jordanLine(true) || (job() ? "You're the new barista? I'm Jordan. Rule one: never make the regular in the green hat wait. Rule two: the milk steamer hates everyone." : "Hey — you're in Intro to Physics too, right? I'm Jordan. I need a lab partner who won't set anything on fire."), ['Deal. I\'m ' + sc.name + '.', 'I make no promises about fire.', '...Sure.']);
     rel('jordan', [6, 8, 1][c], ['Hit it off', 'Made them laugh', 'Was a bit cold'][c]); if (c === 1) flag('jordanLaughed');
     return say('jordan', c === 2 ? 'Okay. Cool. Cool cool cool.' : 'Ha. Okay, I like you already.'); }
   if (sc.flags.eventDone && LIFE.jordanPost) return LIFE.jordanPost();
-  await say('jordan', pick(['Did you know the Kessler Lab runs their collider at night? My roommate says the lights in the whole building dim.', 'Dev keeps asking if I\'m coming Wednesday. Is he always this intense about birthdays?', 'I\'m going to be famous one day. I just haven\'t decided for what.']));
+  await say('jordan', Math.random() < 0.5 && LIFE.jordanLine() || pick(['Did you know the Kessler Lab runs their collider at night? My roommate says the lights in the whole building dim.', 'Dev keeps asking if I\'m coming Wednesday. Is he always this intense about birthdays?', 'I\'m going to be famous one day. I just haven\'t decided for what.']));
 }
 
 // ---------------------------------------------------------------- places
@@ -135,7 +137,7 @@ export async function useLocation(L) {
     case 'home': return homeMenu();
     case 'cafe': {
       const items = [];
-      if (job() && h >= 6 && h < 14 && (d - 1) % 7 < 5 && !sc.done['work' + d]) items.unshift({ label: 'Start your shift', sub: 'One rush hour, then the day skips to 14:00 · pays $45 + tips', value: 'shift' });
+      if (barista() && h >= 6 && h < 14 && (d - 1) % 7 < 5 && !sc.done['work' + d]) items.unshift({ label: 'Start your shift', sub: 'One rush hour, then the day skips to 14:00 · pays $45 + tips', value: 'shift' });
       items.push({ label: 'Buy a coffee ($4)', sub: '+15 energy', value: 'coffee', disabled: sc.money < 4 }, ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null });
       const v = await menu('Grindhouse Coffee', 'Exposed brick, chalkboard menu, a playlist that is 70% lo-fi.', items);
       if (v && v.pid) return LIFE.pursue(v.pid);
@@ -199,14 +201,14 @@ async function watchTV(pre) {
   if (first) { if (v === 'w') { sc.stats.smarts += 1; toast('Smarts +1'); } else if (v === 'h') { sc.stats.social += 1; toast('Something to talk about. Social +1'); } else if (v === 'c') sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 6)); } return LIFE.advance(1);
 }
 async function subway(L) {
-  const items = STATIONS.filter(st => st !== L).map(st => ({ label: st.name, sub: '$2 · about 15 minutes', value: st, disabled: s().money < 2 }));
+  const items = STATIONS.filter(st => st !== L).map(st => ({ label: st.name, sub: LIFE.perk.train() ? 'Free: you know the driver · about 8 minutes' : '$2 · about 15 minutes', value: st, disabled: !LIFE.perk.train() && s().money < 2 }));
   const v = await menu(L.name, 'The train hisses in. Where to?', [...items, { label: 'Cancel', value: null }]);
-  if (!v) return; s().money -= 2; if (Math.random() < 0.4) await ride(); await LIFE.advance(0.25, 'You ride the Harbor Line…'); placePlayer(v.x + Math.sin(v.face) * -2, v.z + Math.cos(v.face) * -2, v.face + Math.PI);
+  if (!v) return; if (!LIFE.perk.train()) s().money -= 2; if (Math.random() < 0.4) await ride(); await LIFE.advance(LIFE.perk.train() ? 0.13 : 0.25, 'You ride the Harbor Line…'); placePlayer(v.x + Math.sin(v.face) * -2, v.z + Math.cos(v.face) * -2, v.face + Math.PI);
 }
 async function diner(L) {
   const sc = s(), d = sc.day, h = sc.hour;
-  if (d === 3 && h >= 19 && !sc.flags.eventDone && LIFE.birthday) return LIFE.birthday();
-  const v = await menu("Lucky's Diner", 'Red booths, a jukebox and the best pie in Halden Bay.', [{ label: sc.flags.devOwesFood && d === 1 ? 'Eat (Dev is paying!)' : 'Eat ($12)', sub: '+35 energy, 1 hour', value: 1, disabled: sc.money < 12 && !(sc.flags.devOwesFood && d === 1) }, ...(d === 3 && !sc.flags.eventDone && h < 19 ? [{ label: 'Wait for the birthday dinner', sub: 'Skip ahead to 19:30', value: 'wait' }] : []), ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]);
+  if (d === 3 && h >= 19 && !sc.flags.eventDone && LIFE.birthday && classic()) return LIFE.birthday();
+  const v = await menu("Lucky's Diner", 'Red booths, a jukebox and the best pie in Halden Bay.', [{ label: sc.flags.devOwesFood && d === 1 ? 'Eat (Dev is paying!)' : 'Eat ($12)', sub: '+35 energy, 1 hour', value: 1, disabled: sc.money < 12 && !(sc.flags.devOwesFood && d === 1) }, ...(d === 3 && !sc.flags.eventDone && h < 19 && classic() ? [{ label: 'Wait for the birthday dinner', sub: 'Skip ahead to 19:30', value: 'wait' }] : []), ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]);
   if (!v) return; if (v === 'wait') { await LIFE.advance(19.5 - h, 'You help Wanda with the balloons. One gets away…'); return diner(L); } if (v.pid) return LIFE.pursue(v.pid); if (!(sc.flags.devOwesFood && d === 1)) sc.money -= 12; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 35)); mark('diner');
   if (d === 1 && (sc.flags.metDevCourt)) { await talk([['dev', 'So. Big adult plans? What do you actually want to do with your life?']]);
     const c = await say('dev', '', ['Something that matters. Help people.', 'Make money. Lots.', 'No idea. That\'s the scary part.']);
@@ -240,7 +242,7 @@ export async function homeMenu(force) {
 async function breakfast() {
   const sc = s(), d = sc.day;
   if (sc.flags.eventDone && LIFE.momPost) return LIFE.momPost(true);
-  if (d === 1) { const c = await say('mom', `Morning, graduate! I still can't believe it. Eat — ${job() ? 'your first shift' : 'your first week of college'} won't start itself.`, ['Thanks, Mom. Love you.', 'Mom, I\'m 18. I\'ve got it.', 'Can I borrow the car today?']);
+  if (d === 1) { const c = await say('mom', `Morning, graduate! I still can't believe it. Eat — ${classic() ? (job() ? 'your first shift' : 'your first week of college') : 'the day'} won't start itself.`, ['Thanks, Mom. Love you.', 'Mom, I\'m 18. I\'ve got it.', 'Can I borrow the car today?']);
     if (c === 0) { rel('mom', 5, 'Said "love you" at breakfast'); await say('mom', 'Love you more. Now go.'); }
     if (c === 1) { rel('mom', -3, 'Brushed her off'); await say('mom', 'Eighteen. Still can\'t find your own socks.'); }
     if (c === 2) await giveKeys(); return; }
