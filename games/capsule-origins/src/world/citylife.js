@@ -44,7 +44,7 @@ function free(x, z, rad = 1.2, solidsToo = false) {
   return true;
 }
 const claim = (x, z, rad) => taken.push([x, z, rad]);
-// a point on a block side: off = distance from the road centre (sidewalk is 5..8); yaw faces the road
+// a point on a block side: off = distance from the road center (sidewalk is 5..8); yaw faces the road
 function side(i, j, e, t, off = 5.6) {
   if (e === 'n') return { x: X(i) + 8 + t * B, z: Z(j) + off, yaw: Math.PI, wl: 'z' };
   if (e === 's') return { x: X(i) + 8 + t * B, z: Z(j + 1) - off, yaw: 0, wl: 'z' };

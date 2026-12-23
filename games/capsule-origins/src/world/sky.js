@@ -43,7 +43,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 48, 24), new THREE.Sha
     vec3 sunC = mix(vec3(1., .9, .72), warm, golden);
     c += sunC * (pow(sdp, 10.) * .32 + pow(sdp, 80.) * .55 + pow(sdp, 900.) * 1.2) * day * (1. - gloom * .8);
     c += mix(vec3(1., .97, .9), vec3(1., .62, .32), golden) * smoothstep(.99955, .99982, sd) * 5. * day * (1. - gloom);
-    // night: stars of different colours and brightness, the Milky Way, the moon
+    // night: stars of different colors and brightness, the Milky Way, the moon
     if (night > .01 && y > -.05) {
       vec3 mwN = normalize(vec3(.42, .5, .76)); float mwd = dot(d, mwN);
       vec2 mp = vec2(atan(d.z, d.x) * 1.7, d.y * 2.4) + vec2(mwd * 3.);
@@ -123,7 +123,7 @@ export const hemi = new THREE.HemisphereLight(0xbcd4ff, 0x4a4438, 0.7); scene.ad
 const amb = new THREE.AmbientLight(0x404a66, 0.15); scene.add(amb);
 const boltLight = new THREE.PointLight(0xb8c8ff, 0, 900, 1.2); scene.add(boltLight);
 
-// sky colour keyframes by hour: [hour, top, horizon, sunIntensity, hemi, exposure]
+// sky color keyframes by hour: [hour, top, horizon, sunIntensity, hemi, exposure]
 const KEYS = [[0, 0x03060f, 0x0e1428, 0, 0.32, 1.1], [4.8, 0x060b1a, 0x1e2240, 0, 0.34, 1.1], [5.8, 0x1a2a52, 0x8a5a6a, 0.15, 0.36, 1.05], [6.5, 0x2e4c88, 0xffa468, 0.7, 0.42, 1.0], [7.6, 0x3c72c4, 0xf4d0a8, 1.4, 0.48, 0.97], [9, 0x2f6cc8, 0xb8d2ee, 1.8, 0.52, 0.93], [12, 0x2a66c8, 0xbcd6f2, 1.95, 0.55, 0.9], [16.5, 0x3870c0, 0xd8d4c4, 1.7, 0.52, 0.93], [18.2, 0x3a5a9c, 0xffbc7c, 1.2, 0.48, 0.98], [19.1, 0x2a3a72, 0xff7a44, 0.65, 0.44, 1.03], [19.9, 0x16204a, 0xc0505a, 0.1, 0.38, 1.08], [20.8, 0x080e24, 0x2a2448, 0, 0.34, 1.1], [24, 0x03060f, 0x0e1428, 0, 0.32, 1.1]];
 const tmpL = new THREE.Vector3(), cA = new THREE.Color(), cB = new THREE.Color(), cT = new THREE.Color(), cH = new THREE.Color();
 let envT = 0; const envMats = new Set();

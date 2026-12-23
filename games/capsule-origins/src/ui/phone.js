@@ -50,7 +50,7 @@ export const VIEWS = {
       o.powers.map(id => { const p = s.powers[id], P = POWERS[id]; if (!p) return `<div class="pwr dim">??? — not yet awakened</div>`;
         const nx = TIER_XP[p.tier + 1], pc = nx ? Math.min(100, (p.xp - TIER_XP[p.tier]) / (nx - TIER_XP[p.tier]) * 100) : 100;
         return `<div class="pwr"><b>${P.name}</b> · <span style="color:${o.css}">${P.tiers[p.tier]}</span> <kbd>${P.key}</kbd><div class="bar"><div style="width:${pc}%;background:${o.css}"></div></div><div class="dim">${P.desc}<br>${nx ? `Use it more to grow (${Math.floor(p.xp)}/${nx}).` : 'Mastered.'}</div></div>`; }).join('') +
-      `<div class="dim">Powers grow only by using them. Practise somewhere nobody can see.</div>`;
+      `<div class="dim">Powers grow only by using them. Practice somewhere nobody can see.</div>`;
   },
   hero(s) {
     const u = s.suit; const col = c => '#' + c.toString(16).padStart(6, '0');
@@ -58,7 +58,7 @@ export const VIEWS = {
     <label class="dim">Hero name<br><input id="sName" maxlength="18" value="${esc(u.name || '')}" placeholder="What should the city call you?" style="width:100%"></label>
     <div class="dim" style="margin-top:6px">Suit</div><div class="swatches" data-k="suit1">${[0x1a2a6a, 0xa8141e, 0x111111, 0xf4f4f4, 0x1a5a3a, 0x5a2a8a, 0xe8a020, 0x2a8ac8].map(c => `<i data-c="${c}" style="background:${col(c)}" class="${u.suit1 === c ? 'sel' : ''}"></i>`).join('')}</div>
     <div class="dim">Trim</div><div class="swatches" data-k="suit2">${[0x111111, 0xf4f4f4, 0xa8141e, 0x1a2a6a, 0x8a8e96, 0xe8a020].map(c => `<i data-c="${c}" style="background:${col(c)}" class="${u.suit2 === c ? 'sel' : ''}"></i>`).join('')}</div>
-    <div class="dim">Accent / emblem colour</div><div class="swatches" data-k="accent">${[0xffc84a, 0xff3a44, 0x7ab8ff, 0x7affd0, 0xffffff, 0xb8a0ff].map(c => `<i data-c="${c}" style="background:${col(c)}" class="${u.accent === c ? 'sel' : ''}"></i>`).join('')}</div>
+    <div class="dim">Accent / emblem color</div><div class="swatches" data-k="accent">${[0xffc84a, 0xff3a44, 0x7ab8ff, 0x7affd0, 0xffffff, 0xb8a0ff].map(c => `<i data-c="${c}" style="background:${col(c)}" class="${u.accent === c ? 'sel' : ''}"></i>`).join('')}</div>
     <div class="dim">Emblem</div><div class="emblems">${EMBLEMS.map(e => `<button data-e="${e}" class="${u.emblem === e ? 'sel' : ''}">${e}</button>`).join('')}</div>
     <label class="dim" style="flex-direction:row;display:flex;gap:6px;margin-top:8px"><input type="checkbox" id="sCape" ${u.cape ? 'checked' : ''}> Cape</label>
     <button id="sSave" class="primary" style="width:100%;margin-top:8px">Save suit</button>

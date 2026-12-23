@@ -76,7 +76,7 @@ export function todo() {
     if (LIFE.hoopGoals) L.push(...LIFE.hoopGoals());
     for (const g of LIFE.goals ? LIFE.goals() : []) L.push(g);
     if (!job() && calendar(d).classes) day('work', calendar(d).examDay ? `Physics ${calendar(d).examDay} at Halden University, Room 204 (9, 10, 11, 13 or 14:00)` : 'Optional: Intro to Physics, Room 204 (9, 10, 11, 13 or 14:00)', 14.4, 'uni');
-    day('sleep', 'Sleep at home', 0, 'home');
+    if (sc.hour >= 17.5 || sc.hour < 5) day('sleep', 'Sleep at home', 0, 'home');
   }
   const side = LIFE.sideGoals ? LIFE.sideGoals() : []; if (side.length && side[0].job) L.unshift(side.shift()); L.push(...side);
   return L;
@@ -93,7 +93,7 @@ export async function talkTo(id) {
 }
 async function momTalk() {
   const sc = s(), d = sc.day;
-  if (sc.hour < 10 && !sc.done['breakfast' + d]) return homeMenu('breakfast');
+  if (sc.hour >= 5 && sc.hour < 10 && !sc.done['breakfast' + d]) return homeMenu('breakfast');
   if (sc.flags.eventDone && LIFE.momPost) return LIFE.momPost();
   if (!sc.flags.carKeys) {
     const c = await say('mom', pick(["Don't forget to eat something green this week.", 'Your aunt says congratulations. Again. Call her.', 'I\'m proud of you. That\'s all. Go on.']), ['Love you, Mom.', 'Can I borrow the car?']);
@@ -153,7 +153,7 @@ export async function useLocation(L) {
         ...(sc.money < 40 && !sc.flags.suitUnlocked ? [{ label: 'Short on cash? Help restock Threadline', sub: '2 hours · they pay you in fabric, a sewing kit and a ski mask', value: 'trade' }] : []),
         ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Food court ($8)', sub: '+25 energy', value: 'food', disabled: sc.money < 8 }, { label: 'Just look around', value: 'look' }, { label: 'Leave', value: null }]);
       if (v) mark('mall'); if (v && v.pid) return LIFE.pursue(v.pid);
-      if (v === 'hoodie') { const c = await menu('Pick a color', '', [[0x8a8e96, 'Heather grey'], [0x1a1a1a, 'Black'], [0xa8141e, 'Red'], [0x1a3a6a, 'Navy'], [0x2a6a3a, 'Forest'], [0xe8a020, 'Mustard']].map(([c, n]) => ({ label: n, value: c })));
+      if (v === 'hoodie') { const c = await menu('Pick a color', '', [[0x8a8e96, 'Heather gray'], [0x1a1a1a, 'Black'], [0xa8141e, 'Red'], [0x1a3a6a, 'Navy'], [0x2a6a3a, 'Forest'], [0xe8a020, 'Mustard']].map(([c, n]) => ({ label: n, value: c })));
         if (c != null) { sc.money -= 30; sc.hoodie = c; if (!sc.suitOn) dress(P.mesh, { hoodie: c }); play.cash(); toast('New hoodie. Looking fresh.'); } }
       if (v === 'suit') { sc.money -= 40; flag('suitUnlocked'); play.cash(); toast('Got the gear. Design your suit in the Hero tab on your phone.', 'gold', 6000); journal('Bought fabric and a mask. Is this really happening?'); }
       if (v === 'trade') { await LIFE.advance(2, 'You fold about four hundred T-shirts…'); flag('suitUnlocked'); play.good(); toast('Paid in fabric, thread and a ski mask. Design your suit in the Hero tab on your phone.', 'gold', 6000); journal('Worked two hours at Threadline for fabric and a mask. Is this really happening?'); }
@@ -170,7 +170,7 @@ export async function useLocation(L) {
       if (d === 2 && h >= 18.5 && h < 21 && !sc.done['arena' + d]) { mark('arena');
         await LIFE.advance(2.2, 'Harbors vs. Redwood City. The arena is packed.');
         const win = Math.random() < 0.6; await say('dev', win ? 'DID YOU SEE THAT DUNK?! Best night of my life. Okay, second best. Okay, fourth.' : 'Robbed. ROBBED. That ref needs glasses.', ['Ha!']); rel('dev', 6, 'Went to the Harbors game together'); return; }
-      const v = await menu('Halden Arena', 'Home of the Halden Harbors. ' + (d === 2 ? 'Game tonight at 7.' : 'Practice today. The fans came anyway.'), [...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]); if (v && v.pid) LIFE.pursue(v.pid); return;
+      const v = await menu('Halden Arena', 'Home of the Halden Harbors. ' + (d === 2 ? 'Game tonight at 7.' : 'Practice today. The fans came anyway.'), [...(d === 2 && h < 18.5 ? [{ label: 'Wait for the game with Dev', sub: 'Skip ahead to 18:45', value: 'wait' }] : []), ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]); if (v === 'wait') { await LIFE.advance(18.75 - h, 'Pretzels. A hot dog. Dev, forty minutes early, in three scarves…'); return LIFE.useLocation(L); } if (v && v.pid) LIFE.pursue(v.pid); return;
     }
     case 'store': {
       if (LIFE.storeHook && await LIFE.storeHook()) return;
@@ -187,7 +187,7 @@ export async function useLocation(L) {
       return menu(L.name, 'Nothing to do here right now.', [{ label: 'Leave', value: null }]);
   }
 }
-const RIDES = [['A busker is playing a saw. It is beautiful, and slightly frightening.', ['Give a dollar', 'Hum along'], [['He nods. The saw says thank you.', { m: -1, soc: 1 }], ['By Port Station the whole carriage is humming.', { soc: 1 }]]], ['A toddler offers you half a biscuit. It has been offered to others.', ['Accept', 'Offer something back'], [['It is damp. It is an honor.', { en: 3 }], ['You trade a pen lid. Both of you think you won.', { soc: 1 }]]], ['A woman is revising out loud for a citizenship test. "Name a river." Her eyes are shut.', ['"The Halden."', 'Let her get it'], [['"YES. Thank you. YES." She misses her stop.', { sm: 1 }], ['She gets it. Nobody claps. You clap.', { soc: 1 }]]], ['The train stops between stations. The lights go out. Somebody says, very calmly, "Not again."', ['Tell a joke', 'Turn on your phone light'], [['It is a terrible joke. Forty people needed it.', { soc: 1 }], ['Then someone else does. Then everybody. It looks like stars.', { soc: 1 }]]], ['A man in a suit is asleep on your shoulder.', ['Let him sleep', 'Wake him at his stop'], [['He wakes up, looks at you, and says "Mum?"', { en: -2, soc: 1 }], ['His ticket said Market St. "You\'re a good person," he says, running.', { soc: 1 }]]]];
+const RIDES = [['A busker is playing a saw. It is beautiful, and slightly frightening.', ['Give a dollar', 'Hum along'], [['He nods. The saw says thank you.', { m: -1, soc: 1 }], ['By Port Station the whole carriage is humming.', { soc: 1 }]]], ['A toddler offers you half a biscuit. It has been offered to others.', ['Accept', 'Offer something back'], [['It is damp. It is an honor.', { en: 3 }], ['You trade a pen lid. Both of you think you won.', { soc: 1 }]]], ['A woman is revising out loud for a citizenship test. "Name a river." Her eyes are shut.', ['"The Halden."', 'Let her get it'], [['"YES. Thank you. YES." She misses her stop.', { sm: 1 }], ['She gets it. Nobody claps. You clap.', { soc: 1 }]]], ['The train stops between stations. The lights go out. Somebody says, very calmly, "Not again."', ['Tell a joke', 'Turn on your phone light'], [['It is a terrible joke. Forty people needed it.', { soc: 1 }], ['Then someone else does. Then everybody. It looks like stars.', { soc: 1 }]]], ['A man in a suit is asleep on your shoulder.', ['Let him sleep', 'Wake him at his stop'], [['He wakes up, looks at you, and says "Mom?"', { en: -2, soc: 1 }], ['His ticket said Market St. "You\'re a good person," he says, running.', { soc: 1 }]]]];
 async function ride() { const sc = s(), [t, o, r] = pick(RIDES), c = await say('Harbor Line', t, o, 'between stations'), [x, e] = r[c]; await say('You', x, ['…']); const k = 'ride' + sc.day; if (e.m) sc.money = Math.max(0, sc.money + e.m); sc.energy = Math.max(0, sc.energy + (e.en || 0)); if (!sc.done[k]) { sc.done[k] = 1; sc.stats.social += e.soc || 0; sc.stats.smarts += e.sm || 0; if (e.soc) toast('Social +1'); if (e.sm) toast('Smarts +1'); } }
 async function watchTV() {
   const sc = s(), n = sc.news[0], v = await menu('Channels', 'The remote is under Mom\'s cushion. The remote is always under Mom\'s cushion.', [{ label: 'HB7 News', value: 'n' }, { label: 'Harbors highlights', sub: 'With shouting', value: 'h' }, { label: 'Deep Water: a documentary', sub: 'About whales. And one whale in particular', value: 'w' }, { label: 'Cooking with Bastien Roy', sub: 'He is angry at an onion', value: 'c' }, { label: 'Turn it off', value: null }]); if (!v) return; const k = 'tv' + sc.day, first = !sc.done[k]; sc.done[k] = 1;
@@ -202,8 +202,8 @@ async function subway(L) {
 async function diner(L) {
   const sc = s(), d = sc.day, h = sc.hour;
   if (d === 3 && h >= 19 && !sc.flags.eventDone && LIFE.birthday) return LIFE.birthday();
-  const v = await menu("Lucky's Diner", 'Red booths, a jukebox and the best pie in Halden Bay.', [{ label: sc.flags.devOwesFood && d === 1 ? 'Eat (Dev is paying!)' : 'Eat ($12)', sub: '+35 energy, 1 hour', value: 1, disabled: sc.money < 12 && !(sc.flags.devOwesFood && d === 1) }, ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]);
-  if (!v) return; if (v.pid) return LIFE.pursue(v.pid); if (!(sc.flags.devOwesFood && d === 1)) sc.money -= 12; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 35)); mark('diner');
+  const v = await menu("Lucky's Diner", 'Red booths, a jukebox and the best pie in Halden Bay.', [{ label: sc.flags.devOwesFood && d === 1 ? 'Eat (Dev is paying!)' : 'Eat ($12)', sub: '+35 energy, 1 hour', value: 1, disabled: sc.money < 12 && !(sc.flags.devOwesFood && d === 1) }, ...(d === 3 && !sc.flags.eventDone && h < 19 ? [{ label: 'Wait for the birthday dinner', sub: 'Skip ahead to 19:30', value: 'wait' }] : []), ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]);
+  if (!v) return; if (v === 'wait') { await LIFE.advance(19.5 - h, 'You help Wanda with the balloons. One gets away…'); return diner(L); } if (v.pid) return LIFE.pursue(v.pid); if (!(sc.flags.devOwesFood && d === 1)) sc.money -= 12; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 35)); mark('diner');
   if (d === 1 && (sc.flags.metDevCourt)) { await talk([['dev', 'So. Big adult plans? What do you actually want to do with your life?']]);
     const c = await say('dev', '', ['Something that matters. Help people.', 'Make money. Lots.', 'No idea. That\'s the scary part.']);
     choose('dream', ['help', 'money', 'unsure'][c]); flag('dream', ['help', 'money', 'unsure'][c]); rel('dev', 3, ['Said they want to help people', 'Said they want to get rich', 'Admitted they have no idea'][c]);
@@ -214,19 +214,21 @@ async function diner(L) {
 // ---------------------------------------------------------------- home
 export async function homeMenu(force) {
   const sc = s(), h = sc.hour, d = sc.day;
-  if (force === 'breakfast' || (h < 10 && !sc.done['breakfast' + d] && !force)) {
+  if (force === 'breakfast' || (h >= 5 && h < 10 && !sc.done['breakfast' + d] && !force)) {
     const v = force === 'breakfast' ? 1 : await menu('Home', 'Mom is making eggs. The radio is on.', [{ label: 'Breakfast with Mom', value: 1 }, { label: 'Not now', value: 2 }]);
     if (v === 1) { mark('breakfast'); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 20)); await breakfast(); LIFE.advance(0.5); return; }
     if (v === null) return;
   }
-  const items = [{ label: h >= 20 || h < 5 ? 'Go to sleep' : 'Nap until evening', sub: h >= 20 || h < 5 ? 'Wake at 7:00 · saves the game' : 'Skip to 18:00', value: 'sleep' },
+  const items = [{ label: h >= 17.5 || h < 5 ? (h >= 17.5 && h < 20 ? 'Go to bed early' : 'Go to sleep') : 'Nap until evening', sub: h >= 17.5 || h < 5 ? 'Wake at 7:00 · saves the game' : 'Skip to 18:00', value: 'sleep' },
     { label: 'Watch TV', sub: 'News, sport, whales, onions · 1 hour', value: 'tv' }];
+  if (!(sc.flags.momTaken && !sc.flags.momSaved) && ((h >= 6.8 && h < 9) || (h >= 17.5 && h < 21.5))) items.splice(1, 0, { label: 'Talk to Mom', sub: sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3 ? 'Maybe it\'s time she knew' : 'She\'s in the kitchen', value: 'mom' });
   if (!sc.flags.carKeys) items.push({ label: 'Take the car keys from the hook', sub: 'Mom won\'t mind. Probably.', value: 'keys' });
   if (LIFE.homeExtra) items.push(...LIFE.homeExtra());
   items.push({ label: 'Leave', value: null });
   const v = await menu('Home', sc.flags.eventDone ? 'Your room. Posters, a messy desk, a window that looks at the sky.' : 'Your room. Posters, a messy desk, and a graduation cap on the lamp.', items);
-  if (v === 'sleep') { if (h >= 20 || h < 5) { mark('sleep'); return LIFE.onSleep(); } return LIFE.advance(18 - h, 'You crash for a few hours…'); }
+  if (v === 'sleep') { if (h >= 17.5 || h < 5) { mark('sleep'); return LIFE.onSleep(); } return LIFE.advance(18 - h, 'You crash for a few hours…'); }
   if (v === 'keys') { flag('carKeys'); play.click(); toast('Got the car keys. The family car is the blue one parked out front: walk up to it and press <b>E</b>.', 'gold', 7000); return; }
+  if (v === 'mom') return momTalk();
   if (v === 'tv') return watchTV();
   if (v && LIFE.homeAct) return LIFE.homeAct(v);
 }
@@ -242,3 +244,4 @@ async function breakfast() {
     await say('mom', c ? 'Probably. Still. Be home early tonight.' : 'That everything is about to change. She said that a lot, to be fair.'); rel('mom', 2, c ? '' : 'Asked about grandma\'s signs'); return; }
   await say('mom', 'Eat. You look tired.');
 }
+LIFE.useLocation = useLocation;

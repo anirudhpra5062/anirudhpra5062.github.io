@@ -12,6 +12,7 @@ import { buildVehicle, MODEL } from '../game/vehicles.js';
 import { CROWD } from '../game/crowd.js';
 import { EV } from '../game/event.js';
 import { LIFE } from '../game/life.js';
+import { ST } from '../game/story.js';
 import { toast, sub, flashScreen } from '../ui/ui.js';
 import { NAV } from '../ui/nav.js';
 
@@ -22,7 +23,7 @@ const me = () => P.car ? P.car.pos : P.pos, dist = (a, b) => Math.hypot(a.x - b.
 export function startJob(kind, o, d) { return new Promise(res => { (async () => { if (INT.inside) await exitBuilding(); J = KIND[kind](o, d); Object.assign(J, { res, day: S.cur.day, kind, d }); JOB.on = true; JOB.free = kind === 'deliver' || kind === 'photo'; NAV.idx = 0; play.good(); })().catch(e => { console.error(e); J = null; JOB.on = false; res(null); }); }); }
 function end(q, note) { const j = J; if (!j) return; J = null; JOB.on = false; JOB.goal = null; hud(''); if (ring) ring.visible = false; if (j.stop) j.stop(); if (note) toast(note, q > 0.5 ? 'gold' : '', 6000); j.res(q); }
 export function updateStreet(dt, t) {
-  if (!J) return; if (P.hp <= 0) return end(null); if (EV.t >= 0 || J.day !== S.cur.day && !(S.cur.hour < 4)) return end(null, 'The job will have to wait.'); if (pressed('KeyX') && !P.flying) return end(null, 'You call it off.'); if (INT.inside) { hud(`<b>${J.name}</b><span>Waiting for you outside</span>`); return; }
+  if (!J) return; if (P.hp <= 0 || ST.fightOn) return end(null); if (EV.t >= 0 || J.day !== S.cur.day && !(S.cur.hour < 4)) return end(null, 'The job will have to wait.'); if (pressed('KeyX') && !P.flying) return end(null, 'You call it off.'); if (INT.inside) { hud(`<b>${J.name}</b><span>Waiting for you outside</span>`); return; }
   J.step(dt, t); if (J && ring) { const g = J.at; ring.visible = !!g; if (g) { ring.position.set(g.x, 0, g.z); ring.rotation.y = t * 0.8; ring.scale.setScalar(1 + Math.sin(t * 4) * 0.06); } }
 }
 const goal = (t, at) => { JOB.goal = { t, at }; J && (J.at = at); };

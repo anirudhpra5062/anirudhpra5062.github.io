@@ -176,7 +176,7 @@ export function initCrowd(n = 240) {
     c.sidebag = !c.backpack && !kid && r() < 0.32;
     c.cup = !kid && r() < (kind === 'worker' || kind === 'student' ? 0.45 : 0.2); c.bag = kind === 'shopper' || r() < 0.08; c.case = kind === 'worker' && !c.cup && r() < 0.3; c.book = (kind === 'student' || kind === 'retiree') && r() < 0.45;
     c.umbrellaC = pick([0x141416, 0x1a3a6a, 0xa8141e, 0xf2d84a, 0x2a7a3a, 0xd85a8a, 0x8a8e96], r);
-    // instance slots and colours
+    // instance slots and colors
     const S = c.slot = {}, put = (name, hex, k = take(name)) => { M[name].setColorAt(k, col.set(hex)); S[name] = k; return k; };
     put('body', c.skin); put(c.coat ? 'coat' : 'top', c.coat ? c.coatC : c.topC); if (c.skirt) put('skirt', c.skirtC);
     S.leg = take('leg'); take('leg'); M.leg.setColorAt(S.leg, col.set(c.legC)); M.leg.setColorAt(S.leg + 1, col);
@@ -301,7 +301,7 @@ function walk(c, dt, t, p) {
   if (d < 0.35) { c.path.shift(); return; }
   let sp = p.jog ? c.jog : c.speed * (CROWD.rain > 0.4 ? 1.25 : 1) * (CROWD.night ? 1.08 : 1);
   const k = Math.min(1, sp * dt / d), nx = c.x + dx * k, nz = c.z + dz * k;
-  // wait at the kerb for the walk signal
+  // wait at the kurb for the walk signal
   if (!TRAFFIC.halted && !p.jog) { const cr = crossing(c.x, c.z, nx, nz); if (cr && !walkOK(cr.axis, cr.i, cr.j)) { c.moving = 0; c.waitX = true; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 6); return; } }
   c.waitX = false; c.x = nx; c.z = nz; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8); c.moving = sp; c.jogging = !!p.jog;
 }

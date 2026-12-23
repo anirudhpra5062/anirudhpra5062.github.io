@@ -3,7 +3,7 @@
 // who need you) and every problem can be solved several ways: by hand, slowly and painfully, or with
 // whatever powers YOU have. The outcome is scored and the city remembers it.
 import * as THREE from 'three';
-import { scene, camera, pick, clamp, lerp, time, $ } from '../engine/core.js';
+import { scene, camera, pick, clamp, lerp, time, $, pl } from '../engine/core.js';
 import { down, pressed } from '../engine/input.js';
 import { play, loop, setMood } from '../engine/audio.js';
 import { canvasTex } from '../engine/tex.js';
@@ -333,7 +333,7 @@ const DEFS = {
     setup(C) { const run = SCN.run, Dp = C.D; for (let k = 0; k < 7; k++) { const h = H(C, k); civ(h.x + (Math.random() - 0.5) * 4, h.z + (Math.random() - 0.5) * 4, pick(['Shopper', 'Teen', 'Dad with stroller', 'Grandma Lu', 'Cashier', 'Skater kid', 'Tourist']), { st: 'panic', look: k % 3 ? LK.civ : LK.kid }); }
       const bp = { x: 3.3, z: Dp / 2 + 3.3 }; let found = false;
       clue(-2, 4, 'Guard at the info desk', '"The caller was calm. Too calm. He said: \'By the falling water, where the pretzels are.\' Then he laughed."', { who: 'Mall guard', group: 'Find the bomb', then: () => { found = true; marker('bomb', W(bp.x, bp.z).x, W(bp.x, bp.z).z, '#ff3a44'); toast('The fountain. By the food court sign.', 'gold'); } });
-      bomb(bp.x, bp.z, { t: 120, hint: 'A note taped to the bag: <i>"Never the colour of the light. Never the colour of the sky."</i>' }); },
+      bomb(bp.x, bp.z, { t: 120, hint: 'A note taped to the bag: <i>"Never the color of the light. Never the color of the sky."</i>' }); },
     timers: run => { const b = run.probs.find(p => p.type === 'bomb'); return b && !b.done ? [`Bomb ${fmt(b.t)}`] : []; },
     news: { great: n => [`${n} cleared, bomb defused with seconds to spare`, 'Nobody hurt. Police are hunting the caller.'], good: n => [`Bomb defused at ${n}`, 'Shoppers describe chaos, then relief.'], messy: n => [`${n} bomb scare: injuries in the stampede`, ''], fail: n => [`Explosion at ${n}`, 'The city is in shock.'] } },
   warehouseFlood: { arch: ['warehouse', 'factory'], kind: 'flood', title: b => `Flooding at ${b.name}, workers stranded`, scanner: 'EMERGENCY', time: 220,
@@ -551,6 +551,6 @@ function consequences(e, ok) {
   journal({ great: `${nm}: everyone got out. I used everything I had.`, good: `${nm}: we got them out. Mostly okay.`, messy: `${nm}: some people got hurt. I keep thinking about what I could have done differently.`, fail: `${nm}: it went wrong. I can't stop seeing it.` }[tier]);
   if (tier !== 'fail' && def.unlock && !sc.flags['scn_' + def.unlock]) { flag('scn_' + def.unlock); setTimeout(() => { if (def.unlock === 'museumTheft') msg('Det. Ortiz', 'That bank crew had a museum floor plan in the van. Something tells me we\'ll hear about the Bay Museum soon.'); if (def.unlock === 'courtEscort') msg('Kira Vance', 'A researcher from that lab is going to testify about what they were really building. People are scared. If anyone tries something at the courthouse…'); }, 8000); }
   if (tier !== 'fail' && def.after) setTimeout(def.after, 5000);
-  if (sc.rescued >= 10 && !sc.flags.rescuer10) { flag('rescuer10'); setTimeout(() => { news(`${heroName()} has now pulled ${sc.rescued} people out of danger`, 'The city is starting to recognise its hero on sight.'); }, 12000); }
+  if (sc.rescued >= 10 && !sc.flags.rescuer10) { flag('rescuer10'); setTimeout(() => { news(`${heroName()} has now pulled ${pl(sc.rescued, 'person', 'people')} out of danger`, 'The city is starting to recognize its hero on sight.'); }, 12000); }
 }
 export { DEFS as SCENARIOS };

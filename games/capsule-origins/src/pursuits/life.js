@@ -1,7 +1,7 @@
 // Side stories: one loop behind twenty-three small lives. Pick how you go at it, play it by hand, something happens,
 // people react. Skills, ranks, gear, friends, a rival, three chapters of story, one last night, and what it leaves you with.
 import * as THREE from 'three';
-import { clamp, pick } from '../engine/core.js';
+import { clamp, pick, pl } from '../engine/core.js';
 import { play } from '../engine/audio.js';
 import { S, rel, flag, ORIGINS, POWERS, dayName } from '../game/state.js';
 import { LOC, STATIONS } from '../world/city.js';
@@ -21,7 +21,7 @@ import { PURSUITS, CASES } from './data.js';
 import { JOB, startJob, updateStreet } from './street.js';
 
 export const PUR = { busy: false, all: PURSUITS };
-const s = () => S.cur, L = Object.values(PURSUITS), MARK = { gym: 'gym', arcade: 'mall', style: 'mall', film: 'cinema', kitchen: 'diner', harbors: 'arena' };
+const s = () => S.cur, L = Object.values(PURSUITS), MARK = { gym: 'gym', arcade: 'mall', style: 'mall', film: 'cinema', kitchen: 'diner' };
 const STEP = [0, 10, 28, 55], CH_AT = [8, 26, 48], LAST_AT = 72;
 const st = id => { const sc = s(), a = sc.pur || (sc.pur = {}); return a[id] || (a[id] = { xp: 0, sk: {}, f: [], talk: {}, riv: 0, ch: 0, n: 0, best: {}, gear: 0, day: 0, today: 0 }); };
 const known = id => { const p = s().pur && s().pur[id]; return !!p && !!(p.met || p.n); };
@@ -101,7 +101,7 @@ export async function people(d, only) {
 async function prepare(d, m, kind) {
   const sc = s(), p = st(d.id), D = today(d), M = { lv: 0, sk: 0.04 * p.gear, pay: 1, xp: 1, learn: 1, fr: 0 }, x = D[2]; if (x) { M.lv += x.lv || 0; M.sk += x.sk || 0; M.pay *= x.pay || 1; M.xp *= x.xp || 1; M.learn = x.learn || 1; M.fr = x.f || 0; }
   const pw = sc.flags.awakened && ORIGINS[sc.origin].powers.find(q => sc.powers[q]);
-  if (EM.cur) { const v = await say('You', `Sirens, close by. <b>${EM.cur.title}</b>. Everybody here looks at the window, then at each other.`, ['Go. This can wait.', 'Stay. Somebody else will go.']); if (v === 0) return null; sc.approval = Math.max(-100, sc.approval - 1); }
+  if (EM.cur && !EM.cur.asked) { EM.cur.asked = true; const v = await say('You', `Sirens, close by. <b>${EM.cur.title}</b>. Everybody here looks at the window, then at each other.`, ['Go. This can wait.', 'Stay. Somebody else will go.']); if (v === 0) return null; sc.approval = Math.max(-100, sc.approval - 1); }
   const v = await menu(kind || m.l, 'How do you want to go at it?', [{ label: d.prep[0][0], sub: d.prep[0][1], value: 'a' }, { label: d.prep[1][0], sub: d.prep[1][1], value: 'b' }, ...(pw && !m.world ? [{ label: `Use a little ${POWERS[pw].name}`, sub: 'Much easier. You learn less, and somebody might notice.', value: 'p' }] : []), { label: 'Not now', value: null }]); if (!v) return null;
   if (v === 'a') M.sk += 0.08; if (v === 'b') { M.lv += 0.14; M.xp *= 1.35; M.pay *= 1.3; } if (v === 'p') { M.sk += 0.4; M.xp *= 0.5; M.learn *= 0.3; M.power = 1; } return M;
 }
@@ -129,7 +129,7 @@ async function rival(d) {
   const sc = s(), p = st(d.id), rv = d.cast.find(c => c.rv), m = Object.assign({}, mode(d, d.rival.mode)), need = 0.4 + p.riv * 0.09, was = rankOf(d); await say(rv.n, p.riv ? pick(['Back again?', 'I warmed up this time.', 'I\'ve been thinking about last time.']) : pick(rv.pre), ['Let\'s go.'], rv.role); const M = await prepare(d, m, `Against ${rv.n}: ${m.l}`); if (!M) return;
   if (m.world) PUR.busy = false; const q = await game(d, m, M, { lv: 0.06, o: { title: `${m.l} · against ${rv.s}`, foe: rv.s, foeCol: '#' + rv.col.toString(16).padStart(6, '0') } }); if (m.world) PUR.busy = true; if (q == null) { toast(`${rv.s} calls something after you. You pretend not to hear.`); if (m.world) PUR.busy = false; return; }
   p.rday = sc.day; const win = q >= need, score = clamp(win ? q - 0.04 - Math.random() * 0.2 : Math.max(q + 0.05, need), 0.05, 1); energy(-d.en); for (const k of m.sk) p.sk[k] = clamp(sk(p, k) + 0.03 + q * 0.05, 0, 1); if (!m.world) await LIFE.advance(d.hrs, '');
-  await say('Result', `You: <b>${stars(q)}</b><br>${rv.n}: <b>${stars(score)}</b><br>${win ? 'You win.' : `${rv.s} wins.`}`, ['…'], d.n); if (win) { p.riv++; p.xp += 6; bond(d, rv.i, 5); play.chime(); await say(rv.n, M.power ? 'Something\'s off about that. I can\'t say what. …Fine. You win.' : d.rival.win[p.riv - 1], ['Good game.'], rv.role); if (p.riv === 4) { journal(`${rv.n} isn't my rival any more. I think we're friends.`); toast(`${rv.n}: rival no more.`, 'gold'); } } else { p.xp += 2; await say(rv.n, pick(d.rival.lose), ['Tomorrow, then.'], rv.role); toast(`You needed about ${stars(need)}. Practice, buy gear, try again tomorrow.`, '', 6000); }
+  await say('Result', `You: <b>${stars(q)}</b><br>${rv.n}: <b>${stars(score)}</b><br>${win ? 'You win.' : `${pl(rv.s, 'win', 'wins')}.`}`, ['…'], d.n); if (win) { p.riv++; p.xp += 6; bond(d, rv.i, 5); play.chime(); await say(rv.n, M.power ? 'Something\'s off about that. I can\'t say what. …Fine. You win.' : d.rival.win[p.riv - 1], ['Good game.'], rv.role); if (p.riv === 4) { journal(`${rv.n} isn't my rival any more. I think we're friends.`); toast(`${rv.n}: rival no more.`, 'gold'); } } else { p.xp += 2; await say(rv.n, pick(d.rival.lose), ['Tomorrow, then.'], rv.role); toast(`You needed about ${stars(need)}. Practice, buy gear, try again tomorrow.`, '', 6000); }
   lead(d, was); if (m.world) PUR.busy = false;
 }
 

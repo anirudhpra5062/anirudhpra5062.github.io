@@ -1,4 +1,4 @@
-// Vehicles: a catalogue of ~50 models from a dozen made-up manufacturers, built procedurally.
+// Vehicles: a catalog of ~50 models from a dozen made-up manufacturers, built procedurally.
 // A car's body is its side silhouette extruded across its width, so sedans, coupés, SUVs, vans and buses
 // all get believable shapes. Each build picks paint, wear, wheels, lights and livery, so traffic rarely repeats.
 // Geometry is merged per material and cached per model; only paint, tail lights and drivers vary per vehicle.
@@ -36,7 +36,7 @@ function extrude(pts, width, bevel = 0.05) {
   g.translate(0, 0, -depth / 2); g.rotateY(-Math.PI / 2); return ni(g);
 }
 
-// ---------------------------------------------------------------- the catalogue
+// ---------------------------------------------------------------- the catalog
 // Car shapes come from a few numbers: length, width, height, ground clearance, beltline, nose and tail heights,
 // hood and rear-deck lengths, and how raked the windscreen and back glass are.
 const BASE = {
@@ -51,7 +51,7 @@ const BASE = {
   pickup: { L: 5.6, W: 2.0, H: 1.9, clr: 0.32, belt: 1.25, noseH: 1.22, tailH: 1.22, hood: 1.5, deck: 2.0, ws: 0.55, rw: 0.08, wr: 0.42, wb: 3.5, bed: 1.8, pillar: 'b' },
   van: { L: 5.4, W: 2.0, H: 2.55, clr: 0.22, belt: 1.15, noseH: 1.0, tailH: 2.5, hood: 0.75, deck: 0, ws: 0.7, rw: 0, wr: 0.36, wb: 3.4, boxy: true },
 };
-// colours people actually buy: mostly white, black, grey and silver
+// colors people actually buy: mostly white, black, gray and silver
 const PAL = {
   common: [0xf2f2f0, 0xf2f2f0, 0x16171a, 0x16171a, 0x9ea2a8, 0xb8bcc2, 0x55595e, 0x7a1418, 0x1a3466, 0x2a3e5a, 0x3a4a3a, 0x6a5a48, 0xc8c0b0, 0x8a2a1a],
   lux: [0x0e0f12, 0x0e0f12, 0x1c2230, 0x3a3e44, 0xe8e8e4, 0x5a1a22, 0x24303a, 0xa8acb0, 0x2a2420],
@@ -179,7 +179,7 @@ function axleGeo(r, w, track, style, rim) {
   const parts = [];
   for (const s of [-1, 1]) {
     const x = s * track / 2;
-    parts.push(col(cylX(r, w, x, 0, 0, 22), 0x151515));                 // tyre
+    parts.push(col(cylX(r, w, x, 0, 0, 22), 0x151515));                 // tire
     parts.push(col(cylX(r * 0.66, w + 0.01, x, 0, 0, 20), style === 'steel' ? 0x3a3c40 : rim));
     const face = x + s * (w / 2 + 0.008), n = { steel: 0, five: 5, multi: 10, mesh: 16, turbine: 7, twin: 6, bike: 18 }[style] || 5;
     if (style === 'steel') parts.push(col(cylX(r * 0.5, 0.02, face, 0, 0, 18), 0xb8bcc2));

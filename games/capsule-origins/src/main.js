@@ -1,4 +1,6 @@
 // Capsule: Origins. Boot, menus, the clock, interaction, saving, and the main loop.
+import { OPT, setOpt } from './engine/opts.js';
+import { PAD } from './engine/pad.js';
 import * as THREE from 'three';
 import { scene, camera, onTick, start, time, $, rng, clamp, pick } from './engine/core.js';
 import { input, lock, unlock, onLockChange, pressed, down } from './engine/input.js';
@@ -23,7 +25,7 @@ import { EM, updateEmergencies, spawnRandom } from './game/emergencies.js';
 import { MEDIA, powerSeen, updateMedia, heroName } from './game/media.js';
 import { UI, toast, prompt, sub, say, fade, drawMinimap, ticker, setGoal } from './ui/ui.js';
 import { PH, togglePhone, renderPhone, msg, journal } from './ui/phone.js';
-import { initInteriors, INT, BUILDINGS, enterBuilding, exitBuilding, isOpen, interiorCandidates, doorCandidates, updateInterior, postInterior, worldPos } from './world/interiors.js';
+import { initInteriors, INT, BUILDINGS, enterBuilding, exitBuilding, evict, isOpen, interiorCandidates, doorCandidates, updateInterior, postInterior, worldPos } from './world/interiors.js';
 import { initQuad, updateQuad, quadCandidates, QUAD } from './game/campusquad.js';
 import { CLASS } from './game/lecture.js';
 import { HOOP, initHoops, updateHoops, hoopCandidates, cameoCandidates, hoopGoals, hoopView, tournament, oneOnOne, todayEvent } from './hoops/life.js';
@@ -43,9 +45,9 @@ window.CO = G;
 // ---------------------------------------------------------------- boot
 await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
 buildCity(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk(); initPursuits();
-LIFE.getCar = () => G.car; LIFE.takeCar = (x, z, yaw) => { const c = G.car; c.pos.set(x, 0, z); c.yaw = yaw; c.v = 0; c.m.position.copy(c.pos); c.m.rotation.set(0, yaw, 0); if (P.car !== c) enterCar(c); P.camYaw = yaw + Math.PI; }; LIFE.market = () => CITYLIFE.scenes.filter(q => q.on && (q.name === 'market' || q.name === 'food')).map(q => ({ x: q.x, z: q.z, kind: q.name }));
+LIFE.getCar = () => G.car; LIFE.leaveCar = exitCar; LIFE.takeCar = (x, z, yaw) => { const c = G.car; c.pos.set(x, 0, z); c.yaw = yaw; c.v = 0; c.m.position.copy(c.pos); c.m.rotation.set(0, yaw, 0); if (P.car !== c) enterCar(c); P.camYaw = yaw + Math.PI; }; LIFE.market = () => CITYLIFE.scenes.filter(q => q.on && (q.name === 'market' || q.name === 'food')).map(q => ({ x: q.x, z: q.z, kind: q.name }));
 VIEWS.hoops = hoopView; LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
-PW.onUse = (id, k, pos) => { powerSeen(id, k, pos); scenarioPower(id); }; PW.onHurtCiv = a => { const sc = S.cur; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
+PW.onUse = (id, k, pos) => { powerSeen(id, k, pos); scenarioPower(id); }; PW.onHurtCiv = a => { const sc = S.cur, now = performance.now(); if (a && now - (a.hurtSeen || -1e9) < 2500) return; if (a) a.hurtSeen = now; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
 PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); scenarioWave(pos, R); };
 TRAFFIC.peds = pedsNear;
 // the menu shows the city from a slow orbiting camera
@@ -70,9 +72,15 @@ $('bNew').onclick = () => { initAudio(); if (load() && !confirm('Start a new lif
 $('cPath').querySelectorAll('button').forEach(b => b.onclick = () => { pickOpts.path = b.dataset.v; $('cPath').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); play.click(); });
 $('cBack').onclick = () => show('menu'); $('bHelp').onclick = () => show('help'); $('bHelpBack').onclick = () => show(G.mode === 'play' ? 'pause' : 'menu');
 $('cGo').onclick = () => { wipe(); const sv = newSave({ name: $('cName').value.trim().slice(0, 14) || 'Alex', hoodie: pickOpts.hoodie, eyes: pickOpts.eyes, path: pickOpts.path }); begin(sv, true); };
-$('vMaster').value = AU.vol.master; $('vMusic').value = AU.vol.music;
-$('vMaster').oninput = e => { AU.vol.master = +e.target.value; setVolumes(); }; $('vMusic').oninput = e => { AU.vol.music = +e.target.value; setVolumes(); }; $('vSens').oninput = e => { input.sens = +e.target.value; };
+AU.vol.master = OPT.master; AU.vol.music = OPT.music; input.sens = OPT.sens;
+$('vMaster').value = AU.vol.master; $('vMusic').value = AU.vol.music; $('vSens').value = OPT.sens; $('vText').value = OPT.text; $('vInvert').checked = OPT.invert; $('vCalm').checked = OPT.calm;
+$('vText').oninput = e => setOpt('text', +e.target.value); $('vInvert').onchange = e => setOpt('invert', e.target.checked); $('vCalm').onchange = e => setOpt('calm', e.target.checked);
+$('vMaster').oninput = e => { AU.vol.master = +e.target.value; setOpt('master', AU.vol.master); setVolumes(); }; $('vMusic').oninput = e => { AU.vol.music = +e.target.value; setOpt('music', AU.vol.music); setVolumes(); }; $('vSens').oninput = e => { input.sens = +e.target.value; setOpt('sens', input.sens); };
 $('bResume').onclick = () => { show(null); G.paused = false; input.enabled = true; lock(); };
+const pauseGame = () => { G.paused = true; input.enabled = false; unlock(); show('pause'); };
+PAD.ui = () => G.mode !== 'play' || G.paused || !!UI.open || UI.dlg || PH.open; PAD.car = () => !!P.car; PAD.court = () => !!P.hoop;
+PAD.start = () => { if (G.mode !== 'play') return; if (G.paused) $('bResume').click(); else if (!UI.open && !UI.dlg && !UI.cine && !PH.open) pauseGame(); };
+PAD.first = () => { $('keys').innerHTML = '<kbd>Left stick</kbd> move, full tilt runs <kbd>Right stick</kbd> look <kbd>A</kbd> jump / shoot <kbd>X</kbd> interact (E) <kbd>B</kbd> punch (F) <kbd>LB</kbd><kbd>RB</kbd> powers (Q, R) <kbd>RT</kbd> gas / throw <kbd>LT</kbd> brake / hold <kbd>Back</kbd> phone <kbd>D-pad</kbd> map, goal, cancel, photo <kbd>Start</kbd> pause'; toast('Controller connected. The buttons are listed at the bottom right.', 'gold', 6000); };
 $('bSave').onclick = () => { snapshot(); save(); toast('Saved.'); };
 $('bQuit').onclick = () => { snapshot(); save(); location.reload(); };
 onLockChange(l => { if (G.mode !== 'play') return; if (!l && !UI.open && !UI.dlg && !UI.cine && !PH.open && input.enabled) { G.paused = true; show('pause'); } if (l) { G.paused = false; show(null); } });
@@ -100,7 +108,7 @@ function snapshot() { const sc = S.cur; if (!sc) return; const wp = INT.inside &
 const RATE = 1 / 60;   // one game minute per real second
 const EVENT_H = 20.75;
 export async function advance(h, text) {
-  const sc = S.cur; if (!sc.flags.eventDone && sc.day === 3 && sc.hour + h > EVENT_H) h = Math.max(0, EVENT_H - sc.hour);
+  h = Math.max(0, h || 0); const sc = S.cur; if (!sc.flags.eventDone && sc.day === 3 && sc.hour + h > EVENT_H) h = Math.max(0, EVENT_H - sc.hour);
   if (text) sub(text, 2200); await fade(true);
   sc.hour += h; sc.energy = Math.max(0, sc.energy - h * 3); rollDay(); ENV.hour = sc.hour; settleCrowd(sc.hour);
   await fade(false);
@@ -209,6 +217,7 @@ onTick((dt, t) => {
     if (!P.hoop && (pressed('Tab') || pressed('KeyM'))) togglePhone(pressed('KeyM') ? 'map' : null);
     if (pressed('KeyN') && !P.hoop) { nextGoal(); play.click(); }
     interact(dt);
+    if (INT.inside && !INT.busy && !busy && !PUR.busy && !SCN.run && !P.hoop && !CLASS.on && !CLASS.seat && !INT.cur?.opt?.scenario && INT.door && !isOpen(INT.door).ok) { toast(`${INT.door.name} is closing. Somebody holds the door for you.`, '', 5000); exitBuilding(); }
     if (P.hp <= 0 && !ST.fightOn) knockedOut();
   } else if (PH.open && (pressed('Tab') || pressed('Escape'))) togglePhone();
   const wp = worldPos(P.pos); updateCrowd(dt, t, sc.hour, wp); PH.player = { x: wp.x, z: wp.z, yaw: P.yaw };
@@ -221,8 +230,8 @@ onTick((dt, t) => {
   loop('city', INT.inside ? 0.015 : ENV.blackout ? 0.03 : 0.12 - ENV.night * 0.05);
 });
 let passing = false;
-async function passOut() { if (passing) return; passing = true; const sc = S.cur; toast('You\'re exhausted. You pass out…', 'red'); await fade(true); sc.day += sc.hour > 12 ? 1 : 0; sc.hour = 9; sc.energy = 40; ENV.hour = 9; settleCrowd(9); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.8, Math.PI); if (P.car) exitCar(); snapshot(); save(); await fade(false); msg('Mom', 'Found you asleep on the porch at 4am. We need to talk about your schedule.'); rel('mom', -2, 'Passed out on the porch'); passing = false; }
-async function knockedOut() { if (passing) return; passing = true; const sc = S.cur; await fade(true); sc.hour = Math.min(23.5, sc.hour + 3); sc.money = Math.max(0, sc.money - 30); P.hp = 70; ENV.hour = sc.hour; settleCrowd(sc.hour); placePlayer(LOC.hospital.x - 2, LOC.hospital.z, -Math.PI / 2); if (sc.suitOn) wearSuit(false, true); await fade(false); toast('You wake up at Halden General. ($30 bill)', 'red', 6000); passing = false; }
+async function passOut() { if (passing) return; passing = true; const sc = S.cur; toast('You\'re exhausted. You pass out…', 'red'); await fade(true); evict(); if (P.car) exitCar(); sc.day += sc.hour > 12 ? 1 : 0; sc.hour = 9; sc.energy = 40; ENV.hour = 9; settleCrowd(9); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.8, Math.PI); if (sc.suitOn) wearSuit(false, true); snapshot(); save(); await fade(false); msg('Mom', 'Found you asleep on the porch at 4am. We need to talk about your schedule.'); rel('mom', -2, 'Passed out on the porch'); passing = false; }
+async function knockedOut() { if (passing) return; passing = true; const sc = S.cur; await fade(true); evict(); if (P.car) exitCar(); sc.hour = sc.hour < 5 ? 8 : Math.min(23.5, sc.hour + 3); const bill = Math.min(30, sc.money); sc.money -= bill; P.hp = 70; ENV.hour = sc.hour; settleCrowd(sc.hour); placePlayer(LOC.hospital.x - 2, LOC.hospital.z, -Math.PI / 2); if (sc.suitOn) wearSuit(false, true); await fade(false); toast(`You wake up at Halden General. ${bill ? `The bill is $${bill}.` : 'Somebody at the desk lets the bill go.'}`, 'red', 6000); passing = false; }
 // the big screen on the HB7 tower
 function billboard() {
   const sc = S.cur, scr = CITY.screens[0]; if (!scr) return; const x = scr.tex.userData.ctx, n = sc && sc.news[0];

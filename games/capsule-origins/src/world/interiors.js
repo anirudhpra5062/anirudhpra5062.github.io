@@ -3,7 +3,7 @@
 // same every visit), out on spare land past the city edge. The player is moved there behind a fade,
 // and it is torn down again when they leave. Who is inside depends on the hour and the day.
 import * as THREE from 'three';
-import { scene, camera, rng, pick, clamp, lerp } from '../engine/core.js';
+import { scene, camera, rng, pick, clamp, lerp, pl } from '../engine/core.js';
 import { Kit, MAT, TILE } from '../engine/kit.js';
 import { addSolid, removeSolid } from '../engine/phys.js';
 import { canvasTex, signTex } from '../engine/tex.js';
@@ -106,7 +106,7 @@ export const ARCH = {
   gym: { tpl: 'hall', size: [20, 22, 4], floor: ['conc', 0x6a6a6a], back: 4.5, nb: 2, wall: 0x2a2a2e, open: [5, 23], busy: 'evening', max: 9,
     roles: [['Lifter', LOOK.civ, 0.85], ['Trainer', LOOK.staff(0x111111), 0.15]], lines: ['NO EXCUSES.', 'You spotting? No? Cool. Cool cool.', 'Leg day. I can\'t feel anything.'] },
   cinema: { tpl: 'hall', size: [20, 28, 7], floor: ['carpet', 0x6a1a2a], back: 0, wall: 0x2a1a2a, open: [11, 25], busy: 'evening', max: 12, dark: true,
-    roles: [['Moviegoer', LOOK.civ, 1]], lines: ['No talking during the movie.', 'Is this the right theatre? I came for the documentary.'] },
+    roles: [['Moviegoer', LOOK.civ, 1]], lines: ['No talking during the movie.', 'Is this the right theater? I came for the documentary.'] },
   station: { tpl: 'hall', size: [30, 17, 5], floor: ['tiles', 0xd8d8d0], back: 0, wall: 0xd8e4dc, open: [5, 25], busy: 'work', max: 10, cool: true,
     roles: [['Commuter', LOOK.civ, 0.9], ['Transit officer', LOOK.cop, 0.1]], lines: ['Train\'s late. Train\'s always late.', 'Stand behind the yellow line, please.', 'I fell asleep and rode to the end of the line twice today.'] },
   warehouse: { tpl: 'hall', size: [30, 34, 8], floor: ['conc', 0xa8a6a0], back: 0, wall: 0x8a9098, open: [6, 20], busy: 'work', max: 7,
@@ -499,7 +499,7 @@ const FURN = {
     R.box(-3, 0, Dp - 5, 3, 0.4, Dp - 0.5, 'wood', 0x6a4a2a); R.box(-1, 0.4, Dp - 3, 1, 1.3, Dp - 2.2, 'paint', 0xf0e8d8); for (const dx of [-0.6, 0.6]) f.glow(dx - 0.03, 1.3, Dp - 2.65, dx + 0.03, 1.7, Dp - 2.55, 0xffd8a0);
     for (let k = 0; k < 4; k++) for (const sd of [-1, 1]) { const z = 4 + k * 4.5, cols = [0xd83a3a, 0x3a6ad8, 0xe8c040, 0x3aa86a]; f.glow(sd * (W / 2 - 0.08) - 0.02, 2.4, z - 0.7, sd * (W / 2 - 0.08) + 0.02, 5.8, z + 0.7, cols[(k + (sd > 0 ? 2 : 0)) % 4]); }
     R.geo(new THREE.CircleGeometry(1.8, 24), 0, H - 2.5, Dp - 0.14, Math.PI, 'glow', 0x8a6ad8); C.windows = [];
-    f.station(3, Dp - 6, 'The bell ropes', 'Brother Anselm hums. You ring.', () => LIFE.pursue('neighbors', { casual: true, name: 'St. Brigid\'s' })); f.station(0, Dp - 6, 'Sit quietly for a while', '+15 energy · 30 min', async () => { const sc = s(); await LIFE.advance(0.5, 'Coloured light moves slowly across the floor. For a while nothing is urgent.'); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 15)); toast('+15 energy'); });
+    f.station(3, Dp - 6, 'The bell ropes', 'Brother Anselm hums. You ring.', () => LIFE.pursue('neighbors', { casual: true, name: 'St. Brigid\'s' })); f.station(0, Dp - 6, 'Sit quietly for a while', '+15 energy · 30 min', async () => { const sc = s(); await LIFE.advance(0.5, 'Colored light moves slowly across the floor. For a while nothing is urgent.'); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 15)); toast('+15 energy'); });
   },
   garage(R, C, r) {
     const f = F(R, C), { W, D: Dp } = C; C.windows = [];
@@ -542,7 +542,7 @@ export async function enterBuilding(b, opt = {}) {
     if (INT.onEnter) await INT.onEnter(C, b, opt);
     loop('city', 0.02);
     await fade(false);
-    if (!opt.silent) toast(`<b>${b.name}</b>${C.rooms.length ? ' · ' + C.rooms.length + ' rooms' : ''}`, '', 2600);
+    if (!opt.silent) toast(`<b>${b.name}</b>${C.rooms.length ? ' · ' + pl(C.rooms.length, 'room', 'rooms') : ''}`, '', 2600);
   } finally { INT.busy = false; }
 }
 export async function exitBuilding() {
@@ -550,6 +550,8 @@ export async function exitBuilding() {
   try { await fade(true); const b = INT.door; teardown(); placePlayer(b.x + b.nx * 0.8, b.z + b.nz * 0.8, Math.atan2(b.nx, b.nz)); await fade(false); }
   finally { INT.busy = false; }
 }
+// carried out: no door, no questions (knocked out, passed out)
+export function evict() { if (INT.inside) teardown(); }
 function teardown() {
   const C = INT.cur; if (!C) return; const b = INT.door;
   if (INT.onLeave) INT.onLeave(C, b); if (C.living) leaveUni(C);
