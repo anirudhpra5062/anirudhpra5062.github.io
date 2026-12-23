@@ -48,7 +48,7 @@ export function grant(id, quiet) {
 export function use(id, xp) {
   const sc = s(), p = sc.powers[id]; if (!p) return; p.xp += xp;
   const nt = TIER_XP.findLastIndex(v => p.xp >= v);
-  if (nt > p.tier) { p.tier = nt; applyMods(); play.good(); flashScreen(0.25, 500); toast(`<b>${POWERS[id].name}</b> grew stronger: <b>${POWERS[id].tiers[nt]}</b>`, 'gold', 7000); journal(`${POWERS[id].name} is getting stronger. Now: ${POWERS[id].tiers[nt].toLowerCase()}.`); if (PW.onGrow) PW.onGrow(id, nt); }
+  if (nt > p.tier) { p.tier = nt; applyMods(); play.good(); flashScreen(0.25, 500); toast(`<b>${POWERS[id].name}</b> grew stronger: <b>${POWERS[id].tiers[nt]}</b>`, 'gold', 7000); journal(`${POWERS[id].name} is getting stronger. Now: ${POWERS[id].tiers[nt].toLowerCase()}.`); if (id === 'flight' && nt === 3) toast('You can really fly now. Jump, then tap <b>Space</b> again in mid-air. <b>Space</b> climbs, <b>C</b> sinks, <b>X</b> lets go.', 'gold', 14000); if (PW.onGrow) PW.onGrow(id, nt); }
   renderPhone();
 }
 export const tier = id => s().powers[id] ? s().powers[id].tier : -1;

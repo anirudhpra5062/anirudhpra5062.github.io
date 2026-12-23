@@ -12,7 +12,7 @@ export const ORIGINS = {
     hint: 'A secret government nanite cloud escaped during the blackout. It settled in you.' },
 };
 export const POWERS = {
-  flight: { name: 'Flight', key: 'Space', tiers: ['Floaty jumps', 'Glide', 'Hover', 'Flight', 'Sonic flight'], desc: 'Hold Space in the air. Starts as floaty jumps, ends in real flight.' },
+  flight: { name: 'Flight', key: 'Space', tiers: ['Floaty jumps', 'Glide', 'Hover', 'Flight', 'Sonic flight'], desc: 'Hold Space in the air to float. From the Flight level on, tap Space again in mid-air to take off: Space goes up, C goes down, X drops you out of the air.' },
   blast: { name: 'Light Blast', key: 'Q', tiers: ['Flicker', 'Spark', 'Blast', 'Beam', 'Nova'], desc: 'Q fires light from your hands. Stuns, burns, lights up the dark.' },
   tk: { name: 'Telekinesis', key: 'Q', tiers: ['Twitch', 'Small objects', 'Heavy objects', 'Cars', 'Anything'], desc: 'Hold Q (or right mouse) to lift what you look at, click to throw it.' },
   wave: { name: 'Force Wave', key: 'R', tiers: ['Shove', 'Push', 'Blast wave', 'Shockwave', 'Quake'], desc: 'R pushes everything around you away.' },

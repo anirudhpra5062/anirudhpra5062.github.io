@@ -76,11 +76,11 @@ export function goals() {
   const sc = s(), o = O(), out = []; const ally = PEOPLE[o.ally];
   if (sc.story === 1) out.push({ t: `Practice your new ability away from people (${POWERS[o.powers[0]].name})`, at: 'home', done: (sc.powers[o.powers[0]] || {}).xp >= 6 });
   if (sc.story === 2) out.push({ t: `Meet ${ally.full} (${LOC[ALLY[o.ally].at] ? LOC[ALLY[o.ally].at].name : 'Riverside Park'}, 9:00–21:00)`, at: ST.allyA ? { x: ST.allyA.pos.x, z: ST.allyA.pos.z, name: ally.full } : ALLY[o.ally].at });
-  if (sc.story === 3) out.push({ t: 'Keep growing your powers. Help people if you can.' }, sc.flags.suitUnlocked ? { t: 'Design your suit: open your phone (Tab), then Hero', done: sc.suit.made } : { t: 'Buy a sewing kit at Bayfront Mall to make a suit', at: 'mall' });
+  if (sc.story === 3) out.push({ t: 'Grow your powers: practice in your backyard, or answer an emergency', at: 'home' }, sc.flags.suitUnlocked ? { t: 'Design your suit: open your phone (Tab), then Hero', done: sc.suit.made } : { t: 'Buy a sewing kit at Bayfront Mall to make a suit', at: 'mall' });
   if (sc.story === 4) out.push({ t: `Investigate: ${VILLAIN[o.villain].case.title}`, at: nextClue() });
   if (sc.story === 5) out.push(ST.fightOn && ST.villain ? { t: `Defeat ${VILLAIN[o.villain].name}`, at: { x: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.x, z: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.z, name: ST.goons.some(g => g.state !== 'down') ? 'Henchman' : VILLAIN[o.villain].name, icon: '⚔' } } : { t: 'Go to the Pier 9 warehouse (after 20:00)', at: 'pier9' });
   if (sc.story >= 6) out.push({ t: 'Chapter 1 complete. The city is yours to protect.' });
-  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3) out.push({ t: 'Decide whether to tell Mom the truth (home before 9:00 or 17:30–21:30, or on shift at Halden General)', at: (sc.hour >= 9 && sc.hour < 17.5) ? 'hospital' : 'home' });
+  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3) out.push({ t: `Decide whether to tell Mom the truth (${sc.hour >= 9 && sc.hour < 17.5 ? 'on shift at Halden General' : 'at home'})`, at: (sc.hour >= 9 && sc.hour < 17.5) ? 'hospital' : 'home' });
   if (EM.cur) out.unshift({ t: '🚨 ' + EM.cur.title, at: nextClue() || { x: EM.cur.x, z: EM.cur.z, name: EM.cur.title } });
   return out;
 }
