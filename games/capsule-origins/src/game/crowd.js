@@ -301,7 +301,7 @@ function walk(c, dt, t, p) {
   if (d < 0.35) { c.path.shift(); return; }
   let sp = p.jog ? c.jog : c.speed * (CROWD.rain > 0.4 ? 1.25 : 1) * (CROWD.night ? 1.08 : 1);
   const k = Math.min(1, sp * dt / d), nx = c.x + dx * k, nz = c.z + dz * k;
-  // wait at the kurb for the walk signal
+  // wait at the curb for the walk signal
   if (!TRAFFIC.halted && !p.jog) { const cr = crossing(c.x, c.z, nx, nz); if (cr && !walkOK(cr.axis, cr.i, cr.j)) { c.moving = 0; c.waitX = true; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 6); return; } }
   c.waitX = false; c.x = nx; c.z = nz; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8); c.moving = sp; c.jogging = !!p.jog;
 }

@@ -36,7 +36,7 @@ function buildSignals() {
   const heads = [];
   for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
     const cx = X(i), cz = X(j);
-    // approach on axis x from -x (s=1) stops at x = cx-STOP, on the right-hand kurb (z = cz + 5.6)
+    // approach on axis x from -x (s=1) stops at x = cx-STOP, on the right-hand curb (z = cz + 5.6)
     heads.push({ i, j, axis: 'x', x: cx - 7.2, z: cz + 5.7, ry: -Math.PI / 2 }, { i, j, axis: 'x', x: cx + 7.2, z: cz - 5.7, ry: Math.PI / 2 });
     heads.push({ i, j, axis: 'z', x: cx - 5.7, z: cz - 7.2, ry: Math.PI }, { i, j, axis: 'z', x: cx + 5.7, z: cz + 7.2, ry: 0 });
   }
@@ -143,7 +143,7 @@ export function dispatch(kind, x, z, onArrive) {
   const c = spawnAround({ x, z }, 110, 220, model); if (!c) return null;
   c.target = { x, z, onArrive }; c.responding = true; c.vmax *= 1.25; c.respondT = 75; c.siren = Math.random() < 0.45; return c;
 }
-// a delivery van or anything else can stop at the kurb with hazards on for a while
+// a delivery van or anything else can stop at the curb with hazards on for a while
 export function pullOver(c, dur, hazard = true) { c.parkT = dur; c.latT = CURB; c.hazard = hazard ? dur : 0; c.blocker = true; }
 
 // ---------------------------------------------------------------- the update
@@ -210,7 +210,7 @@ function step(c, dt, t, focus, night, flash) {
   if (c.responding && !c.arrived && (c.respondT -= dt) <= 0) { c.responding = false; c.vmax /= 1.25; } // gave up, carry on as normal traffic
   if (c.responding && c.siren && !c.arrived) { const d = Math.hypot(c.pos.x - focus.x, c.pos.z - focus.z); sirenNear = Math.min(sirenNear, d); }
 
-  // on the straight: signals, turning and kurbside stops
+  // on the straight: signals, turning and curbside stops
   if (!c.turn) {
     const ni = c.ni, cx = X(ni), dCentre = c.s * (cx - c.along);
     const valid = ni >= 0 && ni <= N;
@@ -228,7 +228,7 @@ function step(c, dt, t, focus, night, flash) {
     if (c.kind === 'bus' && c.busT <= 0 && !c.lastStop) for (const st of TRAFFIC.busStops) { if (st.axis !== c.axis || st.line !== c.line || st.s !== c.s) continue; const d = c.s * (st.along - c.along); if (d > 0 && d < 40) { lead(d - 0.5, 0, 'bus'); if (d < 4 && c.v < 0.6) { c.busT = 7; c.lastStop = st; st.arrive = t; } } }
     if (c.busT > 0) { c.busT -= dt; v0 = 0; c.latT = CURB - 0.4; if (c.busT <= 0) { c.latT = LANE; setTimeout(() => { c.lastStop = null; }, 9000); } }
   }
-  // parked at the kurb (deliveries, a breakdown, an emergency at its scene)
+  // parked at the curb (deliveries, a breakdown, an emergency at its scene)
   if (c.parkT > 0) { c.parkT -= dt; v0 = 0; if (c.parkT <= 0) { c.blocker = false; c.latT = LANE; c.hazard = 0; if (c.responding && c.arrived) { c.responding = false; c.vmax /= 1.25; } } }
   if (c.yieldT > 0) { c.yieldT -= dt; c.latT = CURB; v0 = Math.min(v0, 2); if (c.yieldT <= 0 && !c.parkT && !c.busT) c.latT = LANE; }
   // go around something stopped in the lane (delivery van, wreck, works) when the other lane is clear

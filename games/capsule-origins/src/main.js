@@ -4,6 +4,7 @@ import { PAD } from './engine/pad.js';
 import * as THREE from 'three';
 import { scene, camera, onTick, start, time, $, rng, clamp, pick } from './engine/core.js';
 import { input, lock, unlock, onLockChange, pressed, down } from './engine/input.js';
+import { collide, blocked } from './engine/phys.js';
 import { initAudio, updateAudio, loop, play, AU, setVolumes, setMood } from './engine/audio.js';
 import { buildCity, CITY, LOC, districtName, HALF } from './world/city.js';
 import { ENV, updateSky } from './world/sky.js';
@@ -102,7 +103,7 @@ async function begin(sv, fresh) {
   loop('city', 0.12); loop('air', 0.03);
   if (fresh) { await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Follow the <b style="color:#ffd84a">yellow arrow</b> at the top of the screen and the light in the sky to reach your next plan. <b>N</b> switches goal, <b>M</b> opens the map.', 'gold', 12000); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); toast('Mom is on the porch. Walk up and press <b>E</b> to talk.', '', 9000); }
 }
-function snapshot() { const sc = S.cur; if (!sc) return; const wp = INT.inside && INT.door ? { x: INT.door.x + INT.door.nx, z: INT.door.z + INT.door.nz } : P.car ? P.car.pos : P.pos; sc.pos = { x: wp.x, z: wp.z, y: P.flying && !INT.inside ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; }
+function snapshot() { const sc = S.cur; if (!sc) return; const wp = INT.inside && INT.door ? { x: INT.door.x + INT.door.nx, z: INT.door.z + INT.door.nz } : P.car ? P.car.pos : P.pos; sc.pos = { x: wp.x, z: wp.z, y: !P.car && !INT.inside && P.pos.y > 0.6 ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; }
 
 // ---------------------------------------------------------------- the clock
 const RATE = 1 / 60;   // one game minute per real second
@@ -159,7 +160,10 @@ async function chat(c) {
   await say('Citizen', pick(lines), ['…'], 'passer-by');
 }
 function enterCar(c) { if (!S.cur.flags.carKeys) { toast('You need the keys. Ask Mom, or grab them from the hook at home.'); return; } P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
-function exitCar() { const c = P.car; P.car = null; c.v = 0; c.parked = true; P.mesh.visible = true; placePlayer(c.pos.x + Math.cos(c.yaw) * 2.4, c.pos.z - Math.sin(c.yaw) * 2.4, c.yaw); loop('engine', 0); play.door(); }
+function exitCar() { const c = P.car; P.car = null; c.v = 0; c.parked = true; P.mesh.visible = true; 
+  // step out on whichever side is clear: driver's door, passenger door, behind, in front
+  const C = Math.cos(c.yaw), D = Math.sin(c.yaw), v = P.pos.clone(), free = [[2.4, 0], [-2.4, 0], [0, -3.6], [0, 3.6], [2, -3.4], [-2, -3.4]].map(([a, b]) => [c.pos.x + C * a + D * b, c.pos.z - D * a + C * b]).find(([x, z]) => { v.set(x, 0, z); return !collide(v, 0.5, 1.85) && !blocked(c.pos.x, 1, c.pos.z, x, 1, z); }) || [c.pos.x, c.pos.z];
+  placePlayer(free[0], free[1], c.yaw); loop('engine', 0); play.door(); }
 let busy = false;
 async function runAct(c) { if (busy) return; busy = true; try { await c.act(); } catch (e) { console.error(e); } busy = false; }
 function interact(dt) {
@@ -218,7 +222,9 @@ onTick((dt, t) => {
     if (pressed('KeyN') && !P.hoop) { nextGoal(); play.click(); }
     interact(dt);
     if (INT.inside && !INT.busy && !busy && !PUR.busy && !SCN.run && !P.hoop && !CLASS.on && !CLASS.seat && !INT.cur?.opt?.scenario && INT.door && !isOpen(INT.door).ok) { toast(`${INT.door.name} is closing. Somebody holds the door for you.`, '', 5000); exitBuilding(); }
-    if (P.hp <= 0 && !ST.fightOn) knockedOut();
+    // eight quiet seconds and you start to recover
+    P.restT = (P.restT || 0) + dt; if (P.restT > 8 && P.hp > 0 && P.hp < 100 && !ST.fightOn) P.hp = Math.min(100, P.hp + dt * 2);
+    if (P.hp <= 0 && !ST.fightOn) { if (INT.inside && !SCN.run) P.hp = 15; else knockedOut(); }   // only real danger puts you in the hospital
   } else if (PH.open && (pressed('Tab') || pressed('Escape'))) togglePhone();
   const wp = worldPos(P.pos); updateCrowd(dt, t, sc.hour, wp); PH.player = { x: wp.x, z: wp.z, yaw: P.yaw };
   { const fp = P.car ? P.car.pos : wp; updateSky(dt, t, P.car ? P.car.pos : P.pos); updateWeather(dt, t, sc.hour, sc.day, fp); if (!frozen) updateCityLife(dt, t, sc.hour, sc.day, fp); } updateCamera(dt, t); postInterior();

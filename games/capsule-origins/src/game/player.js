@@ -16,7 +16,7 @@ export const P = {
 export function initPlayer(opt) {
   P.mesh = makeCapsule(Object.assign({ pack: true }, opt)); scene.add(P.mesh);
 }
-export function placePlayer(x, z, yaw = 0, y = null) { P.pos.set(x, y ?? groundAt(x, z, 200), z); P.vel.set(0, 0, 0); P.yaw = yaw; P.camYaw = yaw + Math.PI; P.flying = false; }
+export function placePlayer(x, z, yaw = 0, y = null) { P.pos.set(x, y ?? groundAt(x, z, 0), z); if (y == null) { collide(P.pos, 0.48, 1.85); P.pos.y = groundAt(P.pos.x, P.pos.z, 0); } P.vel.set(0, 0, 0); P.yaw = yaw; P.camYaw = yaw + Math.PI; P.flying = false; P.onGround = y == null; P.fallStart = P.pos.y; P.chargeT = 0; }   // street level unless told otherwise, never a roof; and a fall never follows you through a door
 const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), tmp = new THREE.Vector3();
 
 export function updatePlayer(dt, t) {
@@ -69,7 +69,7 @@ export function updatePlayer(dt, t) {
   animCapsule(P.mesh, hs, t, st, dt);
   P.hurtT = Math.max(0, P.hurtT - dt);
 }
-export function hurt(n) { P.hp = Math.max(0, P.hp - n); P.hurtT = 0.6; if (P.onHurt) P.onHurt(n); }
+export function hurt(n) { P.hp = Math.max(0, P.hp - n); P.hurtT = 0.6; P.restT = 0; if (P.onHurt) P.onHurt(n); }
 
 // ---------------------------------------------------------------- camera: orbit behind the player, pulled in by walls
 const camT = new THREE.Vector3(), camP = new THREE.Vector3(), camLook = new THREE.Vector3();
