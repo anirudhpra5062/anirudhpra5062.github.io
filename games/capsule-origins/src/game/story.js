@@ -1,7 +1,7 @@
 // The origin story: awakening, the ally who explains, the second power, the villain's first move,
 // the investigation, the confrontation at Pier 9, and how Chapter 1 ends. Different for every origin.
 import * as THREE from 'three';
-import { pick } from '../engine/core.js';
+import { pick, clamp } from '../engine/core.js';
 import { play, setMood, loop } from '../engine/audio.js';
 import { S, ORIGINS, POWERS, PEOPLE, rel, flag, has, choose } from './state.js';
 import { LOC, CITY } from '../world/city.js';
@@ -11,7 +11,7 @@ import { grant, tier, PW, use } from './powers.js';
 import { LIFE } from './life.js';
 import { EM, startCase, iprompt, clearInteract } from './emergencies.js';
 import { MEDIA, reveal, heroName } from './media.js';
-import { say, talk, menu, toast, fade, marker, unmark, openPanel, closePanel, cine, cineText, ticker, flashScreen } from '../ui/ui.js';
+import { UI, say, talk, menu, toast, fade, marker, unmark, openPanel, closePanel, cine, cineText, ticker, flashScreen } from '../ui/ui.js';
 import { msg, news, post, journal } from '../ui/phone.js';
 
 const s = () => S.cur, O = () => ORIGINS[s().origin];
@@ -24,12 +24,12 @@ const ALLY = {
     second: 'Your hands won\'t stop glowing tonight. You point at a soda can on the fence — and a bolt of light knocks it into the next yard.' },
   calder: { at: 'site', look: { outfit: 'coat', coat: 0x6a5a3a, hoodie: 0x7affd0, pants: 0x4a3a2a, eyes: 0xa0ffe0 },
     contact: 'My name is Ines Calder. I\'m the archaeologist the city called when they found something under the Harbor Line site. It woke up during the Event and it\'s been pointing at your house ever since. Come to the site. Quietly.',
-    talk: [['calder', 'Look at this. Carvings, four thousand years older than anything that should be on this coast. And a hollow at the centre, exactly the shape of… nothing. It\'s empty.'], ['calder', 'Whatever was in here left during the Event. I think it went looking for a host.'], ['calder', 'You move things without touching them. The carvings call it "the hand that is not a hand". Ancient people revered whoever carried it. Others hunted them.']],
+    talk: [['calder', 'Look at this. Carvings, four thousand years older than anything that should be on this coast. And a hollow at the center, exactly the shape of… nothing. It\'s empty.'], ['calder', 'Whatever was in here left during the Event. I think it went looking for a host.'], ['calder', 'You move things without touching them. The carvings call it "the hand that is not a hand". Ancient people revered whoever carried it. Others hunted them.']],
     second: 'You get angry at a door that won\'t open — and a wave of force throws it off its hinges.' },
   theo: { at: 'lab', look: { hoodie: 0x8ab8ff, pants: 0x2a2a3a, pack: true, eyes: 0xb0d0ff },
     contact: 'hey. it\'s Theo, I\'m a grad student at the Kessler Lab. we were running the collider during the Event. we were NOT supposed to be. the wave went out across the city and the sensors say it went through you. please come to the lab. please.',
     talk: [['theo', 'Okay. Okay okay okay. You\'re real. I\'ve been staring at this data for two days.'], ['theo', 'The Event hit while our collider was at full power. Dr. Voss ordered the run even though the safety board said no. The field — it slipped. It went out like a ripple.'], ['theo', 'And you\'re… slipping too. Your local time is out of sync with everyone else\'s. You can slow the world down. That\'s — that\'s the most amazing thing I\'ve ever said out loud.']],
-    second: 'You start running for the bus — and you don\'t stop. Street lights become streaks. You\'re three blocks past your stop before you realise.' },
+    second: 'You start running for the bus — and you don\'t stop. Street lights become streaks. You\'re three blocks past your stop before you realize.' },
   rhea: { at: 'park', look: { outfit: 'coat', coat: 0x2a2a2a, hoodie: 0xb8a0ff, pants: 0x1a1a1a, eyes: 0xd0c0ff },
     contact: 'You don\'t know me. I used to work for Project LANTERN at the port. During the blackout a nanite cloud got loose. It\'s in you. They know it\'s missing and they will look. Riverside Park, by the courts. Come alone.',
     talk: [['rhea', 'You look normal. That\'s good. Stay looking normal.'], ['rhea', 'LANTERN built a swarm of microscopic machines. Medical, they told Congress. Weapons, they told each other. When the Event killed the power, the containment failed.'], ['rhea', 'The nanites chose you. They\'re rebuilding you — your nerves carry current now. And they\'ll make your legs stronger, too. Gage will want his property back.']],
@@ -49,7 +49,7 @@ const VILLAIN = {
       q: 'Who took Theo, and where?', opts: ['The OAE, for questioning', 'Dr. Mara Voss, to Pier 9 — to bury the accident', 'He ran away on his own'], ans: 1 },
     motive: 'Do you know what happens to me if the world learns my experiment changed a human being? Prison. And the research dies with me. But if I can replicate it — if I can make MORE of you — I\'m not a criminal. I\'m the woman who gave humanity its next step.' },
   gage: { name: 'Director Gage', look: { outfit: 'coat', coat: 0x111111, hoodie: 0x1a1a1a, pants: 0x111111, eyes: 0xb8a0ff, body: 0xd0d0d8 }, hp: 300,
-    case: { title: 'Rhea\'s safehouse', intro: 'Rhea missed your meeting. Her dead-drop at the park has been opened. Someone found her.', clues: [['evidence', 'court', 'The opened dead-drop', 'A hollow bench leg. Inside: a torn note in Rhea\'s handwriting: "LANTERN moved recovery ops to the port. P9."'], ['witness', 'cafe', 'Ask the barista', 'Barista', 'Three guys in black, earpieces, didn\'t tip. Took a woman with a grey streak in her hair. She told me "tell the kid: don\'t come". So… don\'t?'], ['cctv', 'lantern', 'The logistics yard gate camera', { van: '#111', text: 'LANTERN', time: '22:05', note: 'Two black SUVs leave the yard toward Pier 9.' }]],
+    case: { title: 'Rhea\'s safehouse', intro: 'Rhea missed your meeting. Her dead-drop at the park has been opened. Someone found her.', clues: [['evidence', 'court', 'The opened dead-drop', 'A hollow bench leg. Inside: a torn note in Rhea\'s handwriting: "LANTERN moved recovery ops to the port. P9."'], ['witness', 'cafe', 'Ask the barista', 'Barista', 'Three guys in black, earpieces, didn\'t tip. Took a woman with a gray streak in her hair. She told me "tell the kid: don\'t come". So… don\'t?'], ['cctv', 'lantern', 'The logistics yard gate camera', { van: '#111', text: 'LANTERN', time: '22:05', note: 'Two black SUVs leave the yard toward Pier 9.' }]],
       q: 'Who took Rhea, and where?', opts: ['Director Gage\'s LANTERN team, to Pier 9', 'Halden Bay police, to the station', 'She left the city'], ans: 0 },
     motive: 'You are wearing two billion dollars of classified hardware, kid. It doesn\'t belong to you. Walk into the truck, we flush the swarm, you go home and live your little life. Or I take it out the hard way. The country needs weapons. Not heroes.' },
 };
@@ -67,20 +67,20 @@ export async function afterEvent() {
   await say('You', text, ['…What was that?'], 'the morning after');
   grant(first); flag('awakened'); sc.story = 1; EM.nextT = 150;
   journal('Something is happening to me. I need to figure out what — somewhere nobody can see.');
-  toast(`Try it: <b>${POWERS[first].name}</b> — ${POWERS[first].desc} Practise somewhere quiet: your backyard, the park at night, a rooftop.`, 'gold', 12000);
+  toast(`Try it: <b>${POWERS[first].name}</b> — ${POWERS[first].desc} Practice somewhere quiet: your backyard, the park at night, a rooftop.`, 'gold', 12000);
   LIFE.goals = goals;
 }
 // the nearest clue or prompt still waiting in the current case or emergency
 function nextClue() { let best = null, bd = 1e9; for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - P.pos.x, o.z - P.pos.z); if (d < bd) { bd = d; best = { x: o.x, z: o.z, name: o.label }; } } return best; }
 export function goals() {
   const sc = s(), o = O(), out = []; const ally = PEOPLE[o.ally];
-  if (sc.story === 1) out.push({ t: `Practise your new ability away from people (${POWERS[o.powers[0]].name})`, at: 'home', done: (sc.powers[o.powers[0]] || {}).xp >= 6 });
+  if (sc.story === 1) out.push({ t: `Practice your new ability away from people (${POWERS[o.powers[0]].name})`, at: 'home', done: (sc.powers[o.powers[0]] || {}).xp >= 6 });
   if (sc.story === 2) out.push({ t: `Meet ${ally.full} (${LOC[ALLY[o.ally].at] ? LOC[ALLY[o.ally].at].name : 'Riverside Park'}, 9:00–21:00)`, at: ST.allyA ? { x: ST.allyA.pos.x, z: ST.allyA.pos.z, name: ally.full } : ALLY[o.ally].at });
-  if (sc.story === 3) out.push({ t: 'Keep growing your powers. Help people if you can.' }, { t: 'Buy gear at Bayfront Mall and design a suit', done: sc.suit.made, at: 'mall' });
+  if (sc.story === 3) out.push({ t: 'Keep growing your powers. Help people if you can.' }, sc.flags.suitUnlocked ? { t: 'Design your suit: open your phone (Tab), then Hero', done: sc.suit.made } : { t: 'Buy a sewing kit at Bayfront Mall to make a suit', at: 'mall' });
   if (sc.story === 4) out.push({ t: `Investigate: ${VILLAIN[o.villain].case.title}`, at: nextClue() });
-  if (sc.story === 5) out.push({ t: 'Go to the Pier 9 warehouse (after 20:00)', at: 'pier9' });
+  if (sc.story === 5) out.push(ST.fightOn && ST.villain ? { t: `Defeat ${VILLAIN[o.villain].name}`, at: { x: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.x, z: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.z, name: ST.goons.some(g => g.state !== 'down') ? 'Henchman' : VILLAIN[o.villain].name, icon: '⚔' } } : { t: 'Go to the Pier 9 warehouse (after 20:00)', at: 'pier9' });
   if (sc.story >= 6) out.push({ t: 'Chapter 1 complete. The city is yours to protect.' });
-  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3) out.push({ t: 'Decide whether to tell Mom the truth', at: 'home' });
+  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3) out.push({ t: 'Decide whether to tell Mom the truth (home before 9:00 or 17:30–21:30, or on shift at Halden General)', at: (sc.hour >= 9 && sc.hour < 17.5) ? 'hospital' : 'home' });
   if (EM.cur) out.unshift({ t: '🚨 ' + EM.cur.title, at: nextClue() || { x: EM.cur.x, z: EM.cur.z, name: EM.cur.title } });
   return out;
 }
@@ -90,7 +90,8 @@ export function updateStory(dt) {
   if (sc.story >= 2) allyPresence();
   if (sc.story === 3 && !sc.powers[o.powers[1]] && (tier(o.powers[0]) >= 2 || sc.day >= 6)) { grant(o.powers[1], true); toast(ALLY[o.ally].second, 'gold', 9000); setTimeout(() => toast(`New ability: <b>${POWERS[o.powers[1]].name}</b> — ${POWERS[o.powers[1]].desc}`, 'gold', 9000), 1200); journal(ALLY[o.ally].second); }
   if (sc.story === 3 && sc.powers[o.powers[1]] && (sc.emerg.done >= 2 || sc.day >= 7) && !EM.cur) { sc.story = 4; villainMoves(); }
-  if (sc.story === 5) { marker('story', LOC.pier9.x, LOC.pier9.z, '#b8a0ff'); if (!ST.fightOn && (sc.hour >= 20 || sc.hour < 4) && Math.hypot(P.pos.x - LOC.pier9.x, P.pos.z - LOC.pier9.z) < 30) confrontation(); }
+  if (sc.story === 4 && !EM.story && !EM.cur) villainMoves(true);   // a loaded save picks the case back up, clues and all
+  if (sc.story === 5) { marker('story', LOC.pier9.x, LOC.pier9.z, '#b8a0ff'); if (!ST.fightOn && !ST.won && !UI.cine && (sc.hour >= 20 || sc.hour < 4) && Math.hypot(P.pos.x - LOC.pier9.x, P.pos.z - LOC.pier9.z) < 30) confrontation(); }
   if (ST.fightOn) updateFight(dt);
 }
 function allyPresence() {
@@ -107,21 +108,21 @@ export async function allyTalk() {
     await say(id, ['Then for heaven\'s sake, cover your face. Cameras are everywhere now. Bayfront Mall sells everything you\'d need for a mask.', 'I understand. But it may not stay a choice. Others will notice — some will want what you have. Be careful.', 'That\'s the most honest answer anyone has given me all week. Come back whenever you need.'][c]);
     sc.story = 3; return; }
   if (sc.story === 4) return say(id, 'Whatever you find, be careful. Whoever did this knows about you.');
-  await say(id, pick(['How are you sleeping? Powers like yours burn energy.', `Keep practising. ${POWERS[o.powers[0]].name} grows every time you use it.`, 'I saw the videos on Chirp. You need to be more careful… and I\'m a little proud.']));
+  await say(id, pick(['How are you sleeping? Powers like yours burn energy.', `Keep practicing. ${POWERS[o.powers[0]].name} grows every time you use it.`, 'I saw the videos on Chirp. You need to be more careful… and I\'m a little proud.']));
 }
-function villainMoves() {
+function villainMoves(again) {
   const sc = s(), o = O(), V = VILLAIN[o.villain], C = V.case; EM.story = true;
-  msg(PEOPLE[o.ally].full, { cosmic: 'Someone broke into the observatory. They took everything I had on you. Please be careful.', relic: 'The chamber is empty. Someone cleaned out the dig. I\'m scared for you.', quantum: '(no new messages from Theo)', nano: '(no new messages from Rhea)' }[sc.origin]);
-  news({ cosmic: 'Break-in at the Halden University observatory', relic: 'Thieves loot historic dig site at Harbor Line', quantum: 'Kessler Lab grad student reported missing', nano: 'Shots reported near Riverside Park overnight' }[sc.origin], 'Police have no suspects.');
+  if (!again) msg(PEOPLE[o.ally].full, { cosmic: 'Someone broke into the observatory. They took everything I had on you. Please be careful.', relic: 'The chamber is empty. Someone cleaned out the dig. I\'m scared for you.', quantum: '(no new messages from Theo)', nano: '(no new messages from Rhea)' }[sc.origin]);
+  if (!again) news({ cosmic: 'Break-in at the Halden University observatory', relic: 'Thieves loot historic dig site at Harbor Line', quantum: 'Kessler Lab grad student reported missing', nano: 'Shots reported near Riverside Park overnight' }[sc.origin], 'Police have no suspects.');
   const at = k => k === 'court' ? { x: LOC.court.x + 6, z: LOC.court.z - 6 } : { x: LOC[k].x + (Math.random() - 0.5) * 3, z: LOC[k].z + 0.5 };
-  startCase({ id: 'story', tag: 'story', title: C.title, intro: C.intro,
+  startCase({ id: 'story', tag: 'story', again, title: C.title, intro: C.intro,
     clues: C.clues.map(c => { const p = at(c[1]); return c[0] === 'witness' ? { kind: 'witness', x: p.x, z: p.z, label: c[2], who: c[3], text: c[4] } : c[0] === 'cctv' ? { kind: 'cctv', x: p.x, z: p.z, label: c[2], cctv: c[3] } : { kind: 'evidence', x: p.x, z: p.z, label: c[2], text: c[3] }; }),
     q: C.q, opts: C.opts, ans: C.ans, onSolve: ok => { if (!ok) { toast('That doesn\'t add up. Look at the clues again.', 'red'); sc.approval -= 1; return false; }
-      sc.story = 5; EM.story = false; journal(`It\'s ${V.name}. Pier 9. Tonight.`); toast(`<b>${V.name}</b>. Pier 9 warehouse, after dark.`, 'gold', 9000); return true; } });
+      sc.story = 5; EM.story = false; journal(`It's ${V.name}. Pier 9. After dark.`); toast(`<b>${V.name}</b>. Pier 9 warehouse, after dark.`, 'gold', 9000); return true; } });
 }
 // ---------------------------------------------------------------- the confrontation
 async function confrontation() {
-  const sc = s(), o = O(), V = VILLAIN[o.villain]; ST.fightOn = true; unmark('story'); setMood('tense');
+  const sc = s(), o = O(), V = VILLAIN[o.villain]; ST.fightOn = true; unmark('story'); if (P.car && LIFE.leaveCar) LIFE.leaveCar(); setMood('tense');
   const hostage = sc.flags.knows_mom || sc.revealed ? 'mom' : sc.rel.dev.v >= 30 ? 'dev' : 'jordan';
   const hostageA = { cosmic: hostage, relic: hostage, quantum: 'theo', nano: 'rhea' }[sc.origin];
   ST.hostageId = hostageA; const c0 = CITY.pier9;
@@ -156,7 +157,7 @@ async function lose() {
   placePlayer(LOC.pier9.x, LOC.pier9.z + 6, Math.PI); await fade(false); toast('You were knocked down. You get back up. Again.', 'red', 5000);
 }
 async function endFight() {
-  const sc = s(), o = O(), V = VILLAIN[o.villain]; ST.fightOn = false; loop('rumble', 0); for (const g of ST.goons) if (g.state !== 'down') { g.state = 'down'; }
+  const sc = s(), o = O(), V = VILLAIN[o.villain]; if (ST.won) return; ST.won = true; ST.fightOn = false; loop('rumble', 0); for (const g of ST.goons) if (g.state !== 'down') { g.state = 'down'; }
   for (const b of orbs) b.m.parent && b.m.parent.remove(b.m); orbs.length = 0; setMood('hero'); play.good();
   await sleepMs(1200);
   const h = ST.hostage; h.anim = null; await say(ST.hostageId === 'mom' ? 'mom' : ST.hostageId, ST.hostageId === 'mom' ? (sc.flags.knows_mom ? 'I knew you\'d come. I knew it. Don\'t you ever scare me like that again.' : 'It\'s… it\'s you? Under the mask? Oh, my baby. What have you gotten yourself into?') : 'You came. You actually came.', ['"I\'ve got you. It\'s over."']);
@@ -173,6 +174,9 @@ async function endFight() {
   removeActor(ST.villain); for (const g of ST.goons) removeActor(g); h.busy = false; h.hidden = true; if (h !== ST.allyA && !['mom', 'dev', 'jordan'].includes(ST.hostageId)) removeActor(h);
   sc.story = 6; await ending();
 }
+// the choices you made, in words
+const CH = { dream: ['What powers would be for', { help: 'helping people', money: 'getting rich', unsure: 'no idea' }], allyAnswer: ['What you\'d do with them', { help: 'help people', secret: 'keep it secret', unsure: 'not sure yet' }], jordanChannel: ['Jordan\'s channel', { discourage: 'told them to drop it', inside: 'joined in, to keep an eye on it', warn: 'warned them off' }], publicReveal: ['Your mask', { yes: 'came off, live on air' }], talkVillain: ['Before the fight', { reason: 'you tried to talk' }], toldMom: ['Mom', { yes: 'knows the truth', lied: 'was lied to', notyet: 'is waiting for the truth' }], tomas: ['Tomas, 17', { law: 'handed to the police', mercy: 'let go', both: 'helped, then handed in' }], villain: ['The one at Pier 9', { police: 'arrested', oae: 'taken by the OAE', expose: 'exposed on live TV', free: 'let go' }] };
+const choicesText = sc => { const m = new Map(); for (const c of sc.choices) if (CH[c.id]) m.set(c.id, `<b>${CH[c.id][0]}</b>: ${CH[c.id][1][c.text] || c.text}`); return [...m.values()].join(' · ') || 'none that anybody saw'; };
 async function ending() {
   const sc = s(), ch = Object.fromEntries(sc.choices.map(c => [c.id, c.text]));
   const hope = sc.approval + (ch.villain === 'police' ? 10 : 0) + (ch.villain === 'expose' ? 6 : 0) + (sc.flags.revealed_chosen ? 8 : 0) - (sc.flags.civHurt || 0) * 3;
@@ -182,11 +186,11 @@ async function ending() {
   const end = close ? 'peace' : top === hope ? 'hope' : top === control ? 'control' : 'fear'; sc.ending = end;
   const E = { hope: ['AN AGE OF HEROES', 'Halden Bay chose to believe. Kids wear your emblem to school. Somewhere across the world, someone else with powers saw the news and decided to help, too.'],
     control: ['THE REGISTRY', 'Congress fast-tracks the Powered Persons Act. Everyone with abilities must register with the OAE. Some call you a hero. The government calls you an asset.'],
-    fear: ['THE LONG NIGHT', 'The city remembers the wreckage more than the rescues. People lock their doors. Somewhere, the villain you didn\'t stop is recruiting.'],
+    fear: ['THE LONG NIGHT', 'The city remembers the wreckage more than the rescues. People lock their doors. ' + (ch.villain === 'free' ? 'Somewhere, the villain you let go is recruiting.' : 'And somewhere, somebody worse is watching the footage, and taking notes.')],
     peace: ['A FRAGILE PEACE', 'The city doesn\'t know what to think of you yet. Neither do you. The truce between the powered, the police and the OAE holds — for now.'] }[end];
   news('CHAPTER 1: ' + E[0], E[1]); journal('Chapter 1 ended: ' + E[0] + '. ' + E[1]); ticker('HB7 · ' + E[0]);
   await new Promise(r => openPanel(`<div class="tag">CHAPTER 1 COMPLETE · ${ORIGINS[sc.origin].name.toUpperCase()}</div><h2 style="font-size:30px">${E[0]}</h2><p>${E[1]}</p>
-    <p class="dim">Your choices: ${sc.choices.map(c => `<b>${c.id}</b>: ${c.text}`).join(' · ')}</p><p class="dim">Approval ${Math.round(sc.approval)} · Buzz ${Math.round(sc.heat)} · Identity ${sc.revealed ? 'public' : 'secret'} · Rescues ${sc.emerg.done}</p>
+    <p class="dim">Your choices: ${choicesText(sc)}</p><p class="dim">Approval ${Math.round(clamp(sc.approval, -100, 100))} · Buzz ${Math.round(sc.heat)} · Identity ${sc.revealed ? 'public' : 'secret'} · Rescues ${sc.emerg.done}</p>
     <p>Every new life rolls a different hidden origin, with different powers, allies and villains. This life keeps going — the city still needs you.</p><button class="primary" id="endOk">Keep playing</button>`, p => { document.getElementById('endOk').onclick = () => closePanel(); }, r));
   setMood('night');
 }
@@ -225,11 +229,11 @@ export function initStoryTalk() {
       return say('kira', pick(['Every station in the country wants footage of the "gifted". I want the truth.', 'If you ever see anything, here\'s my card.'])); }
     if (id === 'ortiz') return say('ortiz', pick(['Since the Event, crime is up 40%. And now we have people who can fly. Great.', sc.flags.ortizAlly ? 'Off the record: thanks for the robbery on Market. Don\'t make me regret this.' : 'Move along, kid. Busy day.']));
   };
-  LIFE.homeExtra = () => { const sc = s(), out = []; if (sc.flags.awakened) out.push({ label: 'Practise powers in the backyard', sub: 'Private · 1 hour · grows your powers', value: 'practise' }); return out; };
-  LIFE.homeAct = async v => { if (v === 'practise') { const sc = s(); for (const k in sc.powers) { const p = sc.powers[k]; p.xp += 4; } use(Object.keys(sc.powers)[0], 0.01); sc.energy -= 15; toast('An hour of practice behind the garage. You\'re getting better.', 'gold'); return LIFE.advance(1); } };
+  LIFE.homeExtra = () => { const sc = s(), out = []; if (sc.flags.awakened) out.push({ label: 'Practice powers in the backyard', sub: 'Private · 1 hour · grows your powers', value: 'practice' }); return out; };
+  LIFE.homeAct = async v => { if (v === 'practice') { const sc = s(); for (const k in sc.powers) { const p = sc.powers[k]; p.xp += 4; } use(Object.keys(sc.powers)[0], 0.01); sc.energy -= 15; toast('An hour of practice behind the garage. You\'re getting better.', 'gold'); return LIFE.advance(1); } };
   LIFE.locHook = async L => {
     const sc = s();
-    if (L.kind === 'warehouse') return menu('Pier 9 Warehouse', sc.story === 5 ? 'Lights inside. Voices. Come back after dark.' : 'Rusty doors. Gulls. Nothing to see.', [{ label: 'Leave', value: null }]);
+    if (L.kind === 'warehouse') { const v = await menu('Pier 9 Warehouse', sc.story === 5 ? 'Lights inside. Voices. Whatever happens here happens after dark.' : 'Rusty doors. Gulls. Nothing to see.', [...(sc.story === 5 && sc.hour >= 4 && sc.hour < 20 ? [{ label: 'Watch the place until dark', sub: 'Skip ahead to 20:00. Rest first if you need to', value: 1 }] : []), { label: 'Leave', value: null }]); if (v) await LIFE.advance(20.02 - sc.hour, 'You wait behind the containers. The gulls go quiet.'); return; }
     if (L.kind === 'facility') return menu('Harbor Logistics', 'A fenced yard with cameras and a sign: AUTHORIZED PERSONNEL ONLY. A guard watches you a little too long.', [{ label: 'Leave', value: null }]);
     if (L.kind === 'site') return menu('Harbor Line Construction Site', sc.flags.eventDone ? 'Fenced off since the Event. Someone dug a very deep hole here.' : 'A tower crane and a lot of yellow tape.', [{ label: 'Leave', value: null }]);
     if (L.kind === 'news') return menu('HB7 News', sc.flags.eventDone ? 'Satellite vans, reporters, and a giant screen playing the same clip of the sky on loop.' : 'The local news station. The big screen is showing the weather.', [{ label: 'Leave', value: null }]);

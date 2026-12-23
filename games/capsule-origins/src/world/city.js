@@ -7,8 +7,8 @@ import { addSolid } from '../engine/phys.js';
 import { signTex, COURT, canvasTex } from '../engine/tex.js';
 
 export const B = 56, RD = 16, P = B + RD, N = 6, HALF = N * P / 2;
-export const X = i => -HALF + i * P, Z = j => -HALF + j * P;      // road centre lines, i/j = 0..6
-export const SW = 6.5;                                             // sidewalk walking line offset from a road centre
+export const X = i => -HALF + i * P, Z = j => -HALF + j * P;      // road center lines, i/j = 0..6
+export const SW = 6.5;                                             // sidewalk walking line offset from a road center
 export const SX = [], SZ = []; for (let i = 0; i <= N; i++) { for (const s of [-SW, SW]) { const v = X(i) + s; if (v > -HALF - 1 && v < HALF + 1) { SX.push(v); SZ.push(v); } } }
 export const D = [
   ['uni', 'uni', 'down', 'down', 'down', 'port'],
@@ -75,7 +75,7 @@ export function buildCity() {
   K.flat(-1400, HALF + 6, HALF + 6, HALF + 70, 0, 'sand');
   K.flat(-1400, HALF + 70, 1600, 1600, -0.6, 'water'); K.flat(HALF + 10, -1400, 1600, HALF + 70, -0.6, 'water');
   K.box(HALF + 6, -2, -HALF - 20, HALF + 10, 0.4, HALF + 70, 'paint', 0x8a8478, 'paint', 'seawall');
-  // roads: one strip per line, sidewalks along both sides, dashed centre line, crosswalks
+  // roads: one strip per line, sidewalks along both sides, dashed center line, crosswalks
   for (let i = 0; i <= N; i++) {
     const c = X(i), L0 = -HALF - 8, L1 = HALF + 8;
     K.flat(c - 5, L0, c + 5, L1, 0.01, 'asphalt'); K.flat(L0, c - 5, L1, c + 5, 0.012, 'asphalt');
@@ -271,12 +271,15 @@ const BLOCKS = {
     CITY.props.push({ kind: 'beam', x: x0 + 34, z: z0 + 48 });
   },
   ind(ctx) {
-    const { K, r, x0, z0 } = ctx; lotFloor(ctx, 'asphalt', 0x9a9a9a);
+    const { K, r, x0, z0 } = ctx, pier = ctx.i === 5 && ctx.j === 3; lotFloor(ctx, 'asphalt', 0x9a9a9a);
     bldg(K, x0 + 4, z0 + 4, x0 + 34, z0 + 26, 10 + r() * 4, 'metal', [0xc8c8c8, 0xa8b8c8, 0xc8b8a0][(r() * 3) | 0]);
-    for (let k = 0; k < 3; k++) { const tx = x0 + 42, tz = z0 + 8 + k * 9; K.geo(new THREE.CylinderGeometry(3.6, 3.6, 12, 18), tx, 6, tz, 0, 'gloss', 0xe0e0dc); addSolid(tx - 3.4, 0, tz - 3.4, tx + 3.4, 12, tz + 3.4); }
+    if (!pier) for (let k = 0; k < 3; k++) { const tx = x0 + 42, tz = z0 + 8 + k * 9; K.geo(new THREE.CylinderGeometry(3.6, 3.6, 12, 18), tx, 6, tz, 0, 'gloss', 0xe0e0dc); addSolid(tx - 3.4, 0, tz - 3.4, tx + 3.4, 12, tz + 3.4); }
     bldg(K, x0 + 4, z0 + 34, x0 + 30, z0 + 52, 8, 'brick2', 0xffffff);
     for (let k = 0; k < 6; k++) CITY.props.push({ kind: 'crate', x: x0 + 34 + (k % 3) * 2.3, z: z0 + 40 + ((k / 3) | 0) * 2.3 });
-    if (ctx.i === 5 && ctx.j === 3) { sign('PIER 9', x0 + B / 2, 9, z0 + B + 0.06, 0, 8, 1.6, '#555'); bldg(K, x0 + 30, z0 + 30, x0 + 54, z0 + 54, 11, 'metal', 0x9aa8a0); K.box(x0 + 38, 0, z0 + 54, x0 + 46, 6, z0 + 54.1, 'paint', 0x4a4a4a, 'paint', false); CITY.pier9 = { x: x0 + 42, z: z0 + 42 }; }
+    // Pier 9: the warehouse stands at the back of an open yard with floodlights, facing the street
+    if (pier) { sign('PIER 9', x0 + 45, 9, z0 + 24.12, 0, 9, 1.8, '#555'); bldg(K, x0 + 36, z0 + 4, x0 + 54, z0 + 24, 11, 'metal', 0x9aa8a0); K.box(x0 + 41, 0, z0 + 24, x0 + 49, 6, z0 + 24.1, 'paint', 0x4a4a4a, 'paint', false);
+      for (const [a, b] of [[x0 + 33.5, z0 + 30], [x0 + 54, z0 + 30], [x0 + 54, z0 + 52]]) { K.box(a - 0.15, 0, b - 0.15, a + 0.15, 8, b + 0.15, 'steel', 0x5a626a, 'steel', true); K.box(a - 0.7, 8, b - 0.4, a + 0.7, 8.5, b + 0.4, 'lamp', 0xfff0c8, 'lamp', false); }
+      CITY.pier9 = { x: x0 + 44, z: z0 + 42 }; }
   },
   port(ctx) {
     const { K, r, x0, z0, i, j } = ctx; lotFloor(ctx, 'asphalt', 0x8a8a8a);

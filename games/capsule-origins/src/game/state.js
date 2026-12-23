@@ -51,7 +51,12 @@ export function newSave(opts) {
 }
 export const S = { cur: null };
 export function save() { if (!S.cur) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S.cur)); } catch (e) {} }
-export function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
+export function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 1 ? mend(s) : null; } catch (e) { return null; } }
+// an old or half-written save still opens: anything missing or of the wrong kind falls back to a new life's value
+function mend(s) {
+  const d = newSave(s), fill = (o, q) => { for (const k in q) { const a = o[k], b = q[k]; if (a == null ? b != null : b != null && (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b))) o[k] = b; else if (b && typeof b === 'object' && !Array.isArray(b)) fill(a, b); } };
+  fill(s, d); if (!ORIGINS[s.origin]) s.origin = d.origin; s.day = Math.max(1, Math.floor(s.day)); s.hour = Math.min(23.99, Math.max(0, s.hour)); s.money = Math.max(0, Math.round(s.money)); if (s.pos && !(isFinite(s.pos.x) && isFinite(s.pos.z))) s.pos = null; return s;
+}
 export function wipe() { localStorage.removeItem(SAVE_KEY); }
 export const dayName = d => DAYS[(d - 1) % 7];
 export const fmtHour = h => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };

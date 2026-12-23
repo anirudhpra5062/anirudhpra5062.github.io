@@ -122,7 +122,7 @@ const TYPES = {
     return e;
   },
   missing(B) {
-    s().done.missingCase = 1; const kid = 'Lily Chen, 8';
+    const kid = 'Lily Chen, 8';
     const e = Object.assign(B, { title: 'Missing child: ' + kid, x: LOC.court.x, z: LOC.court.z - 10, limit: 0 });
     startCase({ id: 'missing', tag: e.tag, title: 'Find Lily', intro: 'Lily Chen, 8, wandered off from Riverside Park an hour ago. Police are stretched thin after the Event.',
       clues: [
@@ -134,7 +134,7 @@ const TYPES = {
       onSolve: ok => { if (!ok) { toast('Wrong place. Lost time. Think again.', 'red'); return false; }
         const a = spawnActor({ x: LOC.arena.x + 3, z: LOC.arena.z - 6, tag: 'Lily', tagCol: '#ffc84a', look: { hoodie: 0xff8ac8, pants: 0x5a5a8a }, team: 'civ', invuln: true }); a.mesh.scale.setScalar(0.65); e.actors.push(a); a.anim = 'cower';
         marker('em', a.pos.x, a.pos.z, '#ffc84a');
-        iprompt({ tag: e.tag, x: a.pos.x, z: a.pos.z, r: 2.5, label: 'Talk to Lily', act: async () => { await talk([['Lily', 'I saw a dragon made of light in the sky. Are you a superhero? You look like a superhero.', ['"Let\'s get you home."', '"…Maybe."']]]); a.goal = { x: LOC.court.x, z: LOC.court.z }; finish(true, 'Lily is safe with her parents.'); } });
+        iprompt({ tag: e.tag, x: a.pos.x, z: a.pos.z, r: 2.5, label: 'Talk to Lily', act: async () => { await talk([['Lily', 'I saw a dragon made of light in the sky. Are you a superhero? You look like a superhero.', ['"Let\'s get you home."', '"…Maybe."']]]); a.goal = { x: LOC.court.x, z: LOC.court.z }; s().done.missingCase = 1; finish(true, 'Lily is safe with her parents.'); } });
         return true; } });
     return e;
   },
@@ -154,7 +154,7 @@ async function ortizBeat() {
 
 // ---------------------------------------------------------------- investigations
 export function startCase(c) {
-  const sc = s(); c.found = new Set(); EM.cases.push(c); journal(`New case: ${c.title}. ${c.intro}`); toast(`<b>CASE</b> · ${c.title}<br>${c.intro}`, 'gold', 9000);
+  const sc = s(); c.found = new Set(); EM.cases.push(c); if (!c.again) journal(`New case: ${c.title}. ${c.intro}`); toast(`<b>CASE</b> · ${c.title}<br>${c.intro}`, 'gold', 9000);
   c.clues.forEach((cl, i) => {
     cl.i = i; const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.65, 32), new THREE.MeshBasicMaterial({ color: 0xffc84a, transparent: true, opacity: 0.8, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(cl.x, 0.06, cl.z); scene.add(ring); cl.ring = ring;
     marker('clue' + c.id + i, cl.x, cl.z, '#ffc84a');

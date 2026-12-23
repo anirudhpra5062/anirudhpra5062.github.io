@@ -35,7 +35,7 @@ export function powerSeen(id, k, pos) {
 }
 export function heroName() { const sc = s(); return sc.suitOn && sc.suit.name ? sc.suit.name : sc.publicName || NICK[Object.keys(sc.powers)[0]] || 'the mystery hero'; }
 export function updateMedia(dt) {
-  const sc = s(); if (!sc.flags.eventDone) return;
+  const sc = s(); if (!sc.flags.eventDone) return; sc.approval = clamp(sc.approval, -100, 100); sc.heat = Math.max(0, sc.heat);
   for (let i = MEDIA.pending.length - 1; i >= 0; i--) { const p = MEDIA.pending[i]; if (sc.playT < p.at) continue; MEDIA.pending.splice(i, 1);
     if (sc.playT - MEDIA.lastPost < 15) continue; MEDIA.lastPost = sc.playT;
     const likes = Math.floor(50 + sc.heat * (20 + Math.random() * 60));
