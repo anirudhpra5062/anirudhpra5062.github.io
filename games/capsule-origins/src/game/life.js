@@ -78,6 +78,7 @@ export function todo() {
     if (!job() && calendar(d).classes) day('work', calendar(d).examDay ? `Physics ${calendar(d).examDay} at Halden University, Room 204 (9, 10, 11, 13 or 14:00)` : 'Optional: Intro to Physics, Room 204 (9, 10, 11, 13 or 14:00)', 14.4, 'uni');
     day('sleep', 'Sleep at home', 0, 'home');
   }
+  const side = LIFE.sideGoals ? LIFE.sideGoals() : []; if (side.length && side[0].job) L.unshift(side.shift()); L.push(...side);
   return L;
 }
 PH.todo = todo;
@@ -112,7 +113,7 @@ async function devTalk() {
   const sc = s(), d = sc.day, h = sc.hour;
   if (sc.flags.eventDone && LIFE.devPost) return LIFE.devPost();
   if (d === 2 && h < 19) { const c = await say('dev', 'Game\'s at 7. Halden Arena. You\'re still coming right?', ['Wouldn\'t miss it.', 'Can\'t, sorry.']); if (c === 0) { flag('arenaYes'); rel('dev', 2); } else { rel('dev', -4, 'Bailed on the Harbors game'); flag('arenaNo'); } return; }
-  await say('dev', pick(['You see the sky last night? Weird colours.', 'I swear the Harbors make the finals this year.', 'My mom wants you over for dinner Sunday. She thinks you\'re too skinny.']));
+  await say('dev', pick(['You see the sky last night? Weird colors.', 'I swear the Harbors make the finals this year.', 'My mom wants you over for dinner Sunday. She thinks you\'re too skinny.']));
 }
 async function jordanTalk() {
   const sc = s(), d = sc.day;
@@ -132,69 +133,77 @@ export async function useLocation(L) {
     case 'cafe': {
       const items = [];
       if (job() && h >= 6 && h < 14 && (d - 1) % 7 < 5 && !sc.done['work' + d]) items.unshift({ label: 'Start your shift', sub: 'One rush hour, then the day skips to 14:00 · pays $45 + tips', value: 'shift' });
-      items.push({ label: 'Buy a coffee ($4)', sub: '+15 energy', value: 'coffee', disabled: sc.money < 4 }, { label: 'Leave', value: null });
+      items.push({ label: 'Buy a coffee ($4)', sub: '+15 energy', value: 'coffee', disabled: sc.money < 4 }, ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null });
       const v = await menu('Grindhouse Coffee', 'Exposed brick, chalkboard menu, a playlist that is 70% lo-fi.', items);
-      if (v === 'coffee') { sc.money -= 4; sc.energy = Math.min(100, sc.energy + 15); play.cash(); toast('Oat latte. Life restored. (+15 energy)'); }
-      if (v === 'shift') { const tips = await barista(); sc.money += 45 + tips; mark('work'); play.cash(); toast(`Shift done. +$${45 + tips}`, 'gold'); rel('jordan', 2); LIFE.advance(Math.max(0.5, 14 - sc.hour), 'You work the rest of the shift…'); }
+      if (v && v.pid) return LIFE.pursue(v.pid);
+      if (v === 'coffee') { sc.money -= 4; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 15)); play.cash(); toast('Oat latte. Life restored. (+15 energy)'); }
+      if (v === 'shift') { const q = await LIFE.session('coffee', 'rush'); if (q == null) return; const tips = Math.round(q * 12); sc.money += tips; mark('work'); play.cash(); toast(`Shift done. Tips: $${tips}`, 'gold'); rel('jordan', 2); LIFE.advance(Math.max(0.5, 14 - sc.hour), 'You work the rest of the shift…'); }
       return;
     }
     case 'uni': return menu('Halden University', 'The doors are locked for the night. Somewhere inside, a vending machine hums.', [{ label: 'Leave', value: null }]);
     case 'court': return LIFE.hoops.menu();
     case 'gym': {
-      const v = await menu('Iron Temple Gym', 'Clanking plates, a protein-shake bar and a sign: NO EXCUSES.', [{ label: 'Work out ($8)', sub: '+fitness, 1 hour', value: 1, disabled: sc.money < 8 }, { label: 'Leave', value: null }]);
-      if (v) { sc.money -= 8; const reps = await lift(); sc.stats.fit += 1 + Math.floor(reps / 8); mark('gym'); sc.energy -= 10; toast(`${reps} reps. Fitness +${1 + Math.floor(reps / 8)}`, 'gold'); LIFE.advance(1); } return;
+      return LIFE.pursue('gym');
     }
-    case 'diner': return diner();
+    case 'diner': return diner(L);
     case 'mall': {
       const v = await menu('Bayfront Mall', 'Three floors of shops and a food court that smells like pretzels.', [
         { label: 'New hoodie ($30)', sub: 'Change your look', value: 'hoodie', disabled: sc.money < 30 },
         { label: 'Sewing kit, fabric & a ski mask ($40)', sub: sc.flags.eventDone ? 'Everything you need to make… a costume?' : 'For a Halloween costume. Maybe.', value: 'suit', disabled: sc.money < 40 || sc.flags.suitUnlocked },
         ...(sc.money < 40 && !sc.flags.suitUnlocked ? [{ label: 'Short on cash? Help restock Threadline', sub: '2 hours · they pay you in fabric, a sewing kit and a ski mask', value: 'trade' }] : []),
-        { label: 'Food court ($8)', sub: '+25 energy', value: 'food', disabled: sc.money < 8 }, { label: 'Just look around', value: 'look' }, { label: 'Leave', value: null }]);
-      if (v) mark('mall');
-      if (v === 'hoodie') { const c = await menu('Pick a colour', '', [[0x8a8e96, 'Heather grey'], [0x1a1a1a, 'Black'], [0xa8141e, 'Red'], [0x1a3a6a, 'Navy'], [0x2a6a3a, 'Forest'], [0xe8a020, 'Mustard']].map(([c, n]) => ({ label: n, value: c })));
+        ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Food court ($8)', sub: '+25 energy', value: 'food', disabled: sc.money < 8 }, { label: 'Just look around', value: 'look' }, { label: 'Leave', value: null }]);
+      if (v) mark('mall'); if (v && v.pid) return LIFE.pursue(v.pid);
+      if (v === 'hoodie') { const c = await menu('Pick a color', '', [[0x8a8e96, 'Heather grey'], [0x1a1a1a, 'Black'], [0xa8141e, 'Red'], [0x1a3a6a, 'Navy'], [0x2a6a3a, 'Forest'], [0xe8a020, 'Mustard']].map(([c, n]) => ({ label: n, value: c })));
         if (c != null) { sc.money -= 30; sc.hoodie = c; if (!sc.suitOn) dress(P.mesh, { hoodie: c }); play.cash(); toast('New hoodie. Looking fresh.'); } }
       if (v === 'suit') { sc.money -= 40; flag('suitUnlocked'); play.cash(); toast('Got the gear. Design your suit in the Hero tab on your phone.', 'gold', 6000); journal('Bought fabric and a mask. Is this really happening?'); }
       if (v === 'trade') { await LIFE.advance(2, 'You fold about four hundred T-shirts…'); flag('suitUnlocked'); play.good(); toast('Paid in fabric, thread and a ski mask. Design your suit in the Hero tab on your phone.', 'gold', 6000); journal('Worked two hours at Threadline for fabric and a mask. Is this really happening?'); }
-      if (v === 'food') { sc.money -= 8; sc.energy = Math.min(100, sc.energy + 25); toast('Pretzel bites. Worth it.'); LIFE.advance(0.5); }
+      if (v === 'food') { sc.money -= 8; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 25)); toast('Pretzel bites. Worth it.'); LIFE.advance(0.5); }
       if (v === 'look') LIFE.advance(1, 'You wander the mall…');
       return;
     }
     case 'cinema': {
       const film = sc.flags.eventDone ? 'Breaking: The Halden Bay Phenomenon (documentary)' : 'THUNDERJACK 3 — another superhero movie';
-      const v = await menu('Starlight Cinema', 'Now showing: ' + film, [{ label: 'Watch it ($12)', sub: '2 hours', value: 1, disabled: sc.money < 12 }, { label: 'Leave', value: null }]);
-      if (v) { sc.money -= 12; mark('cinema'); await LIFE.advance(2, 'The lights go down…'); if (!sc.flags.eventDone) { sub('<b>You:</b> Superheroes. As if anyone could actually do that stuff.', 5000); } } return;
+      const v = await menu('Starlight Cinema', 'Now showing: ' + film, [{ label: 'Watch it ($12)', sub: '2 hours', value: 1, disabled: sc.money < 12 }, ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]);
+      if (v && v.pid) return LIFE.pursue(v.pid); if (v) { sc.money -= 12; mark('cinema'); await LIFE.advance(2, 'The lights go down…'); if (!sc.flags.eventDone) { sub('<b>You:</b> Superheroes. As if anyone could actually do that stuff.', 5000); } } return;
     }
     case 'arena': {
       if (d === 2 && h >= 18.5 && h < 21 && !sc.done['arena' + d]) { mark('arena');
         await LIFE.advance(2.2, 'Harbors vs. Redwood City. The arena is packed.');
         const win = Math.random() < 0.6; await say('dev', win ? 'DID YOU SEE THAT DUNK?! Best night of my life. Okay, second best. Okay, fourth.' : 'Robbed. ROBBED. That ref needs glasses.', ['Ha!']); rel('dev', 6, 'Went to the Harbors game together'); return; }
-      return menu('Halden Arena', 'Home of the Halden Harbors. ' + (d === 2 ? 'Game tonight at 7.' : 'No game tonight.'), [{ label: 'Leave', value: null }]);
+      const v = await menu('Halden Arena', 'Home of the Halden Harbors. ' + (d === 2 ? 'Game tonight at 7.' : 'Practice today. The fans came anyway.'), [...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]); if (v && v.pid) LIFE.pursue(v.pid); return;
     }
     case 'store': {
       if (LIFE.storeHook && await LIFE.storeHook()) return;
-      const v = await menu('Quik Stop', 'Fluorescent lights. A lottery machine. A cat on the counter.', [{ label: 'Snack and a drink ($3)', sub: '+10 energy', value: 1, disabled: sc.money < 3 }, { label: 'Leave', value: null }]);
-      if (v) { sc.money -= 3; sc.energy = Math.min(100, sc.energy + 10); play.cash(); } return;
+      const v = await menu('Quik Stop', 'Fluorescent lights. A lottery machine. A cat on the counter.', [{ label: 'Snack and a drink ($3)', sub: '+10 energy', value: 1, disabled: sc.money < 3 }, ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]);
+      if (v && v.pid) return LIFE.pursue(v.pid); if (v) { sc.money -= 3; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 10)); play.cash(); } return;
     }
     case 'hospital': {
-      const v = await menu('Halden General', P.hp < 100 ? 'A triage nurse looks you over.' : 'Mom works here. The waiting room is ' + (sc.flags.eventDone ? 'overflowing since the Event.' : 'quiet.'), [{ label: 'Get patched up ($20)', value: 1, disabled: P.hp >= 100 || sc.money < 20 }, { label: 'Leave', value: null }]);
-      if (v) { sc.money -= 20; P.hp = 100; LIFE.advance(1); toast('Patched up.'); } return;
+      const v = await menu('Halden General', P.hp < 100 ? 'A triage nurse looks you over.' : 'Mom works here. The waiting room is ' + (sc.flags.eventDone ? 'overflowing since the Event.' : 'quiet.'), [{ label: 'Get patched up ($20)', value: 1, disabled: P.hp >= 100 || sc.money < 20 }, ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]);
+      if (v && v.pid) return LIFE.pursue(v.pid); if (v) { sc.money -= 20; P.hp = 100; LIFE.advance(1); toast('Patched up.'); } return;
     }
+    case 'news': { if (LIFE.newsHook && await LIFE.newsHook(L)) return; return LIFE.pursue('photo'); }
     case 'station': return subway(L);
     default: if (LIFE.locHook) return LIFE.locHook(L);
       return menu(L.name, 'Nothing to do here right now.', [{ label: 'Leave', value: null }]);
   }
 }
+const RIDES = [['A busker is playing a saw. It is beautiful, and slightly frightening.', ['Give a dollar', 'Hum along'], [['He nods. The saw says thank you.', { m: -1, soc: 1 }], ['By Port Station the whole carriage is humming.', { soc: 1 }]]], ['A toddler offers you half a biscuit. It has been offered to others.', ['Accept', 'Offer something back'], [['It is damp. It is an honor.', { en: 3 }], ['You trade a pen lid. Both of you think you won.', { soc: 1 }]]], ['A woman is revising out loud for a citizenship test. "Name a river." Her eyes are shut.', ['"The Halden."', 'Let her get it'], [['"YES. Thank you. YES." She misses her stop.', { sm: 1 }], ['She gets it. Nobody claps. You clap.', { soc: 1 }]]], ['The train stops between stations. The lights go out. Somebody says, very calmly, "Not again."', ['Tell a joke', 'Turn on your phone light'], [['It is a terrible joke. Forty people needed it.', { soc: 1 }], ['Then someone else does. Then everybody. It looks like stars.', { soc: 1 }]]], ['A man in a suit is asleep on your shoulder.', ['Let him sleep', 'Wake him at his stop'], [['He wakes up, looks at you, and says "Mum?"', { en: -2, soc: 1 }], ['His ticket said Market St. "You\'re a good person," he says, running.', { soc: 1 }]]]];
+async function ride() { const sc = s(), [t, o, r] = pick(RIDES), c = await say('Harbor Line', t, o, 'between stations'), [x, e] = r[c]; await say('You', x, ['…']); const k = 'ride' + sc.day; if (e.m) sc.money = Math.max(0, sc.money + e.m); sc.energy = Math.max(0, sc.energy + (e.en || 0)); if (!sc.done[k]) { sc.done[k] = 1; sc.stats.social += e.soc || 0; sc.stats.smarts += e.sm || 0; if (e.soc) toast('Social +1'); if (e.sm) toast('Smarts +1'); } }
+async function watchTV() {
+  const sc = s(), n = sc.news[0], v = await menu('Channels', 'The remote is under Mom\'s cushion. The remote is always under Mom\'s cushion.', [{ label: 'HB7 News', value: 'n' }, { label: 'Harbors highlights', sub: 'With shouting', value: 'h' }, { label: 'Deep Water: a documentary', sub: 'About whales. And one whale in particular', value: 'w' }, { label: 'Cooking with Bastien Roy', sub: 'He is angry at an onion', value: 'c' }, { label: 'Turn it off', value: null }]); if (!v) return; const k = 'tv' + sc.day, first = !sc.done[k]; sc.done[k] = 1;
+  if (v === 'n') await say('HB7 News', n ? `<b>${n.t}.</b> ${n.body || ''}` : 'Weather: clear skies all week.', ['Turn it off'], 'on TV'); if (v === 'h') await say('Harbors Tonight', pick(['"He shot it from the PARKING LOT, Dale!" "He did not, Pete." "It FELT like it, Dale!"', 'Eleven minutes on a single free throw. In slow motion. With a cellist.']), ['GO HARBORS'], 'on TV'); if (v === 'w') await say('Deep Water', pick(['Every spring for forty years a whale called Gerald came back to Halden Bay and sang at the same pier. Nobody knows who he was singing to.', 'Whales sleep standing up, in circles, like candles. You think about that for a while.']), ['Huh.'], 'on TV'); if (v === 'c') await say('Cooking with Bastien', pick(['"You do not chop the onion. You FORGIVE the onion."', '"Salt early. Salt in the middle. Salt when you are sad."']), ['Yes, chef'], 'on TV');
+  if (first) { if (v === 'w') { sc.stats.smarts += 1; toast('Smarts +1'); } else if (v === 'h') { sc.stats.social += 1; toast('Something to talk about. Social +1'); } else if (v === 'c') sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 6)); } return LIFE.advance(1);
+}
 async function subway(L) {
   const items = STATIONS.filter(st => st !== L).map(st => ({ label: st.name, sub: '$2 · about 15 minutes', value: st, disabled: s().money < 2 }));
   const v = await menu(L.name, 'The train hisses in. Where to?', [...items, { label: 'Cancel', value: null }]);
-  if (!v) return; s().money -= 2; await LIFE.advance(0.25, 'You ride the Harbor Line…'); placePlayer(v.x + Math.sin(v.face) * -2, v.z + Math.cos(v.face) * -2, v.face + Math.PI);
+  if (!v) return; s().money -= 2; if (Math.random() < 0.4) await ride(); await LIFE.advance(0.25, 'You ride the Harbor Line…'); placePlayer(v.x + Math.sin(v.face) * -2, v.z + Math.cos(v.face) * -2, v.face + Math.PI);
 }
-async function diner() {
+async function diner(L) {
   const sc = s(), d = sc.day, h = sc.hour;
   if (d === 3 && h >= 19 && !sc.flags.eventDone && LIFE.birthday) return LIFE.birthday();
-  const v = await menu("Lucky's Diner", 'Red booths, a jukebox and the best pie in Halden Bay.', [{ label: sc.flags.devOwesFood && d === 1 ? 'Eat (Dev is paying!)' : 'Eat ($12)', sub: '+35 energy, 1 hour', value: 1, disabled: sc.money < 12 && !sc.flags.devOwesFood }, { label: 'Leave', value: null }]);
-  if (!v) return; if (!(sc.flags.devOwesFood && d === 1)) sc.money -= 12; sc.energy = Math.min(100, sc.energy + 35); mark('diner');
+  const v = await menu("Lucky's Diner", 'Red booths, a jukebox and the best pie in Halden Bay.', [{ label: sc.flags.devOwesFood && d === 1 ? 'Eat (Dev is paying!)' : 'Eat ($12)', sub: '+35 energy, 1 hour', value: 1, disabled: sc.money < 12 && !(sc.flags.devOwesFood && d === 1) }, ...(LIFE.pursuitItems ? LIFE.pursuitItems(L.kind) : []), { label: 'Leave', value: null }]);
+  if (!v) return; if (v.pid) return LIFE.pursue(v.pid); if (!(sc.flags.devOwesFood && d === 1)) sc.money -= 12; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 35)); mark('diner');
   if (d === 1 && (sc.flags.metDevCourt)) { await talk([['dev', 'So. Big adult plans? What do you actually want to do with your life?']]);
     const c = await say('dev', '', ['Something that matters. Help people.', 'Make money. Lots.', 'No idea. That\'s the scary part.']);
     choose('dream', ['help', 'money', 'unsure'][c]); flag('dream', ['help', 'money', 'unsure'][c]); rel('dev', 3, ['Said they want to help people', 'Said they want to get rich', 'Admitted they have no idea'][c]);
@@ -207,18 +216,18 @@ export async function homeMenu(force) {
   const sc = s(), h = sc.hour, d = sc.day;
   if (force === 'breakfast' || (h < 10 && !sc.done['breakfast' + d] && !force)) {
     const v = force === 'breakfast' ? 1 : await menu('Home', 'Mom is making eggs. The radio is on.', [{ label: 'Breakfast with Mom', value: 1 }, { label: 'Not now', value: 2 }]);
-    if (v === 1) { mark('breakfast'); sc.energy = Math.min(100, sc.energy + 20); await breakfast(); LIFE.advance(0.5); return; }
+    if (v === 1) { mark('breakfast'); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 20)); await breakfast(); LIFE.advance(0.5); return; }
     if (v === null) return;
   }
   const items = [{ label: h >= 20 || h < 5 ? 'Go to sleep' : 'Nap until evening', sub: h >= 20 || h < 5 ? 'Wake at 7:00 · saves the game' : 'Skip to 18:00', value: 'sleep' },
-    { label: 'Watch TV', sub: 'Catch the news · 1 hour', value: 'tv' }];
+    { label: 'Watch TV', sub: 'News, sport, whales, onions · 1 hour', value: 'tv' }];
   if (!sc.flags.carKeys) items.push({ label: 'Take the car keys from the hook', sub: 'Mom won\'t mind. Probably.', value: 'keys' });
   if (LIFE.homeExtra) items.push(...LIFE.homeExtra());
   items.push({ label: 'Leave', value: null });
   const v = await menu('Home', sc.flags.eventDone ? 'Your room. Posters, a messy desk, a window that looks at the sky.' : 'Your room. Posters, a messy desk, and a graduation cap on the lamp.', items);
   if (v === 'sleep') { if (h >= 20 || h < 5) { mark('sleep'); return LIFE.onSleep(); } return LIFE.advance(18 - h, 'You crash for a few hours…'); }
   if (v === 'keys') { flag('carKeys'); play.click(); toast('Got the car keys. The family car is the blue one parked out front: walk up to it and press <b>E</b>.', 'gold', 7000); return; }
-  if (v === 'tv') { const n = sc.news[0]; await say('HB7 News', n ? `<b>${n.t}.</b> ${n.body || ''}` : 'Weather: clear skies all week.', ['Turn it off'], 'on TV'); return LIFE.advance(1); }
+  if (v === 'tv') return watchTV();
   if (v && LIFE.homeAct) return LIFE.homeAct(v);
 }
 async function breakfast() {
@@ -232,32 +241,4 @@ async function breakfast() {
   if (d === 3) { const c = await say('mom', 'Birds flying in circles over the bay all night. Your grandmother would have called that a sign.', ['A sign of what?', 'It\'s probably the weather.']);
     await say('mom', c ? 'Probably. Still. Be home early tonight.' : 'That everything is about to change. She said that a lot, to be fair.'); rel('mom', 2, c ? '' : 'Asked about grandma\'s signs'); return; }
   await say('mom', 'Eat. You look tired.');
-}
-
-// ---------------------------------------------------------------- minigames
-function lift() {
-  return new Promise(res => {
-    let reps = 0, t = 15, need = 'KeyE', raf, last = performance.now(); const keys = ['KeyE', 'KeyQ']; let done = false;
-    openPanel(`<h2>Bench press</h2><p>Alternate <kbd>Q</kbd> and <kbd>E</kbd> as fast as you can. 15 seconds.</p><div class="lcd" id="lfT" style="font:900 40px Montserrat;text-align:center">0</div><div class="meterH"><div class="zone" id="lfB" style="left:0;width:100%;background:#3a6a3a"></div></div>`, p => {
-      const key = e => { if (e.code === need) { reps++; need = need === 'KeyE' ? 'KeyQ' : 'KeyE'; $('lfT').textContent = reps; play.lift2(); } };
-      addEventListener('keydown', key);
-      const step = n => { const dt = (n - last) / 1000; last = n; t -= dt; $('lfB').style.width = Math.max(0, t / 15 * 100) + '%'; if (t <= 0 && !done) { done = true; removeEventListener('keydown', key); closePanel(); res(reps); return; } raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step);
-      p._cleanup = () => removeEventListener('keydown', key);
-    }, () => { cancelAnimationFrame(raf); if (!done) { done = true; res(reps); } });
-  });
-}
-function barista() {
-  return new Promise(res => {
-    const ORD = [['Latte', ['Espresso', 'Steamed milk']], ['Iced mocha', ['Espresso', 'Chocolate', 'Ice', 'Cold milk']], ['Cappuccino', ['Espresso', 'Foam']], ['Chai', ['Chai syrup', 'Steamed milk']], ['Americano', ['Espresso', 'Hot water']], ['Matcha', ['Matcha', 'Cold milk', 'Ice']]];
-    const ING = ['Espresso', 'Steamed milk', 'Cold milk', 'Foam', 'Ice', 'Chocolate', 'Chai syrup', 'Hot water', 'Matcha'];
-    let n = 0, tips = 0, cur, got = [], t0 = performance.now(), done = false;
-    const next = () => { cur = pick(ORD); got = []; t0 = performance.now(); $('brO').innerHTML = `<b>${cur[0]}</b> — ${pick(['for Sam', 'for the guy in the green hat', 'to go', 'extra hot', 'for Priya'])}`; $('brG').textContent = '…'; };
-    openPanel(`<h2>Grindhouse Coffee · rush hour</h2><p>Make 5 orders. Tap the ingredients in the right order. Fast = better tips.</p><div class="lcd small" id="brO"></div><div class="dim" id="brG"></div><div class="keys" style="grid-template-columns:repeat(3,1fr)">${ING.map(i => `<button data-i="${i}" style="font-size:14px;padding:10px 4px">${i}</button>`).join('')}</div><p id="brN" class="dim">Order 1 / 5 · tips $0</p>`, p => {
-      p.querySelectorAll('.keys button').forEach(b => b.onclick = () => { play.click(); got.push(b.dataset.i); $('brG').textContent = got.join(' → ');
-        const want = cur[1]; if (got[got.length - 1] !== want[got.length - 1]) { play.bad(); got = []; $('brG').textContent = 'Oops. Start over.'; return; }
-        if (got.length === want.length) { const secs = (performance.now() - t0) / 1000, tip = Math.max(0, Math.round(6 - secs * 0.6)); tips += tip; n++; play.good(); $('brN').textContent = `Order ${Math.min(5, n + 1)} / 5 · tips $${tips}`;
-          if (n >= 5) { done = true; closePanel(); res(tips); } else next(); } });
-      next();
-    }, () => { if (!done) res(tips); });
-  });
 }

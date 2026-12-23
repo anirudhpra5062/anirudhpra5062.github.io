@@ -125,7 +125,7 @@ export async function campusTalk(p, a) {
   } finally { a.face = null; a.anim = back; }
 }
 export async function lunchWith(p) {
-  const sc = s(); sc.done['lunch' + sc.day] = 1; const paid = sc.money >= 4; if (paid) sc.money -= 4; await LIFE.advance(0.6, `You and ${p.name} find a table in the café…`); const [q, a, r] = pick(LUNCH); await say(p.name, q, a, 'over lunch'); await say(p.name, r, ['Ha.'], 'over lunch'); if (!paid) toast(`${p.name} covered your lunch.`); sc.energy = Math.min(100, sc.energy + 25); sc.stats.social += 1; befriend(p.id, 3); toast('Lunch with a friend. +25 energy · Social +1', 'gold');
+  const sc = s(); sc.done['lunch' + sc.day] = 1; const paid = sc.money >= 4; if (paid) sc.money -= 4; await LIFE.advance(0.6, `You and ${p.name} find a table in the café…`); const [q, a, r] = pick(LUNCH); await say(p.name, q, a, 'over lunch'); await say(p.name, r, ['Ha.'], 'over lunch'); if (!paid) toast(`${p.name} covered your lunch.`); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 25)); sc.stats.social += 1; befriend(p.id, 3); toast('Lunch with a friend. +25 energy · Social +1', 'gold');
 }
 async function adeyemi() {
   const sc = s(), c = camp(), n = nextClass(), avg = average(); if (CLASS.on) return;
@@ -142,7 +142,7 @@ export async function cafe() {
   const table = tableNear(); if (table.length) it.push({ label: `Sit with ${table.map(called).filter((x, i, a) => a.indexOf(x) === i).slice(0, 2).join(' and ')}`, sub: 'Join their table · 20 minutes', value: 'sit' }); it.push({ label: 'Just looking', value: null });
   const v = await menu('Campus Café', reg ? pick([`Cleo already has a cup out. "${sc.name}! The usual?"`, '"Saw you coming. It\'s already pouring."', `"${sc.name}, my favourite Tuesday person. It\'s not Tuesday? Even better."`]) : c.coffee ? '"Back again! What\'ll it be?"' : '"Hi! First time? I\'m Cleo. The special is good today. I say that every day, but today I mean it."', it); if (!v) return;
   if (v === 'sit') { sc.done['table' + sc.day] = 1; const p = table[0]; await LIFE.advance(1 / 3, 'You pull up a chair…'); const [q, a, r] = pick(LUNCH); await say(p.name, q, a, CREWS[p.crew].name); await say((table[1] || p).name, r, ['Ha.'], CREWS[p.crew].name); for (const t of table.slice(0, 3)) befriend(t.id, 2); sc.stats.social += 1; toast('Social +1 · You know the table now', 'gold'); return; }
-  const [m, en] = v === 'sp' ? [cost, e] : v === 'co' ? [reg ? 2 : 3, 12] : [4, 15]; sc.money -= m; sc.energy = Math.min(100, sc.energy + en); c.coffee++; c.usual = v === 'co' ? 'coffee' : v; play.cash(); if (c.coffee === 3) toast('Cleo knows your name now. Regulars pay less for coffee.', 'gold', 4500); else toast(`+${en} energy`);
+  const [m, en] = v === 'sp' ? [cost, e] : v === 'co' ? [reg ? 2 : 3, 12] : [4, 15]; sc.money -= m; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + en)); c.coffee++; c.usual = v === 'co' ? 'coffee' : v; play.cash(); if (c.coffee === 3) toast('Cleo knows your name now. Regulars pay less for coffee.', 'gold', 4500); else toast(`+${en} energy`);
 }
 function tableNear() { const C = INT.cur; if (!C || !C.people || s().done['table' + s().day]) return []; const t = [...C.people.values()].filter(N => N.at === 'cafe' && N.spot && N.spot.sit && !N.path.length && !N.p.staff); if (!t.length) return []; const a = t[Math.floor(hash('t' + s().day + Math.floor(s().hour)) * t.length)]; return t.filter(n => n.p.crew === a.p.crew).map(n => n.p); }
 

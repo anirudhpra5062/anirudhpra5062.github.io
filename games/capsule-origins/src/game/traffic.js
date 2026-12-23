@@ -310,8 +310,8 @@ export function throwCar(c, vel) { c.thrown = true; c.traffic = false; c.parked 
 // ---------------------------------------------------------------- driving
 function drive(c, dt) {
   const acc = down('KeyW') ? 1 : 0, brk = down('KeyS') ? 1 : 0, st = (down('KeyA') ? 1 : 0) - (down('KeyD') ? 1 : 0);
-  if (acc) c.v += 14 * dt; if (brk) c.v -= (c.v > 0 ? 24 : 8) * dt; if (!acc && !brk) c.v *= 1 - dt * 0.6; if (down('Space')) c.v *= 1 - dt * 3;
-  c.v = clamp(c.v, -8, 34); c.steer = lerp(c.steer || 0, st * 0.6, Math.min(1, dt * 5));
+  if (acc) c.v += (TRAFFIC.tuned && c.mine ? 17 : 14) * dt; if (brk) c.v -= (c.v > 0 ? 24 : 8) * dt; if (!acc && !brk) c.v *= 1 - dt * 0.6; if (down('Space')) c.v *= 1 - dt * 3;
+  c.v = clamp(c.v, -8, TRAFFIC.tuned && c.mine ? 39 : 34); c.steer = lerp(c.steer || 0, st * 0.6, Math.min(1, dt * 5));
   c.yaw += c.steer * c.v * dt * 0.22;
   c.pos.x += Math.sin(c.yaw) * c.v * dt; c.pos.z += Math.cos(c.yaw) * c.v * dt;
   for (const k of [1.4, -1.4]) { const p = new THREE.Vector3(c.pos.x + Math.sin(c.yaw) * k, 0, c.pos.z + Math.cos(c.yaw) * k), q = p.clone(); if (collide(p, 1.1, 1.4)) { c.pos.x += p.x - q.x; c.pos.z += p.z - q.z; c.v *= 0.5; if (Math.abs(c.v) > 6 && c.onBump) c.onBump(); } }

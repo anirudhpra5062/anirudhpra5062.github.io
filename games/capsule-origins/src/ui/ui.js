@@ -39,6 +39,7 @@ export async function talk(lines) { for (const l of lines) await say(l[0], l[1],
 
 // ---------------------------------------------------------------- panels
 export function openPanel(html, onMount, onClose) {
+  if (UI.open && UI.onClose) { const f = UI.onClose; UI.onClose = null; f(); }   // whatever this replaces gets to clean up
   UI.open = true; modalOpen(); const p = $('panel'); p.innerHTML = `<div class="pbox"><button class="x" id="pX">✕</button>${html}</div>`; p.classList.add('show');
   UI.onClose = onClose; $('pX').onclick = () => closePanel(); if (onMount) onMount(p);
 }

@@ -233,6 +233,8 @@ export function initStoryTalk() {
     if (L.kind === 'facility') return menu('Harbor Logistics', 'A fenced yard with cameras and a sign: AUTHORIZED PERSONNEL ONLY. A guard watches you a little too long.', [{ label: 'Leave', value: null }]);
     if (L.kind === 'site') return menu('Harbor Line Construction Site', sc.flags.eventDone ? 'Fenced off since the Event. Someone dug a very deep hole here.' : 'A tower crane and a lot of yellow tape.', [{ label: 'Leave', value: null }]);
     if (L.kind === 'news') return menu('HB7 News', sc.flags.eventDone ? 'Satellite vans, reporters, and a giant screen playing the same clip of the sky on loop.' : 'The local news station. The big screen is showing the weather.', [{ label: 'Leave', value: null }]);
+    if (L.kind === 'bank') return LIFE.bank();
+    if (L.kind === 'police') return LIFE.pursue('neighbors', { casual: true, name: 'Halden Bay PD · community desk' });
     if (L.kind === 'police' || L.kind === 'bank' || L.kind === 'lab') return menu(L.name, L.kind === 'lab' ? 'Badge access only. A hum comes from deep inside.' : 'Busy.', [{ label: 'Leave', value: null }]);
   };
 }

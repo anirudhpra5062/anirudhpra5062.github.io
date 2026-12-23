@@ -13,7 +13,7 @@ import { cafe, camp, cal } from '../game/campuslife.js';
 const s = () => S.cur, PI = Math.PI;
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 16), SPH = new THREE.IcosahedronGeometry(1, 2);
 const once = (k, msg) => { const sc = s(), key = k + sc.day; if (sc.done[key]) { toast(msg); return false; } sc.done[key] = 1; return true; };
-const energy = n => { const sc = s(); sc.energy = Math.min(100, sc.energy + n); };
+const energy = n => { const sc = s(); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + n)); };
 const pay = n => { const sc = s(); if (sc.money < n) { toast(`Not enough money ($${n}).`); return false; } sc.money -= n; play.cash(); return true; };
 
 // ---------------------------------------------------------------- printed things: boards, posters, screens, views

@@ -30,6 +30,10 @@ import { HOOP, initHoops, updateHoops, hoopCandidates, cameoCandidates, hoopGoal
 import { PL, runGame, drill, playContest, updatePlay } from './hoops/play.js';
 import { H as hoop, my, wear, MEN } from './hoops/state.js';
 import { VIEWS } from './ui/phone.js';
+import { PUR, initPursuits, updatePursuits, candidates as sideCandidates, session as sideSession } from './pursuits/life.js';
+import { JOB } from './pursuits/street.js';
+import { STAGE } from './pursuits/stage.js';
+import { LIFE as CITYLIFE } from './world/citylife.js';
 import { camp, planOf, topicFor } from './game/campuslife.js';
 import { SCN, scenarioCandidates, scenarioDoor, scenarioPower, scenarioWave } from './game/scenarios.js';
 
@@ -38,7 +42,8 @@ window.CO = G;
 
 // ---------------------------------------------------------------- boot
 await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
-buildCity(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk();
+buildCity(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk(); initPursuits();
+LIFE.getCar = () => G.car; LIFE.takeCar = (x, z, yaw) => { const c = G.car; c.pos.set(x, 0, z); c.yaw = yaw; c.v = 0; c.m.position.copy(c.pos); c.m.rotation.set(0, yaw, 0); if (P.car !== c) enterCar(c); P.camYaw = yaw + Math.PI; }; LIFE.market = () => CITYLIFE.scenes.filter(q => q.on && (q.name === 'market' || q.name === 'food')).map(q => ({ x: q.x, z: q.z, kind: q.name }));
 VIEWS.hoops = hoopView; LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
 PW.onUse = (id, k, pos) => { powerSeen(id, k, pos); scenarioPower(id); }; PW.onHurtCiv = a => { const sc = S.cur; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
 PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); scenarioWave(pos, R); };
@@ -124,13 +129,13 @@ PH.onSuit = () => { if (S.cur.suitOn) wearSuit(true, true); };
 // far = how much further than the use range to look (for the in-world highlight); ready = close enough to press E
 function candidates(far = 0) {
   const sc = S.cur, out = [], px = P.pos.x, pz = P.pos.z;
-  if (P.car) { if (!far) out.push({ d: 0, label: 'Get out', act: exitCar }); return out; }
+  if (P.car) { if (!far && Math.abs(P.car.v) < 6 && (!JOB.on || JOB.free)) out.push({ d: 0, label: 'Get out', act: exitCar }); return out; }
   if (INT.inside) { out.push(...interiorCandidates(px, pz, far), ...scenarioCandidates(px, pz, far)); return out.sort((a, b) => a.d - b.d); }
   for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d >= 2.6 + far) continue; const b = BUILDINGS[id], base = { d, x: L.x, z: L.z, ready: d < 2.6 };
     const sd = b && scenarioDoor(b); if (sd) { out.push(Object.assign(base, sd)); continue; }
     if (b) { const o = isOpen(b); out.push(Object.assign(base, o.ok ? { label: L.name, sub: L.kind === 'station' ? 'Go down to the platform' : 'Go in', act: () => enterBuilding(b) } : { label: L.name, sub: o.why, act: () => useLocation(L) })); continue; }
     out.push(Object.assign(base, { label: L.name, sub: 'Go in', act: () => useLocation(L) })); }
-  out.push(...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far));
+  out.push(...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far));
   for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8 + far) out.push({ d: d - 0.5, x: a.pos.x, z: a.pos.z, y: a.pos.y, h: 3.3, ready: d < 2.8, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
   for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r + far) out.push({ d: d - 1, x: o.x, z: o.z, ready: d < o.r, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
   const car = nearestCar(px, pz, 3.6 + far, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
@@ -150,7 +155,7 @@ function exitCar() { const c = P.car; P.car = null; c.v = 0; c.parked = true; P.
 let busy = false;
 async function runAct(c) { if (busy) return; busy = true; try { await c.act(); } catch (e) { console.error(e); } busy = false; }
 function interact(dt) {
-  if (busy || P.hoop || UI.dlg || UI.open || UI.cine || PH.open) { prompt(null); updateHints(dt, 0, null); return; }
+  if (busy || PUR.busy || P.hoop || UI.dlg || UI.open || UI.cine || PH.open) { prompt(null); updateHints(dt, 0, null); return; }
   const near = candidates(12), hl = near.find(c => c.ready) || near[0];
   updateHints(dt, performance.now() / 1000, hl && hl.x != null ? { x: hl.x, z: hl.z, y: hl.y, h: hl.h, label: labelFor(hl), sub: hl.hold ? 'Hold E' + (hl.sub ? ' · ' + hl.sub : '') : hl.sub, ready: hl.ready && !hl.disabled } : null);
   const c = candidates()[0];
@@ -196,7 +201,7 @@ onTick((dt, t) => {
     if (sc.hour >= 2.5 && sc.hour < 5 && !ST.fightOn) passOut(); }
   if (!frozen) {
     P.mods.speed = P.mods.speed; TRAFFIC.hour = sc.hour; TRAFFIC.night = ENV.night; updatePlayer(dt, t); updateTraffic(dt, t); updateActors(dt, t, P);
-    if (!P.hoop) updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateQuad(dt, t); updateHoops(dt, t);
+    if (!P.hoop) updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateQuad(dt, t); updateHoops(dt, t); updatePursuits(dt, t);
     if (P.hoop) shove(P.pos.x, P.pos.z, 3); else if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
     if (P.car && Math.abs(P.car.v) > 4) shove(P.car.pos.x, P.car.pos.z, 2.2, c => { if (c.react !== 'flee') react([c], 'flee', { x: P.car.pos.x, z: P.car.pos.z }, 3); });
     if (pressed('KeyF') && !P.car && EV.t < 0 && !CLASS.seat && !P.hoop) punch();
@@ -231,7 +236,7 @@ function billboard() {
 }
 
 // ---------------------------------------------------------------- debugging helpers (console)
-Object.assign(G, { HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
+Object.assign(G, { PUR, JOB, STAGE, LIFE, sideSession, HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
   weather: (w) => { WEATHER.forced = w || null; }, skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
   event: () => { S.cur.day = 3; S.cur.hour = EVENT_H - 0.01; },
   grant: id => grant(id), emergency: k => spawnRandom(k), xp: (id, n) => { S.cur.powers[id].xp += n; } });

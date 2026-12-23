@@ -304,7 +304,7 @@ const FURN = {
     for (let i = 0; i < 6; i++) R.box(v.rect[0] + 0.4, 0, v.rect[1] + 1 + i * 0.8, v.rect[0] + 1.2, 1.8, v.rect[1] + 1.6 + i * 0.8, 'steel', 0x9a9ea6);
     const o = C.rooms[1]; f.desk(o.in.x, o.in.z, 1.8, 0.9, 0x5a3a2a); f.chair(o.in.x, o.in.z + 0.8, Math.PI, 0x1a1a1a); o.tag = 'Manager\'s office';
     for (let i = 0; i < 4; i++) f.chair(-W / 2 + 1.2, 3 + i * 0.9, Math.PI / 2, 0x2a3a5a);
-    f.station(-W / 2 + 4.5, zc - 1, 'Teller window', 'Your account', () => menu('First Harbor Bank', `Balance: $${s().money}. The teller smiles like she has said "have a nice day" four hundred times today.`, [{ label: 'Leave', value: null }]));
+    f.station(-W / 2 + 4.5, zc - 1, 'Teller window', 'Savings: 1% a day, up to $8', () => LIFE.bank());
   },
   lab(R, C, r) {
     const f = F(R, C), { W } = C;
@@ -317,7 +317,7 @@ const FURN = {
       else { f.counter(cx - 2.6, z0 + 2.4, cx + 2.6, z0 + 3.4, 0xe8ecf0, 0x3a3e44); f.counter(cx - 2.6, z0 + 5, cx + 2.6, z0 + 6, 0xe8ecf0, 0x3a3e44); for (const dx of [-1.6, 0, 1.6]) { f.chair(cx + dx, z0 + 1.8, 0, 0x8a9aaa); f.glow(cx + dx - 0.2, 1.07, z0 + 2.6, cx + dx + 0.2, 1.4, z0 + 2.65, 0x8ad8ff); } rm.tag = 'Bio lab'; }
     });
     R.box(C.util.x - 1.4, 0, C.util.z - 1, C.util.x + 0.4, 2, C.util.z + 0.4, 'steel', 0x5a5e64);
-    if (C.b.generic) f.station(2.6, 4.4, 'Volunteer for a study', '$20 · 1 hour · "mostly harmless"', async () => { const sc = s(); if (sc.done['study' + sc.day]) return toast('One study a day. They have rules.'); sc.done['study' + sc.day] = 1; await LIFE.advance(1, 'They show you flashing shapes and ask how you feel about them…'); sc.money += 20; play.cash(); toast('+$20. You feel… measured.'); });
+    if (C.b.generic) f.station(2.6, 4.4, 'Volunteer for a study', 'Subject 31 · $20 an hour, "mostly harmless"', () => LIFE.pursue('study'));
     else C.main = { x: 2.4, z: 4.6 };
   },
   cafe(R, C, r) {
@@ -328,7 +328,7 @@ const FURN = {
     for (let k = 0; k < 3; k++) f.chair(W / 2 - 0.8, 2.5 + k * 1.4, -Math.PI / 2, 0x6a4a3a); f.plant(-W / 2 + 0.7, 1, 0.8);
     C.rooms[0].tag = 'Kitchen'; f.counter(-W / 2 + 0.5, C.zb + 1, W / 2 - 0.5, C.zb + 1.7, 0xb8bcc0, 0xd8dce0);
     C.stand.push({ x: 0, z: zc + 1.6 });
-    if (C.b.generic) f.station(0, zc - 0.8, 'Buy a pastry ($3)', '+10 energy', () => { const sc = s(); if (sc.money < 3) return toast('Not enough money.'); sc.money -= 3; sc.energy = Math.min(100, sc.energy + 10); play.cash(); toast('Still warm. +10 energy'); }); else C.main = { x: 0, z: zc - 0.8 };
+    if (C.b.generic) f.station(0, zc - 0.8, 'Buy a pastry ($3)', '+10 energy', () => { const sc = s(); if (sc.money < 3) return toast('Not enough money.'); sc.money -= 3; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 10)); play.cash(); toast('Still warm. +10 energy'); }); else C.main = { x: 0, z: zc - 0.8 };
   },
   diner(R, C, r) {
     const f = F(R, C), { W } = C, zc = C.zb - 2.5;
@@ -343,7 +343,7 @@ const FURN = {
     f.counter(W / 2 - 3, 1.2, W / 2 - 2, 2.4, 0x3a2a1a); C.stand.push({ x: W / 2 - 2.5, z: 3 }); f.sign(C.b.name.toUpperCase(), 0, 2.6, C.zb - 0.15, Math.PI, 5, 0.6, '#3a1a12', '#e8c890');
     for (let i = 0; i < 5; i++) f.glow(-W / 2 + 2 + i * (W - 4) / 4 - 0.15, C.H - 1, 6 - 0.15, -W / 2 + 2 + i * (W - 4) / 4 + 0.15, C.H - 0.7, 6 + 0.15, 0xffd8a0);
     C.rooms[0].tag = 'Kitchen'; f.counter(-W / 2 + 0.5, C.zb + 1.5, W / 2 - 0.5, C.zb + 2.3, 0xb8bcc0, 0xd8dce0);
-    f.station(W / 2 - 2.5, 3.2, 'Get a table', '$14 · +35 energy · 1 hour', async () => { const sc = s(); if (sc.money < 14) return toast('Not enough money ($14).'); sc.money -= 14; sc.energy = Math.min(100, sc.energy + 35); play.cash(); await LIFE.advance(1, pick(['The pasta is unreal.', 'The dumplings arrive in a steaming tower.', 'Tacos al pastor. Three of them. No regrets.'])); toast('+35 energy'); });
+    f.station(W / 2 - 2.5, 3.2, 'Get a table', 'Three things on the board tonight', () => LIFE.dineOut(C.b.name));
   },
   store(R, C, r) {
     const f = F(R, C), { W } = C;
@@ -358,7 +358,7 @@ const FURN = {
     for (let k = 0; k < 3; k++) { const x = -W / 2 + 3 + k * 3.5; f.counter(x, 2.5, x + 1.8, 3.2, 0x3a3a3a, 0x2a2a2a); C.stand.push({ x: x + 0.9, z: 3.8 }); }
     for (let k = 0; k < 4; k++) R.box(W / 2 - 3 + (k % 2) * 1.1, 0, 1.2 + ((k / 2) | 0) * 1.6, W / 2 - 2.2 + (k % 2) * 1.1, 0.7, 2.4 + ((k / 2) | 0) * 1.6, 'paint', pick([0xd83a2a, 0xe8c040, 0x3aa83a]), undefined, true);
     C.rooms.forEach(rm => { rm.tag = 'Storage'; for (let i = 0; i < 3; i++) R.box(rm.rect[0] + 1 + i * 1.3, 0, rm.rect[3] - 1.5, rm.rect[0] + 2.1 + i * 1.3, 1.1, rm.rect[3] - 0.4, 'paint', 0x9a7a4a); });
-    f.station(-W / 2 + 4, 3.8, 'Buy groceries for home ($12)', 'Mom will appreciate it', () => { const sc = s(); if (sc.money < 12) return toast('Not enough money ($12).'); if (sc.done['groc' + sc.day]) return toast('You already did the shopping today.'); sc.money -= 12; sc.done['groc' + sc.day] = 1; play.cash(); rel('mom', 3, 'Bought groceries without being asked'); toast('Groceries for home. Mom will notice.', 'gold'); });
+    f.station(-W / 2 + 4, 3.8, 'Shop for dinner at home', 'Mom will appreciate it', () => LIFE.groceries());
   },
   mall(R, C, r) {
     const f = F(R, C), { W, D: Dp, H } = C, shops = ['THREADLINE', 'PIXEL PLAY', 'GOLDEN CROWN', 'KICKS', 'BOOK NOOK', 'PRETZEL PALACE', 'TECHNIQ', 'SUNNY SIDE'];
@@ -375,7 +375,7 @@ const FURN = {
       if (k === 1) { for (let x = x0 + 0.6; x < x1 - 0.3; x += 0.35) R.box(x, 0, cz + 0.5, x + 0.06, 3.2, cz + 0.56, 'steel', 0x5a5e64); R.solid(x0, 0, cz + 0.45, x1, 3, cz + 0.6); R.box(cx - 1, 0, z1 - 1, cx + 1, 0.45, z1 - 0.3, 'steel', 0x8a8e96); rm.tag = 'Holding cells'; }
       else if (k === 2) { f.table(cx, cz, 0.6, 0x8a8e96); f.chair(cx, cz - 0.9, 0); f.chair(cx, cz + 0.9, Math.PI); f.glow(rm.side < 0 ? x0 + 0.05 : x1 - 0.12, 1.2, cz - 1, rm.side < 0 ? x0 + 0.12 : x1 - 0.05, 2.2, cz + 1, 0x2a3038); rm.tag = 'Interview room'; }
       else { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const x = cx - 1.3 + i * 2.6, z = z0 + 2.5 + j * 2.6; f.desk(x, z, 1.4, 0.7, 0x5a5e64, 'steel'); f.chair(x, z - 0.7, 0); f.glow(x - 0.3, 0.76, z + 0.1, x + 0.3, 1.15, z + 0.15, 0x8ad8ff); } rm.tag = 'Bullpen'; } });
-    f.station(0, 2.3, 'Front desk', 'Report something', () => menu('Front desk', s().flags.eventDone ? 'The desk sergeant doesn\'t look up. "If this is about the flying person, or the glowing person, or the person who can lift cars: fill out form G. We have a lot of form G."' : 'The desk sergeant: "Lost property, parking, or noise complaint?"', [{ label: 'Never mind', value: null }]));
+    f.station(0, 2.3, 'Front desk', 'Report something', async () => { const v = await menu('Front desk', s().flags.eventDone ? 'The desk sergeant doesn\'t look up. "If this is about the flying person, or the glowing person, or the person who can lift cars: fill out form G. We have a lot of form G."' : 'The desk sergeant: "Lost property, parking, or noise complaint?"', [{ label: 'Offer to help', sub: 'Lost people, lost cats, lost pipes', value: 1 }, { label: 'Never mind', value: null }]); if (v) LIFE.pursue('neighbors', { casual: true, name: 'Halden Bay PD · community desk' }); });
   },
   firestation(R, C, r) {
     const f = F(R, C), { W, H } = C;
@@ -383,7 +383,7 @@ const FURN = {
     for (let i = 0; i < 6; i++) { R.box(-W / 2 + 0.3, 0, 3 + i * 1.6, -W / 2 + 0.9, 2, 4.3 + i * 1.6, 'steel', 0x8a8e96); R.box(-W / 2 + 0.95, 0.9, 3.3 + i * 1.6, -W / 2 + 1.15, 1.6, 4 + i * 1.6, 'paint', 0xd8c03a, undefined, false); }
     R.geo(CYL, W / 2 - 2, H / 2, C.zb - 2, 0, 'steel', 0xd8d8d8, 0.08, H, 0.08); f.sign('ENGINE 7', 0, H - 1.2, C.zb - 0.15, Math.PI, 5, 0.9, '#a8141e');
     C.rooms[0].tag = 'Bunks'; for (let i = 0; i < 3; i++) f.bed(C.rooms[0].rect[0] + 1.2 + i * 1.6, C.rooms[0].in.z, false, 0x5a6a7a); C.rooms[1].tag = 'Kitchen'; f.table(C.rooms[1].in.x, C.rooms[1].in.z, 0.9, 0x8a6a4a, 'wood');
-    f.station(-W / 2 + 2, 2.4, 'Train with Engine 7', '+Fitness · 1 hour · hoses, ladders, carries', async () => { const sc = s(); if (sc.done['fire' + sc.day]) return toast('"Come back tomorrow, rookie."'); sc.done['fire' + sc.day] = 1; await LIFE.advance(1, 'Ladder drills, hose drags and a fireman\'s carry up four flights…'); sc.stats.fit += 2; sc.energy -= 15; sc.flags.fireTrained = 1; toast('Fitness +2 · You learned how pros clear a burning building.', 'gold'); });
+    f.station(-W / 2 + 2, 2.4, 'Train with Engine 7', 'Hoses, ladders, smoke · and a dalmatian who outranks you', () => LIFE.pursue('fire'));
   },
   library(R, C, r) {
     const f = F(R, C), { W } = C, bk = [0x8a2a2a, 0x2a4a8a, 0x2a6a3a, 0x6a4a2a, 0xd8c8a0, 0x4a2a5a];
@@ -391,7 +391,7 @@ const FURN = {
     for (const z of [8, 13, 18]) { R.box(3, 0, z - 0.6, W / 2 - 2, 0.75, z + 0.6, 'wood', 0x6a4a2a); for (let x = 4; x < W / 2 - 2; x += 1.6) { f.chair(x, z - 1, 0, 0x5a3a2a); f.chair(x, z + 1, Math.PI, 0x5a3a2a); f.glow(x - 0.1, 0.76, z - 0.1, x + 0.1, 1.1, z + 0.1, 0xffe0a0); } }
     f.counter(-3, 3, 3, 4, 0x5a3a2a); f.sign('SILENCE IS GOLDEN', 0, 3.4, C.zb - 0.15, Math.PI, 5, 0.6, '#3a2a1a', '#e8c890');
     C.rooms[0].tag = 'Archive'; C.rooms[1].tag = 'Reading room'; for (let i = 0; i < 4; i++) f.shelf(C.rooms[0].rect[0] + 1 + i * 2.4, C.zb + 1, C.rooms[0].rect[0] + 1.5 + i * 2.4, C.D - 1, 2.4, 0x5a5a5a, [0xc8b890, 0x9a8a6a]);
-    f.station(0, 5, 'Study for a while', '+Smarts · 1 hour', async () => { const sc = s(); await LIFE.advance(1, pick(['You read about the 1911 meteorite. The pages smell like dust and time.', 'You fall down a research hole about electromagnetism.', 'A whole book on bridges. It\'s more interesting than it sounds.'])); sc.stats.smarts += 1; toast('Smarts +1', 'gold'); });
+    f.station(3.2, 5, 'The archive desk', 'The Halden Mysteries · 1911, and what fell', () => LIFE.pursue('archive')); f.station(0, 5, 'Study for a while', '+Smarts · 1 hour', async () => { const sc = s(); await LIFE.advance(1, pick(['You read about the 1911 meteorite. The pages smell like dust and time.', 'You fall down a research hole about electromagnetism.', 'A whole book on bridges. It\'s more interesting than it sounds.'])); sc.stats.smarts += 1; toast('Smarts +1', 'gold'); });
   },
   museum(R, C, r) {
     const f = F(R, C), { W, H } = C;
@@ -401,7 +401,7 @@ const FURN = {
     for (const [x, z, c, lbl] of [[-W / 4, 8, 0x8a8aff, 'THE HALDEN METEORITE (1911)'], [W / 4, 8, 0xffc84a, 'BRONZE AGE GOLD'], [-W / 4, 17, 0x7affd0, 'TIDE POOL CREATURES'], [W / 4, 17, 0xff8a6a, 'VOLCANIC GLASS']]) { R.box(x - 1, 0, z - 1, x + 1, 1, z + 1, 'paint', 0x2a2a2a); R.box(x - 0.9, 1, z - 0.9, x + 0.9, 2.2, z + 0.9, 'gloss', 0xcfe8f0, undefined, false); R.geo(SPH, x, 1.45, z, 1, 'gloss', c, 0.35, 0.3, 0.35); f.glow(x - 0.6, 1.02, z - 0.6, x + 0.6, 1.04, z + 0.6, c); f.sign(lbl, x, 0.6, z - 1.02, Math.PI, 1.8, 0.24, '#111'); C.stand.push({ x, z: z - 2 }); }
     for (const sd of [-1, 1]) for (let z = 5; z < C.zb - 2; z += 5) { R.geo(CYL, sd * (W / 2 - 1.5), 0.5, z, 0, 'paint', 0xe8e0d0, 0.5, 1, 0.5); R.geo(SPH, sd * (W / 2 - 1.5), 1.6, z, 0, 'paint', 0x9a8a7a, 0.4, 0.7, 0.35); R.solid(sd * (W / 2 - 1.5) - 0.5, 0, z - 0.5, sd * (W / 2 - 1.5) + 0.5, 1, z + 0.5); }
     C.rooms.forEach((rm, k) => rm.tag = ['Egyptian wing', 'Gem room', 'Restoration lab'][k]); f.counter(-2.5, 2, 2.5, 2.8, 0xe8e0d0);
-    f.station(0, 3.4, 'Take the tour', '$6 · +Smarts · 1 hour', async () => { const sc = s(); if (sc.money < 6) return toast('Not enough money ($6).'); sc.money -= 6; await LIFE.advance(1, 'The guide spends twenty minutes on Gerald the whale. Worth it.'); sc.stats.smarts += 1; toast('Smarts +1', 'gold'); });
+    f.station(3, 3.4, 'Staff door: Dr. Pell', 'Bones & Gerald · dig, build, spot the fake', () => LIFE.pursue('museum')); f.station(0, 3.4, 'Take the tour', '$6 · +Smarts · 1 hour', async () => { const sc = s(); if (sc.money < 6) return toast('Not enough money ($6).'); sc.money -= 6; await LIFE.advance(1, 'The guide spends twenty minutes on Gerald the whale. Worth it.'); sc.stats.smarts += 1; toast('Smarts +1', 'gold'); });
   },
   apartments(R, C, r) {
     const f = F(R, C), { W } = C;
@@ -411,7 +411,7 @@ const FURN = {
       R.box(far - 0.4, 0, z0 + 1, far + 0.4, 0.8, z0 + 3.2, 'paint', pick([0x5a6a8a, 0x8a5a4a, 0x4a6a4a])); C.seats.push({ x: far - Math.sign(far) * 0.1, z: z0 + 2.1, yaw: -Math.sign(far) * Math.PI / 2 }); f.glow(rm.side < 0 ? x1 - 0.4 : x0 + 0.3, 0.9, z0 + 1.4, rm.side < 0 ? x1 - 0.3 : x0 + 0.4, 1.7, z0 + 2.8, 0x3a5a8a);
       f.bed(far, z1 - 2, true, pick([0xe8e8f0, 0xd8c8b8, 0xa8c8e8])); f.counter(near - 0.4, z1 - 1.2, near + 0.4, z1 - 0.2, 0xe8e8e8, 0x8a8a8a); f.rug(far - 1.6 * Math.sign(far) - 0.8, z0 + 1, far - 1.6 * Math.sign(far) + 0.8, z0 + 3.2, pick([0xa83a3a, 0x3a5a8a, 0xd8a03a]));
       rm.tag = 'Apt ' + (Math.floor(k / 2) + 1) + (rm.side < 0 ? 'A' : 'B'); });
-    f.station(-W / 2 + 1.2, 3, 'Knock on a few doors', 'Neighbors always need something', async () => { const sc = s(); if (sc.done['nb' + sc.day]) return toast('You\'ve helped enough neighbors for one day.'); sc.done['nb' + sc.day] = 1; const k = pick([0, 1, 2]); await say('Neighbor', ['Oh! Could you carry these boxes down? My back is not what it was.', 'Have you seen a grey cat? Answers to Pickles. Doesn\'t answer, actually.', 'My kid needs help with algebra and I have forgotten all of it.'][k], ['Sure, I\'ll help.'], 'resident'); await LIFE.advance(0.5); if (k === 2) sc.stats.smarts += 1; else sc.stats.fit += 1; sc.approval += 1; sc.money += 5; toast('+$5 and a very grateful neighbor.'); });
+    f.station(-W / 2 + 1.2, 3, 'Knock on a few doors', 'The Block · neighbors always need something', () => LIFE.pursue('neighbors', { casual: C.b.name !== 'Seaview Apartments', name: C.b.name }));
   },
   office(R, C, r) {
     const f = F(R, C), { W } = C;
@@ -419,7 +419,7 @@ const FURN = {
     for (let x = -W / 2 + 3; x < W / 2 - 2; x += 3.4) for (let z = 6; z < C.zb - 2; z += 3.4) { R.box(x - 1.5, 0, z - 0.04, x + 1.5, 1.3, z + 0.04, 'paint', 0x8a9098); R.box(x - 0.04, 0, z - 1.5, x + 0.04, 1.3, z + 1.5, 'paint', 0x8a9098); for (const [dx, dz] of [[-0.8, -0.8], [0.8, 0.8]]) { f.desk(x + dx, z + dz, 1.1, 0.6, 0xe8e8e8, 'paint'); f.glow(x + dx - 0.25, 0.76, z + dz - 0.05, x + dx + 0.25, 1.1, z + dz, 0x8ad8ff); f.chair(x + dx, z + dz - 0.7 * Math.sign(dz) * -1, dz > 0 ? Math.PI : 0, 0x2a2a2a); } }
     C.rooms.forEach((rm, k) => { f.table(rm.in.x, rm.in.z, 1.1, 0xe8e8e8); for (let a = 0; a < 6; a++) f.chair(rm.in.x + Math.sin(a) * 1.6, rm.in.z + Math.cos(a) * 1.6, a + Math.PI, 0x2a2a2a); f.glow(rm.in.x - 1.4, 1.1, C.D - 0.2, rm.in.x + 1.4, 2.3, C.D - 0.15, 0x2a3a4a); rm.tag = 'Meeting room ' + String.fromCharCode(65 + k); });
     f.plant(-W / 2 + 0.8, 1.2, 1.2); f.plant(W / 2 - 0.8, 1.2, 1.2); R.geo(CYL, W / 2 - 1, 0.6, 5, 0, 'paint', 0x9ad0ff, 0.2, 1.2, 0.2);
-    if (C.b.generic) f.station(3.6, 3.2, 'Ask about temp work', '$25 · 2 hours of data entry', async () => { const sc = s(); if (sc.done['temp' + sc.day]) return toast('"We\'re good for today, thanks."'); sc.done['temp' + sc.day] = 1; await LIFE.advance(2, 'Spreadsheets. So many spreadsheets.'); sc.money += 25; play.cash(); toast('+$25'); }); else C.main = { x: 0, z: 4.2 };
+    if (C.b.generic) f.station(3.6, 3.2, 'Ask about temp work', 'Typing, inboxes, and meetings about meetings', () => LIFE.pursue('office', { casual: C.b.name !== 'Meridian Tower', name: 'Temp work · ' + C.b.name })); else C.main = { x: 0, z: 4.2 };
   },
   hotel(R, C, r) {
     const f = F(R, C), { W, H } = C;
@@ -427,7 +427,7 @@ const FURN = {
     for (const sd of [-1, 1]) { R.box(sd * (W / 2 - 4) - 1.2, 0, 5, sd * (W / 2 - 4) + 1.2, 0.5, 6, 'paint', 0x6a4a3a); C.seats.push({ x: sd * (W / 2 - 4), z: 5.5, yaw: 0 }); R.box(sd * (W / 2 - 4) - 1.2, 0, 8, sd * (W / 2 - 4) + 1.2, 0.5, 9, 'paint', 0x6a4a3a); C.seats.push({ x: sd * (W / 2 - 4), z: 8.5, yaw: Math.PI }); f.table(sd * (W / 2 - 4), 7, 0.5, 0x3a2a1a, 'wood'); f.plant(sd * (W / 2 - 1), 2, 1.3); }
     R.geo(SPH, 0, H - 1.3, 8, 0, 'glow', 0xfff0c8, 1.2, 0.6, 1.2); f.rug(-5, 3, 5, 11, 0x7a1a2a);
     for (const rm of C.rooms) { R.box(rm.in.x - 1, 0, C.D - 0.25, rm.in.x + 1, 2.6, C.D - 0.15, 'steel', 0xc8b890, undefined, false); rm.tag = 'Elevator lobby'; }
-    f.station(0, C.zb - 5.2, 'Book a room to rest ($35)', '+50 energy · 2 hours', async () => { const sc = s(); if (sc.money < 35) return toast('Not enough money ($35).'); sc.money -= 35; play.cash(); await LIFE.advance(2, 'The pillows are criminally soft.'); sc.energy = Math.min(100, sc.energy + 50); toast('+50 energy'); });
+    f.station(3, C.zb - 5.2, 'Bell desk', 'Work the lobby · bags, cars, secrets', () => LIFE.pursue('hotel', { casual: C.b.name !== 'The Halden Grand', name: 'Bell desk · ' + C.b.name })); f.station(0, C.zb - 5.2, 'Book a room to rest ($35)', '+50 energy · 2 hours', async () => { const sc = s(); if (sc.money < 35) return toast('Not enough money ($35).'); sc.money -= 35; play.cash(); await LIFE.advance(2, 'The pillows are criminally soft.'); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 50)); toast('+50 energy'); });
   },
   gym(R, C, r) {
     const f = F(R, C), { W } = C;
@@ -463,7 +463,7 @@ const FURN = {
     for (let x = -W / 2 + 3; x < W / 2 - 3; x += 5) { for (const sd of [-0.9, 0.9]) for (let z = 6; z < Dp - 3; z += 3) R.box(x + sd - 0.05, 0, z - 0.05, x + sd + 0.05, 6, z + 0.05, 'steel', 0x1a5aa8); R.solid(x - 1, 0, 6, x + 1, 6, Dp - 3); for (const y of [0.1, 2, 4]) { R.box(x - 1, y, 6, x + 1, y + 0.12, Dp - 3, 'steel', 0xe87a1a, undefined, false); for (let z = 6.3; z < Dp - 3.5; z += 1.4) if (Math.random() < 0.8) R.box(x - 0.8, y + 0.12, z, x + 0.8, y + 0.12 + 1.1 + Math.random() * 0.5, z + 1.2, 'paint', pick([0x9a7a4a, 0xa8865a, 0x6a8a9a, 0x8a6a3a]), undefined, false); } }
     R.box(W / 2 - 4, 0, 2, W / 2 - 2, 1.6, 4, 'paint', 0xe8c020); R.box(W / 2 - 4.1, 1.6, 2, W / 2 - 1.9, 2.8, 2.2, 'steel', 0x2a2a2a, undefined, false); R.flat(-W / 2, 4.8, W / 2, 5.1, 0.03, 'paint', 0xffd84a);
     f.glow(-W / 2 + 2, 0.1, Dp - 0.2, -W / 2 + 7, 4, Dp - 0.15, 0x4a4a4a); C.windows = [];
-    f.station(-W / 2 + 2.5, 2.5, 'Pick up a day shift', '$35 · 2 hours · +Fitness', async () => { const sc = s(); if (sc.done['ws' + sc.day]) return toast('"One shift a day, kid."'); sc.done['ws' + sc.day] = 1; await LIFE.advance(2, 'Boxes. Lifting. More boxes.'); sc.money += 35; sc.stats.fit += 1; sc.energy -= 15; play.cash(); toast('+$35 · Fitness +1'); });
+    f.station(-W / 2 + 2.5, 2.5, 'Pick up a day shift', 'Load, drive, weld', () => LIFE.pursue('docks', { casual: !LIFE.isBase('docks', C.b), name: 'Day shift · ' + C.b.name }));
   },
   factory(R, C, r) {
     const f = F(R, C), { W, H } = C;
@@ -472,7 +472,7 @@ const FURN = {
     R.box(-W / 2, 4.5, C.zb - 4, W / 2, 4.7, C.zb - 2.6, 'steel', 0x8a8e96); for (let x = -W / 2 + 2; x < W / 2; x += 4) R.box(x, 0, C.zb - 3.4, x + 0.15, 4.5, C.zb - 3.25, 'steel', 0x8a8e96);
     for (let x = -W / 2 + 4; x < W / 2 - 3; x += 8) f.glow(x - 0.5, H - 0.6, 5, x + 0.5, H - 0.4, 5.5, 0xfff0c8);
     C.rooms.forEach((rm, k) => rm.tag = ['Control room', 'Boiler room'][k]); R.box(C.util.x - 1.3, 0, C.util.z - 1, C.util.x + 0.3, 2.4, C.util.z + 0.4, 'steel', 0x8a3a2a);
-    f.station(-W / 2 + 2.5, 2.5, 'Pick up a day shift', '$35 · 2 hours · +Fitness', async () => { const sc = s(); if (sc.done['ws' + sc.day]) return toast('"One shift a day, kid."'); sc.done['ws' + sc.day] = 1; await LIFE.advance(2, 'The line hums. Your arms ache.'); sc.money += 35; sc.stats.fit += 1; sc.energy -= 15; play.cash(); toast('+$35 · Fitness +1'); });
+    f.station(-W / 2 + 2.5, 2.5, 'Pick up a day shift', 'Load, drive, weld', () => LIFE.pursue('docks', { casual: !LIFE.isBase('docks', C.b), name: 'Day shift · ' + C.b.name }));
   },
   courthouse(R, C, r) {
     const f = F(R, C), { W, H } = C, zb = C.zb;
@@ -482,7 +482,7 @@ const FURN = {
     R.box(-W / 2 + 1, 0, zb - 9.5, W / 2 - 1, 1, zb - 9.3, 'wood', 0x5a3a2a); for (let z = 3; z < zb - 10.5; z += 1.6) for (const sd of [-1, 1]) { R.box(sd * 1.2, 0, z, sd * (W / 2 - 1.5), 0.45, z + 0.5, 'wood', 0x5a3a2a, undefined, false); R.box(sd * 1.2, 0.45, z + 0.4, sd * (W / 2 - 1.5), 1.0, z + 0.55, 'wood', 0x5a3a2a, undefined, false); for (let x = 2; x < W / 2 - 2; x += 1.4) if (Math.random() < 0.3) C.seats.push({ x: sd * x, z: z + 0.2, yaw: 0 }); }
     for (const x of [-W / 2 + 1, W / 2 - 1]) R.geo(CYL, x, 1.4, zb - 1, 0, 'steel', 0xc8a860, 0.04, 2.8, 0.04); f.sign('IN GOD WE TRUST · HALDEN COUNTY', 0, H - 1.5, zb - 0.15, Math.PI, 6, 0.5, '#2a2a1a', '#e8d8a0');
     C.rooms.forEach((rm, k) => rm.tag = ['Judge\'s chambers', 'Witness room'][k]);
-    f.station(-2, 2.5, 'Watch a hearing', '+Smarts · 1 hour', async () => { const sc = s(); await LIFE.advance(1, sc.flags.eventDone ? 'A hearing on the Powered Persons Registration Act. Everyone has an opinion.' : 'A dispute over a fence. It gets heated. About a fence.'); sc.stats.smarts += 1; toast('Smarts +1', 'gold'); });
+    f.station(1.6, 2.5, 'Jury service', 'Hear it, doubt it, decide', () => LIFE.pursue('court')); f.station(-2, 2.5, 'Watch a hearing', '+Smarts · 1 hour', async () => { const sc = s(); await LIFE.advance(1, sc.flags.eventDone ? 'A hearing on the Powered Persons Registration Act. Everyone has an opinion.' : 'A dispute over a fence. It gets heated. About a fence.'); sc.stats.smarts += 1; toast('Smarts +1', 'gold'); });
   },
   cityhall(R, C, r) {
     const f = F(R, C), { W, H } = C;
@@ -491,7 +491,7 @@ const FURN = {
     for (let k = 0; k < 3; k++) { const x = -W / 2 + 4 + k * 4; f.counter(x - 1.5, C.zb - 2.5, x + 1.5, C.zb - 1.8, 0x3a2a1a, 0xe8e0d0); C.stand.push({ x, z: C.zb - 1.2 }); }
     for (const x of [W / 2 - 1.5, W / 2 - 2.5]) R.geo(CYL, x, 1.5, C.zb - 1, 0, 'steel', 0xc8a860, 0.04, 3, 0.04);
     f.sign('CITY OF HALDEN BAY · EST. 1868', 0, H - 1.5, C.zb - 0.15, Math.PI, 7, 0.6, '#1a2a4a', '#e8d8a0'); C.rooms.forEach((rm, k) => rm.tag = ['Mayor\'s office', 'Council chamber', 'Records'][k]);
-    f.station(-W / 2 + 2, 3, 'Read the public notice board', 'What the city is talking about', () => menu('Public notices', s().flags.eventDone ? 'PUBLIC HEARING: "Powered Persons Registration Act," Thursday, Halden County Courthouse. · Emergency shelters: Halden High gym, St. Brigid\'s Chapel. · Report "anomalous events" to the OAE hotline.' : 'Street cleaning on Tuesdays. · Summer concert series at Riverside Park. · Proposal: rename Market St. (comments open).', [{ label: 'Leave', value: null }]));
+    f.station(1, 3, 'Residents\' desk', 'Somebody\'s pipe, somebody\'s cat', () => LIFE.pursue('neighbors', { casual: true, name: 'City Hall errands' })); f.station(-W / 2 + 2, 3, 'Read the public notice board', 'What the city is talking about', () => menu('Public notices', s().flags.eventDone ? 'PUBLIC HEARING: "Powered Persons Registration Act," Thursday, Halden County Courthouse. · Emergency shelters: Halden High gym, St. Brigid\'s Chapel. · Report "anomalous events" to the OAE hotline.' : 'Street cleaning on Tuesdays. · Summer concert series at Riverside Park. · Proposal: rename Market St. (comments open).', [{ label: 'Leave', value: null }]));
   },
   chapel(R, C, r) {
     const f = F(R, C), { W, D: Dp, H } = C;
@@ -499,14 +499,14 @@ const FURN = {
     R.box(-3, 0, Dp - 5, 3, 0.4, Dp - 0.5, 'wood', 0x6a4a2a); R.box(-1, 0.4, Dp - 3, 1, 1.3, Dp - 2.2, 'paint', 0xf0e8d8); for (const dx of [-0.6, 0.6]) f.glow(dx - 0.03, 1.3, Dp - 2.65, dx + 0.03, 1.7, Dp - 2.55, 0xffd8a0);
     for (let k = 0; k < 4; k++) for (const sd of [-1, 1]) { const z = 4 + k * 4.5, cols = [0xd83a3a, 0x3a6ad8, 0xe8c040, 0x3aa86a]; f.glow(sd * (W / 2 - 0.08) - 0.02, 2.4, z - 0.7, sd * (W / 2 - 0.08) + 0.02, 5.8, z + 0.7, cols[(k + (sd > 0 ? 2 : 0)) % 4]); }
     R.geo(new THREE.CircleGeometry(1.8, 24), 0, H - 2.5, Dp - 0.14, Math.PI, 'glow', 0x8a6ad8); C.windows = [];
-    f.station(0, Dp - 6, 'Sit quietly for a while', '+15 energy · 30 min', async () => { const sc = s(); await LIFE.advance(0.5, 'Coloured light moves slowly across the floor. For a while nothing is urgent.'); sc.energy = Math.min(100, sc.energy + 15); toast('+15 energy'); });
+    f.station(3, Dp - 6, 'The bell ropes', 'Brother Anselm hums. You ring.', () => LIFE.pursue('neighbors', { casual: true, name: 'St. Brigid\'s' })); f.station(0, Dp - 6, 'Sit quietly for a while', '+15 energy · 30 min', async () => { const sc = s(); await LIFE.advance(0.5, 'Coloured light moves slowly across the floor. For a while nothing is urgent.'); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 15)); toast('+15 energy'); });
   },
   garage(R, C, r) {
     const f = F(R, C), { W, D: Dp } = C; C.windows = [];
     for (let x = -W / 2 + 4; x < W / 2 - 2; x += 8) for (let z = 6; z < Dp - 2; z += 8) { R.box(x - 0.35, 0, z - 0.35, x + 0.35, C.H, z + 0.35, 'conc', 0xc8c4bc); R.box(x - 0.36, 0.2, z - 0.36, x + 0.36, 1, z + 0.36, 'paint', 0xffd84a, undefined, false); }
     for (let k = 0; k < 9; k++) { const sd = k % 2 ? 1 : -1, z = 4 + ((k / 2) | 0) * 6.5; R.flat(sd * (W / 2 - 6) - 0.06, z - 2.6, sd * (W / 2 - 6) + 0.06, z + 2.6, 0.03, 'paint', 0xf0f0f0); if (Math.random() < 0.75) { const m = makeCar(pick([0xb8b8b8, 0x2a2a2a, 0x8a1a1a, 0x1a3a6a, 0xe8e8e8])); m.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2; R.add(m, sd * (W / 2 - 3.2), 0, z); R.solid(sd * (W / 2 - 3.2) - 2.2, 0, z - 1, sd * (W / 2 - 3.2) + 2.2, 1.5, z + 1); } }
     R.box(-3, 0, Dp - 10, 3, 0.1, Dp - 0.5, 'conc', 0x9a9a96, undefined, false); f.sign('LEVEL 1 · EXIT ↓', 0, 2.5, Dp - 0.2, Math.PI, 3, 0.5, '#1a4a8a');
-    f.station(W / 2 - 2, 2, 'Pay machine', 'It is broken. It is always broken.', () => toast('INSERT TICKET. You don\'t have a ticket.'));
+    f.station(-2, 4, 'Rosario\'s bay', 'Midnight Mileage · deliver, drive, race', () => LIFE.pursue('wheels')); f.station(W / 2 - 2, 2, 'Pay machine', 'It is broken. It is always broken.', () => toast('INSERT TICKET. You don\'t have a ticket.'));
   },
 };
 
@@ -524,6 +524,7 @@ function populate(C) {
     if (sit) { a.anim = 'sit'; if (p.y) a.pos.y = p.y; } else { a.wander = Math.random() < 0.5; a.nextT = 3 + Math.random() * 6; }
     C.npcs.push(a);
   }
+  if (!C.opt.scenario && LIFE.cast) LIFE.cast(C, INT.door);
 }
 function npcStep(C, dt) {
   for (const a of C.npcs) { if (!a.wander || a.panic) continue; a.nextT -= dt; if (a.nextT <= 0) { a.nextT = 5 + Math.random() * 9; const p = pick([...C.hall, ...C.stand]); if (p) a.goal = { x: IO.x + p.x + (Math.random() - 0.5) * 2, z: IO.z + p.z + (Math.random() - 0.5) * 2, r: 0.6 }; } }
@@ -571,7 +572,7 @@ export function interiorCandidates(px, pz, far = 0) {
   }
   if (!C.opt.scenario) for (const st of C.stations) { const d = L(st.x, st.z); if (d < 2.4 + far) out.push({ d: d - 0.2, x: IO.x + st.x, z: IO.z + st.z, ready: d < 2.4, label: st.label, sub: st.sub || '', act: st.act }); }
   if (C.living) { out.push(...uniCandidates(C, px, pz, far)); return out; }
-  if (!far) for (const a of C.npcs) { const d = Math.hypot(a.pos.x - px, a.pos.z - pz); if (d < 2.1) out.push({ d: d + 0.4, label: 'Talk to the ' + a.role.toLowerCase(), act: () => npcTalk(a) }); }
+  if (!far) for (const a of C.npcs) { const d = Math.hypot(a.pos.x - px, a.pos.z - pz); if (d < 2.1) out.push({ d: d + 0.4, label: a.named ? 'Talk to ' + a.named : 'Talk to the ' + a.role.toLowerCase(), sub: a.named ? a.role : '', act: () => a.named ? a.talk() : npcTalk(a) }); }
   return out;
 }
 async function npcTalk(a) {

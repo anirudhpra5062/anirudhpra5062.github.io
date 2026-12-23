@@ -9,7 +9,7 @@ import { EMBLEMS } from '../game/capsule.js';
 import { calendar } from '../game/calendar.js';
 
 export const PH = { tab: 'today', open: false, todo: () => [], onSuit: null, unread: 0 };
-const TABS = [['today', 'Today'], ['msgs', 'Messages'], ['feed', 'Chirp'], ['news', 'News'], ['people', 'People'], ['hoops', 'Hoops'], ['powers', 'Powers'], ['hero', 'Hero'], ['map', 'Map']];
+const TABS = [['today', 'Today'], ['msgs', 'Messages'], ['feed', 'Chirp'], ['news', 'News'], ['people', 'People'], ['life', 'Life'], ['hoops', 'Hoops'], ['powers', 'Powers'], ['hero', 'Hero'], ['map', 'Map']];
 export function togglePhone(tab) {
   PH.open = !PH.open || !!tab; if (tab) PH.tab = tab;
   $('phone').classList.toggle('show', PH.open);
@@ -66,7 +66,7 @@ export const VIEWS = {
   },
   map(s) { return `<canvas id="phMap" width="700" height="700"></canvas><div class="dim">Green M: subway stations. Walk into one to ride across town. Red: something is happening. <b style="color:#ffd84a">Gold</b>: your current goal and the way there (N picks another goal).</div>`; },
 };
-const MOUNT = {
+export const MOUNT = {
   map(b, s) { drawCityMap($('phMap'), { labels: true, stations: true, player: PH.player }); },
   hero(b, s) {
     const u = s.suit, draw = () => drawSuit($('suitPrev'), u);
