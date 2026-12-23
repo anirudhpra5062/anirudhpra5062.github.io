@@ -6,7 +6,7 @@
 <title>Capsule: Origins</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=9">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -54,6 +54,7 @@
     <p>You're 18, you just graduated, and life in Halden Bay is completely normal. Superheroes only exist in movies. Then the sky breaks.</p>
     <button id="bContinue" class="primary">Continue</button>
     <button id="bNew">New life</button>
+    <button id="bLives" style="display:none">Lives lived</button>
     <button id="bHelp" class="ghost">How to play</button>
     <div class="dim" id="saveInfo"></div>
   </div>
@@ -62,6 +63,7 @@
 <div id="create" class="screen"><div class="card wide">
   <h2>Who are you?</h2>
   <p class="dim">An ordinary 18-year-old capsule in Halden Bay. Something will happen to you later. Nobody knows what — not even you.</p>
+  <div id="cPlus"></div>
   <label>First name <input id="cName" maxlength="14" value="Alex"></label>
   <div class="lbl">Hoodie</div><div class="swatches" id="cHood"></div>
   <div class="lbl">Eye glow</div><div class="swatches" id="cEyes"></div>
@@ -82,7 +84,7 @@
     <li><b>People are watching.</b> Use powers in front of witnesses and they film it. The news, social media and the government notice. Wear your suit to protect your identity — or don't.</li>
     <li><b>The city needs help.</b> Robberies, fires, crashes and mysteries pop up on your phone. Not all of them are solved with fists.</li>
     <li><b>Riverside Courts.</b> You start as the worst player in the park. Go to the Courts board to play, practice, enter contests and climb six tournaments. Hold <kbd>Space</kbd> to shoot and let go in the green; press <kbd>L</kbd> to leave a game. Your phone's Hoops page tracks your ratings.</li>
-    <li><b>Choices stick.</b> People remember what you said and did. The game saves when you sleep and every few minutes.</li>
+    <li><b>Choices stick.</b> People remember what you did, and what you didn't. Nobody will show you a score. Different people will think different things of you (your phone's World page), and how your life ends grows out of all of it. The game saves when you sleep and every few minutes.</li>
   </ul>
   <p class="dim"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>E</kbd> talk / use / enter car · <kbd>F</kbd> punch · <kbd>Q</kbd> / <kbd>R</kbd> powers · hold <kbd>Mouse</kbd> on some powers · <kbd>G</kbd> suit up · <kbd>Tab</kbd> phone · <kbd>M</kbd> map · <kbd>N</kbd> next goal · <kbd>V</kbd> photo · <kbd>X</kbd> cancel a job</p>
   <p class="dim">Controllers work too: plug one in and press a button. Text size, inverted look and calmer effects are in the pause menu (<kbd>Esc</kbd>).</p>
@@ -100,7 +102,7 @@
   <button id="bResume" class="primary">Resume</button><button id="bSave">Save now</button><button id="bQuit" class="ghost">Save and quit to menu</button>
 </div></div>
 
-<script type="module" src="src/main.js?v=16"></script>
+<script type="module" src="src/main.js?v=18"></script>
 <script src="../../back-button.js"></script>
 </body>
 </html>

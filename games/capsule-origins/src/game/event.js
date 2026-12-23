@@ -54,13 +54,14 @@ export function startEvent() {
     // 27-31 s: back down to the player for the moment the light hits them.
     const rise = smooth(2.5, 11, k) * (1 - smooth(26.5, 30.5, k));
     const hd = Math.atan2(d.x, d.z) + Math.sin(k * 0.07) * 0.22 * rise;          // heading toward the vortex, slow drift
-    const back = lerp(8, 4.5, smooth(20, 32, k)) + rise * 170;
-    camPos.set(base.x - Math.sin(hd) * back, base.y + 2.1 + (EV.lift || 0) + rise * 210, base.z - Math.cos(hd) * back);
-    const pitch = lerp(lerp(0.12, 0.62, smooth(0.5, 3, k)), 0.2, rise);           // radians above the horizon
+    // up first, then back (and the reverse on the way down), so the camera never passes through a tower
+    const up1 = smooth(2.5, 7.5, k) * (1 - smooth(28.2, 30.6, k)), away = smooth(6.4, 11, k) * (1 - smooth(26, 28.6, k)), back = lerp(8, 4.5, smooth(20, 32, k)) + away * 170;
+    camPos.set(base.x - Math.sin(hd) * back, base.y + 2.1 + (EV.lift || 0) + up1 * 222, base.z - Math.cos(hd) * back);
+    const pitch = lerp(lerp(0.12, 0.62, smooth(0.5, 3, k)), 0.08, rise);           // radians above the horizon
     look.set(camPos.x + Math.sin(hd) * Math.cos(pitch) * 100, camPos.y + Math.sin(pitch) * 100, camPos.z + Math.cos(hd) * Math.cos(pitch) * 100);
     if (k > 29) look.lerp(up.set(base.x, base.y + 1.4, base.z), smooth(29, 31, k));
     camera.position.copy(camPos); if (CAM.shake > 0) { camera.position.x += (Math.random() - 0.5) * CAM.shake; camera.position.y += (Math.random() - 0.5) * CAM.shake; CAM.shake = Math.max(0, CAM.shake - dt); }
-    camera.lookAt(look); camera.fov = lerp(camera.fov, rise > 0.3 ? 62 : 55, dt); camera.updateProjectionMatrix();
+    camera.lookAt(look); camera.fov = lerp(camera.fov, rise > 0.3 ? 80 : 55, dt * 1.4); camera.updateProjectionMatrix();
   };
 }
 export function updateEvent(dt, t) {
@@ -78,7 +79,7 @@ export function updateEvent(dt, t) {
   once(21, () => { cineText('Things begin to <b>fall</b> out of the sky.'); for (let i = 0; i < 9; i++) setTimeout(() => { const tg = new THREE.Vector3((Math.random() - 0.5) * HALF * 3, 0, (Math.random() - 0.5) * HALF * 3); meteor(tg, () => { play.boom(); CAM.shake = 0.25; }, [0xffc8a0, 0xb8a0ff, 0x7affd0, 0x8ab8ff][i % 4]); }, i * 450); });
   once(25, () => { broadcast('THIS IS AN EMERGENCY ACTION NOTIFICATION.\n\nA WORLDWIDE ATMOSPHERIC EVENT IS IN PROGRESS.\nREMAIN INDOORS. STAY AWAY FROM WINDOWS.\nDO NOT ATTEMPT TO TRAVEL.\n\nTHIS IS NOT A TEST.'); play.eas(); });
   once(29, () => { broadcast(null); const o = sc.origin;
-    cineText({ cosmic: 'A thread of starlight falls from the eye of the storm. Straight at you.', relic: 'The ground beneath the city exhales green light. It reaches for you.', quantum: 'Across town the Kessler Lab flashes blue. A ring of light races through the streets — through you.', nano: 'A silver mist rolls in from the port, glittering in the dark. You breathe it in.' }[o]);
+    cineText({ cosmic: 'A thread of starlight falls from the eye of the storm. Straight at you.', relic: 'The ground beneath the city exhales green light. It reaches for you.', quantum: 'Across town the Kessler Lab flashes blue. A ring of light races through the streets — through you.', nano: 'A silver mist rolls in from the port, glittering in the dark. You breathe it in.', echo: 'The light finds somebody standing where you are standing. They look up. They have your face. Then there is only you.' }[o]);
     const c = ORIGINS[o].color; if (o === 'cosmic') bolt(new THREE.Vector3(P.pos.x, 600, P.pos.z - 50), P.pos.clone(), 1.2); else flashScreen(0.3, 900);
     document.getElementById('flash').style.background = '#' + c.toString(16).padStart(6, '0'); play.beam(); CAM.shake = 0.6; });
   once(32, () => { flashScreen(1, 3000); play.boom(); P.anim = 'down'; });

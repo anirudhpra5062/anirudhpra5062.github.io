@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { pick, clamp } from '../engine/core.js';
 import { play, setMood, loop } from '../engine/audio.js';
-import { S, ORIGINS, POWERS, PEOPLE, rel, flag, has, choose } from './state.js';
+import { S, ORIGINS, POWERS, PEOPLE, rel, flag, has, choose, think, track } from './state.js';
 import { LOC, CITY } from '../world/city.js';
 import { P, placePlayer, hurt } from './player.js';
 import { ACTORS, spawnActor, removeActor, hitActor } from './actors.js';
@@ -17,7 +17,11 @@ import { msg, news, post, journal } from '../ui/phone.js';
 const s = () => S.cur, O = () => ORIGINS[s().origin];
 export const ST = { allyA: null, villain: null, fightOn: false };
 
-const ALLY = {
+export const ALLY = {
+  lamp: { at: 'park', look: { outfit: 'coat', coat: 0x4a4038, hoodie: 0xffd8a0, pants: 0x2a2420, eyes: 0xffe8c0 },
+    contact: 'You\'ll delete this. You always do, and then you come anyway. Riverside Park, by the trees. I\'ll have the lamp lit. It\'s good to see you again. It\'s good to see you for the first time.',
+    talk: [['lamp', 'Sit. No, the other side, you hate the sun in your eyes. …Ah. You don\'t know that yet.'], ['lamp', 'Nothing hit you that night. The others were struck, or chosen, or infected. You were returned. You have lived this week more times than I have fingers.'], ['lamp', 'You step between places because you have already been in both of them. And the light that covers you? That\'s everybody you were, standing around you with their arms linked.']],
+    second: 'A glass falls off the counter. You flinch, and a shell of rose light closes over you. The glass lands on it, and rolls, and doesn\'t break.' },
   amara: { at: 'uni', look: { outfit: 'coat', coat: 0xe8e0d0, hoodie: 0xffd27a, pants: 0x3a3a4a, eyes: 0xffe0a0 },
     contact: 'This is Dr. Amara Osei, astrophysics, Halden U. During the Event my detectors recorded a beam that hit Market Street — and then followed someone home. You. Please come to the university. I can help.',
     talk: [['amara', 'You came. Good. Sit — or float, whichever you prefer. I\'m joking. Mostly.'], ['amara', 'During the Event, the vortex released a burst of high-energy particles. Most of it scattered. One thread of it — a very concentrated one — struck you.'], ['amara', 'Your body isn\'t rejecting it. It\'s <b>storing</b> it. Light, heat, lift. Cosmic radiation, living in a person. I\'ve never seen anything like it.']],
@@ -35,7 +39,11 @@ const ALLY = {
     talk: [['rhea', 'You look normal. That\'s good. Stay looking normal.'], ['rhea', 'LANTERN built a swarm of microscopic machines. Medical, they told Congress. Weapons, they told each other. When the Event killed the power, the containment failed.'], ['rhea', 'The nanites chose you. They\'re rebuilding you — your nerves carry current now. And they\'ll make your legs stronger, too. Gage will want his property back.']],
     second: 'You jump off the porch step without thinking and land on the roof. The nanites hum under your skin like a happy cat.' },
 };
-const VILLAIN = {
+export const VILLAIN = {
+  mirror: { name: 'The Other You', look: { outfit: 'coat', coat: 0x1a1018, hoodie: 0xff9ad8, pants: 0x100a10, eyes: 0xff9ad8 }, hp: 290,
+    case: { title: 'Somebody with your face', intro: 'Three people say you robbed them last night. You were asleep. They all describe your hoodie. They all say you looked sad.', clues: [['evidence', 'uni', 'A student card with your photo', 'It\'s yours. The photo is yours. The date of issue is next year.'], ['witness', 'cafe', 'Ask the barista', 'Barista', 'You came in at two in the morning and ordered for four people and sat there until it went cold. You tipped me and said "sorry about the pier". What about the pier?'], ['cctv', 'store', 'Quik Stop camera', { figure: '#5a2a4a', eyes: '#ff9ad8', time: '02:41', note: 'It\'s you. You look straight at the camera. You mouth a word: NINE.' }]],
+      q: 'Who is doing this, and where are they waiting?', opts: ['A stranger in a mask, at the Arena', 'Another you, at Pier 9', 'Nobody. You\'re sleepwalking'], ans: 1 },
+    motive: 'You always look so surprised. I went back for them once and I lost. I ran once and I lost. I\'ve been all of you, and I\'m the one it left behind. Trade with me. One life. Just let me have breakfast.' },
   hale: { name: 'Victor Hale', look: { outfit: 'coat', coat: 0x1a1a1a, hoodie: 0xffd27a, pants: 0x111111, eyes: 0xffc84a, body: 0xd8d8d8 }, hp: 280,
     case: { title: 'The observatory break-in', intro: 'Someone broke into the university observatory and stole Dr. Osei\'s readings of the beam that hit you.', clues: [['evidence', 'uni', 'Crate stamped HALE BIOMED', 'An empty equipment crate, stencilled HALE BIOMED · PRIORITY. The lock was opened with a keycard, not forced.'], ['witness', 'cafe', 'Ask the night guard', 'Guard', 'Black van, two guys in lab coats. Real polite. Said they were "collecting for Mr. Hale\'s foundation". Drove off toward the port.'], ['cctv', 'bank', 'Bank camera across the street', { van: '#222', text: 'HALE', time: '02:14', note: 'A black van heads east toward the docks.' }]],
       q: 'Who took the readings, and where?', opts: ['OAE agents, to their downtown office', 'Victor Hale\'s people, to the Pier 9 warehouse', 'Kessler Lab, to keep it quiet'], ans: 1 },
@@ -63,7 +71,7 @@ export async function afterEvent() {
   else if (c === 2) { rel('mom', 2); rel('dev', 3, 'Asked if he was okay after the Event'); await say('mom', 'They\'re fine. Dev called four times. Call him back before he drives over.'); }
   else await say('mom', 'Okay. Okay. I\'m on shift — the hospital is chaos. Stay inside today if you can.');
   const o = sc.origin, first = O().powers[0];
-  const text = { cosmic: 'You trip on the porch step — and don\'t fall. You hang there, an inch above the concrete, for one long, silent second. Then you drop.', relic: 'Your phone slides across the porch railing into your open hand. You didn\'t touch it.', quantum: 'A bird takes off from the fence and the world goes thick, like syrup. You watch its wings beat once. Twice. Then everything snaps back.', nano: 'You touch the door handle and a blue spark cracks between your fingers. The porch light bursts. Your fingertips are buzzing.' }[o];
+  const text = { cosmic: 'You trip on the porch step — and don\'t fall. You hang there, an inch above the concrete, for one long, silent second. Then you drop.', relic: 'Your phone slides across the porch railing into your open hand. You didn\'t touch it.', quantum: 'A bird takes off from the fence and the world goes thick, like syrup. You watch its wings beat once. Twice. Then everything snaps back.', nano: 'You touch the door handle and a blue spark cracks between your fingers. The porch light bursts. Your fingertips are buzzing.', echo: 'You reach for the door. You are already on the other side of it. Behind you, through the glass, there is an afterimage of you, still reaching.' }[o];
   await say('You', text, ['…What was that?'], 'the morning after');
   grant(first); flag('awakened'); sc.story = 1; EM.nextT = 150;
   journal('Something is happening to me. I need to figure out what — somewhere nobody can see.');
@@ -79,8 +87,8 @@ export function goals() {
   if (sc.story === 3) out.push({ t: 'Grow your powers: practice in your backyard, or answer an emergency', at: 'home' }, sc.flags.suitUnlocked ? { t: 'Design your suit: open your phone (Tab), then Hero', done: sc.suit.made } : { t: 'Buy a sewing kit at Bayfront Mall to make a suit', at: 'mall' });
   if (sc.story === 4) out.push({ t: `Investigate: ${VILLAIN[o.villain].case.title}`, at: nextClue() });
   if (sc.story === 5) out.push(ST.fightOn && ST.villain ? { t: `Defeat ${VILLAIN[o.villain].name}`, at: { x: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.x, z: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.z, name: ST.goons.some(g => g.state !== 'down') ? 'Henchman' : VILLAIN[o.villain].name, icon: '⚔' } } : { t: 'Go to the Pier 9 warehouse (after 20:00)', at: 'pier9' });
-  if (sc.story >= 6) out.push({ t: 'Chapter 1 complete. The city is yours to protect.' });
-  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3) out.push({ t: `Decide whether to tell Mom the truth (${sc.hour >= 9 && sc.hour < 17.5 ? 'on shift at Halden General' : 'at home'})`, at: (sc.hour >= 9 && sc.hour < 17.5) ? 'hospital' : 'home' });
+  if (sc.story >= 6 && ST.more) out.push(...ST.more());
+  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3 && !sc.done['momAsk' + sc.day]) out.push({ t: `Decide whether to tell Mom the truth (${sc.hour >= 9 && sc.hour < 17.5 ? 'on shift at Halden General' : 'at home'})`, at: (sc.hour >= 9 && sc.hour < 17.5) ? 'hospital' : 'home' });
   if (EM.cur) out.unshift({ t: '🚨 ' + EM.cur.title, at: nextClue() || { x: EM.cur.x, z: EM.cur.z, name: EM.cur.title } });
   return out;
 }
@@ -91,13 +99,14 @@ export function updateStory(dt) {
   if (sc.story === 3 && !sc.powers[o.powers[1]] && (tier(o.powers[0]) >= 2 || sc.day >= 6)) { grant(o.powers[1], true); toast(ALLY[o.ally].second, 'gold', 9000); setTimeout(() => toast(`New ability: <b>${POWERS[o.powers[1]].name}</b> — ${POWERS[o.powers[1]].desc}`, 'gold', 9000), 1200); journal(ALLY[o.ally].second); }
   if (sc.story === 3 && sc.powers[o.powers[1]] && (sc.emerg.done >= 2 || sc.day >= 7) && !EM.cur) { sc.story = 4; villainMoves(); }
   if (sc.story === 4 && !EM.story && !EM.cur) villainMoves(true);   // a loaded save picks the case back up, clues and all
+  if (sc.story >= 6 && !sc.flags.ch1Seen && sc.ending && !UI.open) flag('ch1Seen');   // lives saved before there was a Chapter 2
   if (sc.story === 5) { marker('story', LOC.pier9.x, LOC.pier9.z, '#b8a0ff'); if (!ST.fightOn && !ST.won && !UI.cine && (sc.hour >= 20 || sc.hour < 4) && Math.hypot(P.pos.x - LOC.pier9.x, P.pos.z - LOC.pier9.z) < 30) confrontation(); }
-  if (ST.fightOn) updateFight(dt);
+  if (ST.fightOn && !ST.saga) updateFight(dt);
 }
 function allyPresence() {
   const o = O(), id = o.ally, at = ALLY[id].at, L = at === 'park' ? { x: LOC.court.x + 8, z: LOC.court.z - 6 } : LOC[at], h = s().hour;
   if (!ST.allyA) { ST.allyA = spawnActor({ x: L.x + 2, z: L.z + 0.6, tag: PEOPLE[id].name, look: ALLY[id].look, id, hidden: true }); LIFE.people[id] = ST.allyA; }
-  const a = ST.allyA; if (a.busy) return; const here = h >= 9 && h < 21 && !((s().story === 4 || s().story === 5) && id !== 'amara' && id !== 'calder');
+  const a = ST.allyA; if (a.busy) return; const here = h >= 9 && h < 21 && !((s().story === 4 || s().story === 5) && !['amara', 'calder', 'lamp'].includes(id));
   if (here) { if (a.hidden) a.pos.set(L.x + 2, 0, L.z + 0.6); a.hidden = false; a.face = P.pos; if (s().story === 2) marker('story', a.pos.x, a.pos.z, '#ffc84a'); } else a.hidden = true;
 }
 export async function allyTalk() {
@@ -112,8 +121,8 @@ export async function allyTalk() {
 }
 function villainMoves(again) {
   const sc = s(), o = O(), V = VILLAIN[o.villain], C = V.case; EM.story = true;
-  if (!again) msg(PEOPLE[o.ally].full, { cosmic: 'Someone broke into the observatory. They took everything I had on you. Please be careful.', relic: 'The chamber is empty. Someone cleaned out the dig. I\'m scared for you.', quantum: '(no new messages from Theo)', nano: '(no new messages from Rhea)' }[sc.origin]);
-  if (!again) news({ cosmic: 'Break-in at the Halden University observatory', relic: 'Thieves loot historic dig site at Harbor Line', quantum: 'Kessler Lab grad student reported missing', nano: 'Shots reported near Riverside Park overnight' }[sc.origin], 'Police have no suspects.');
+  if (!again) msg(PEOPLE[o.ally].full, { cosmic: 'Someone broke into the observatory. They took everything I had on you. Please be careful.', relic: 'The chamber is empty. Someone cleaned out the dig. I\'m scared for you.', quantum: '(no new messages from Theo)', nano: '(no new messages from Rhea)', echo: 'They\'re early this time. They\'re never this early. Don\'t talk to anybody who looks like you.' }[sc.origin]);
+  if (!again) news({ cosmic: 'Break-in at the Halden University observatory', relic: 'Thieves loot historic dig site at Harbor Line', quantum: 'Kessler Lab grad student reported missing', nano: 'Shots reported near Riverside Park overnight', echo: 'Robberies across the city; victims describe the same teenager' }[sc.origin], 'Police have no suspects.');
   const at = k => k === 'court' ? { x: LOC.court.x + 6, z: LOC.court.z - 6 } : { x: LOC[k].x + (Math.random() - 0.5) * 3, z: LOC[k].z + 0.5 };
   startCase({ id: 'story', tag: 'story', again, title: C.title, intro: C.intro,
     clues: C.clues.map(c => { const p = at(c[1]); return c[0] === 'witness' ? { kind: 'witness', x: p.x, z: p.z, label: c[2], who: c[3], text: c[4] } : c[0] === 'cctv' ? { kind: 'cctv', x: p.x, z: p.z, label: c[2], cctv: c[3] } : { kind: 'evidence', x: p.x, z: p.z, label: c[2], text: c[3] }; }),
@@ -124,7 +133,7 @@ function villainMoves(again) {
 async function confrontation() {
   const sc = s(), o = O(), V = VILLAIN[o.villain]; ST.fightOn = true; unmark('story'); if (P.car && LIFE.leaveCar) LIFE.leaveCar(); setMood('tense');
   const hostage = sc.flags.knows_mom || sc.revealed ? 'mom' : sc.rel.dev.v >= 30 ? 'dev' : 'jordan';
-  const hostageA = { cosmic: hostage, relic: hostage, quantum: 'theo', nano: 'rhea' }[sc.origin];
+  const hostageA = { cosmic: hostage, relic: hostage, quantum: 'theo', nano: 'rhea', echo: hostage }[sc.origin];
   ST.hostageId = hostageA; const c0 = CITY.pier9;
   const vil = spawnActor({ x: c0.x, z: c0.z - 8, tag: V.name, tagCol: '#ff8a80', look: V.look, team: 'bad', hp: V.hp, speed: 2.6 }); ST.villain = vil; vil.boss = true;
   const hA = hostageA === 'mom' || hostageA === 'dev' || hostageA === 'jordan' ? LIFE.people[hostageA] : (ST.allyA || spawnActor({ x: 0, z: 0, tag: PEOPLE[hostageA].name, look: ALLY[hostageA].look }));
@@ -167,6 +176,7 @@ async function endFight() {
   const pick4 = ['police', 'oae', 'expose', 'free'][c]; choose('villain', pick4); flag('villainFate', pick4);
   const lines = { police: [['ortiz', `${V.name}, you\'re under arrest. …And you. I don\'t know who you are under that thing. But thank you.`]], oae: [['OAE agent', 'We\'ll take it from here. And we\'ll be in touch with you, too. Soon.', ['…'], 'Office of Anomalous Events']], expose: [['kira', `This is Kira Vance, live from Pier 9. Behind me: ${V.name}, and the person this city has been calling ${heroName()}.`]], free: [[V.name, 'Mercy. How quaint. You\'ll regret this.', ['…'], 'leaving']] };
   await talk(lines[pick4]);
+  think('police', { police: 14, oae: 0, expose: 4, free: -12 }[pick4]); think('gov', { police: -2, oae: 18, expose: -6, free: -10 }[pick4]); think('press', pick4 === 'expose' ? 18 : 0); think('under', pick4 === 'free' ? 8 : -4);
   if (pick4 === 'police') { sc.approval += 8; rel('ortiz', 10, 'Handed a villain to the police'); }
   if (pick4 === 'oae') { sc.approval += 2; sc.agents += 2; }
   if (pick4 === 'expose') { sc.approval += 6; sc.heat += 30; rel('kira', 15, 'Gave her the story of the year'); }
@@ -191,9 +201,9 @@ async function ending() {
     peace: ['A FRAGILE PEACE', 'The city doesn\'t know what to think of you yet. Neither do you. The truce between the powered, the police and the OAE holds — for now.'] }[end];
   news('CHAPTER 1: ' + E[0], E[1]); journal('Chapter 1 ended: ' + E[0] + '. ' + E[1]); ticker('HB7 · ' + E[0]);
   await new Promise(r => openPanel(`<div class="tag">CHAPTER 1 COMPLETE · ${ORIGINS[sc.origin].name.toUpperCase()}</div><h2 style="font-size:30px">${E[0]}</h2><p>${E[1]}</p>
-    ${lawLine(sc)}<p class="dim">Your choices: ${choicesText(sc)}</p><p class="dim">Approval ${Math.round(clamp(sc.approval, -100, 100))} · Buzz ${Math.round(sc.heat)} · Identity ${sc.revealed ? 'public' : 'secret'} · Rescues ${sc.emerg.done}</p>
-    <p>Every new life rolls a different hidden origin, with different powers, allies and villains. This life keeps going — the city still needs you.</p><button class="primary" id="endOk">Keep playing</button>`, p => { document.getElementById('endOk').onclick = () => closePanel(); }, r));
-  setMood('night');
+    ${lawLine(sc)}<p class="dim">Your choices: ${choicesText(sc)}</p>
+    <p>That was only the beginning. People have started to have opinions about you, and they don\'t agree. What you do next will decide more than you can see.</p><button class="primary" id="endOk">Chapter 2: Fallout</button>`, p => { document.getElementById('endOk').onclick = () => closePanel(); }, r));
+  setMood('night'); flag('ch1Seen');
 }
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 
@@ -204,7 +214,7 @@ export function initStoryTalk() {
     if (!sc.flags.knows_mom && sc.story >= 3 && !sc.done['momAsk' + sc.day]) { sc.done['momAsk' + sc.day] = 1;
       const c = await say('mom', 'You\'ve been out every night. You come home with scratches and a weird smile. Is there something you need to tell me?', ['Tell her the truth.', '"It\'s nothing. Just stuff with Dev."', '"I can\'t. Not yet. I\'m sorry."']);
       if (c === 0) { flag('knows_mom'); choose('toldMom', 'yes'); rel('mom', 12, 'Trusted her with the truth'); await talk([['mom', '…'], ['mom', 'Show me. …Oh. Oh my God.'], ['mom', 'Okay. Rule one: you call me every night. Rule two: you don\'t die. Those are the only rules. I love you.']]); }
-      if (c === 1) { choose('toldMom', 'lied'); rel('mom', -4, 'Lied to her'); await say('mom', 'Okay. If you say so.'); }
+      if (c === 1) { track('lies'); choose('toldMom', 'lied'); rel('mom', -4, 'Lied to her'); await say('mom', 'Okay. If you say so.'); }
       if (c === 2) { choose('toldMom', 'notyet'); rel('mom', 2, 'Asked for time'); await say('mom', 'Okay. When you\'re ready. I\'m not going anywhere.'); } return; }
     await say('mom', pick(sc.flags.knows_mom ? ['Did you eat? Superheroes eat.', 'I saw you on the news. Wear a jacket, it\'s cold up there.', 'The ER was full of people who saw "the hero". You\'re good for business, apparently.'] : ['The hospital is chaos since the Event. Be careful out there.', 'Everyone at work is talking about that masked person. Can you imagine?', 'Eat something.']));
   };
@@ -212,7 +222,7 @@ export function initStoryTalk() {
     if (!sc.done.devAfter) { sc.done.devAfter = 1; const c = await say('dev', 'Bro. BRO. You fainted in front of half of Market Street. On my birthday. That\'s the most dramatic thing you\'ve ever done.', ['"Sorry for ruining your birthday."', '"Ha. You okay though?"']); rel('dev', c ? 4 : 2); await say('dev', 'Honestly? Best birthday ever. The sky literally exploded. Nobody\'s topping that.'); return; }
     if (!sc.flags.knows_dev && sc.heat > 20 && !sc.done.devSus) { sc.done.devSus = 1; const c = await say('dev', `Okay, weird question. That "${heroName()}" video near Maple Heights? The way they walk… it looks exactly like you. That's crazy, right?`, ['Tell him the truth.', '"Ha. Crazy. I wish."']);
       if (c === 0) { flag('knows_dev'); rel('dev', 10, 'Trusted him with the secret'); await talk([['dev', '…'], ['dev', 'I KNEW IT. I KNEW IT!! Okay. Okay. I\'m cool. I\'m so cool. Can I be your guy in the chair? Every hero needs a guy in the chair.']]); }
-      else { rel('dev', -2, 'Dodged his question'); await say('dev', 'Yeah. Crazy. …Yeah.'); } return; }
+      else { track('lies'); rel('dev', -2, 'Dodged his question'); await say('dev', 'Yeah. Crazy. …Yeah.'); } return; }
     await say('dev', pick(['Courts later? Or are you too busy being mysterious.', 'Mom says you look tired. My mom. Not yours. Everyone\'s mom.', sc.flags.knows_dev ? 'I made you a hero playlist. Track one is the Harbors theme. You\'re welcome.' : 'Everyone\'s talking about the masked person. Wish I had powers. I\'d dunk.']));
   };
   LIFE.jordanPost = async () => { const sc = s();
@@ -221,7 +231,7 @@ export function initStoryTalk() {
     await say('jordan', pick(['Did you see the new footage? It\'s blurry but SO cool.', 'Class/work is impossible to focus on. The sky is still green at night!', 'You\'ve been weird lately. Good weird? I can\'t tell.']));
   };
   LIFE.talkExtra = async (id) => { const sc = s();
-    if (id === O().ally) return allyTalk();
+    if (LIFE.sagaTalk && await LIFE.sagaTalk(id)) return; if (id === O().ally) return allyTalk();
     if (id === 'kira') { if (!sc.rel.kira.met) { rel('kira', 0); await say('kira', 'Kira Vance, HB7. You live in Maple Heights? You\'ve seen the videos. Seen anything yourself?', ['"Nothing. Sorry."', '"Maybe."']); return; }
       if (sc.suitOn && sc.heat >= 20) { const c = await say('kira', `You're… ${heroName()}. On my sidewalk. Okay. Stay calm, Kira. Would you do an interview? Live? The city is terrified and fascinated. Give them something.`, ['Interview in the suit. Tell the city you\'re here to help.', 'Take off the mask. Live. Go public.', '"No comment."']);
         if (c === 0) { sc.approval += 6; sc.publicName = sc.suit.name || heroName(); sc.heat += 10; rel('kira', 10, 'Gave a masked interview'); news(`${heroName()} speaks: "I'm here to help."`, 'An exclusive masked interview with HB7\'s Kira Vance.'); journal('Did a live interview in the suit. My hands were shaking.'); }

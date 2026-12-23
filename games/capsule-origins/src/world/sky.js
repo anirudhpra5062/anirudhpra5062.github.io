@@ -7,7 +7,7 @@ import { CITY } from './city.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
 
-export const ENV = { cover: 0.25, gloom: 0, fogK: 0, wind: 0.35, windDir: 0.6, wet: 0, rain: 0, hour: 8, aurora: 0, vortex: 0, cracks: 0, blackout: 0, flash: 0, tint: 0, night: 0, lightK: 1 };
+export const ENV = { boost: 0, cover: 0.25, gloom: 0, fogK: 0, wind: 0.35, windDir: 0.6, wet: 0, rain: 0, hour: 8, aurora: 0, vortex: 0, cracks: 0, blackout: 0, flash: 0, tint: 0, night: 0, lightK: 1 };
 const VORTEX = new THREE.Vector3(60, 250, -340).normalize(); // about 36° up: high enough to tower over the city, low enough to frame with it
 
 const skyU = { sunDir: { value: new THREE.Vector3() }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, night: { value: 0 }, aurora: { value: 0 }, vortex: { value: 0 }, cracks: { value: 0 }, time: { value: 0 }, vdir: { value: VORTEX }, flash: { value: 0 }, cover: { value: 0.25 }, gloom: { value: 0 }, wind: { value: 0.35 } };
@@ -146,7 +146,7 @@ export function updateSky(dt, t, focus) {
   const ld = sd.y > -0.05 ? sd : tmpL.set(-sd.x, -sd.y, -sd.z);
   sun.position.set(focus.x + ld.x * 300, focus.y + Math.max(0.15, ld.y) * 300, focus.z + ld.z * 300); sun.target.position.set(focus.x, focus.y, focus.z);
   sun.intensity = Math.max(sunI * (1 - gl * 0.72), night * 0.25 * (1 - gl * 0.6) + ENV.aurora * 0.15) * ENV.lightK; sun.color.set(sd.y < 0.2 && sd.y > -0.05 ? 0xffb080 : night > 0.5 ? 0x8aa0ff : 0xfff4e8);
-  hemi.intensity = (hemiI + ENV.aurora * 0.12) * ENV.lightK; hemi.color.copy(cT).lerp(cA.set(0xffffff), 0.5);
+  hemi.intensity = (hemiI + ENV.aurora * 0.12) * ENV.lightK * (1 + ENV.boost * Math.min(1, Math.max(0, 0.15 - sd.y) * 5)); hemi.color.copy(cT).lerp(cA.set(0xffffff), 0.5);
   if (ENV.aurora > 0) hemi.color.lerp(cA.set(0x9a7aff), ENV.aurora * 0.3);
   scene.fog.color.copy(cH).lerp(cT, 0.3); if (ENV.fogK > 0) scene.fog.color.lerp(cA.setRGB(0.62, 0.66, 0.7).multiplyScalar(1 - night * 0.8), ENV.fogK * 0.7);
   scene.fog.near = 120 * (1 - ENV.fogK * 0.97) * (1 - gl * 0.3); scene.fog.far = 620 * (1 - ENV.fogK * 0.86) * (1 - gl * 0.25); renderer.toneMappingExposure = expo + ENV.flash * 0.8;

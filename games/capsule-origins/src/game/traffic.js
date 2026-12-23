@@ -4,6 +4,7 @@
 // and buses stop at their stops. How many cars are out follows the hour: rush hour jams, empty streets at 3am.
 // Also: parked cars, emergency dispatch, thrown cars, and the family car you can drive.
 import * as THREE from 'three';
+import { track } from './state.js';
 import { scene, clamp, lerp, angDiff, time } from '../engine/core.js';
 import { collide, groundAt } from '../engine/phys.js';
 import { X, N, HALF, CITY } from '../world/city.js';
@@ -351,7 +352,7 @@ function stepThrown(c, dt) {
     if (c.vel.length() < 0.6) { c.thrown = false; c.wrecked = true; c.traffic = false; c.m.rotation.x = Math.round(c.m.rotation.x / Math.PI) * Math.PI; c.m.rotation.z = Math.round(c.m.rotation.z / Math.PI) * Math.PI; if (TRAFFIC.onAccident) TRAFFIC.onAccident(c.pos.x, c.pos.z, 'wreck'); } }
   c.m.position.copy(c.pos);
 }
-export function throwCar(c, vel) { c.thrown = true; c.traffic = false; c.parked = false; c.held = false; c.turn = null; c.vel = vel.clone(); c.spin = new THREE.Vector3((Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4); }
+export function throwCar(c, vel) { if (!c.thrown) track('wreckage'); c.thrown = true; c.traffic = false; c.parked = false; c.held = false; c.turn = null; c.vel = vel.clone(); c.spin = new THREE.Vector3((Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4); }
 
 export function nearestCar(x, z, r = 3.5, filter) { let best = null, bd = r; for (const c of CARS) { if (filter && !filter(c)) continue; const d = Math.hypot(c.pos.x - x, c.pos.z - z); if (d < bd) { bd = d; best = c; } } return best; }
 export { LANE, CURB, STOP, idx };

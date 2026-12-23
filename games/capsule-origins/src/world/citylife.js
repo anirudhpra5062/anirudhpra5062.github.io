@@ -12,6 +12,7 @@ import { scene, rng, clamp, angDiff, pick } from '../engine/core.js';
 import { addSolid, near } from '../engine/phys.js';
 import { canvasTex } from '../engine/tex.js';
 import { X, Z, N, B, D, HALF, CITY, LOC, STATIONS } from './city.js';
+import { skyAt } from './skyline.js';
 import { ENV } from './sky.js';
 import { CROWD, incident } from '../game/crowd.js';
 import { TRAFFIC, CARS, dispatch, pullOver, lanePt } from '../game/traffic.js';
@@ -236,7 +237,7 @@ function landmarks() {
     crane = { g, trolley, cable, hook, blink, H, a: 0, target: 1, t: 0, drop: 20 }; }
   // rooftops: water tanks, AC units, solar panels, antennas and a few rooftop gardens
   for (const R of CITY.roofs || []) {
-    const w = R.x1 - R.x0, d = R.z1 - R.z0; if (w < 9 || d < 9) continue; const q = r(), cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, y = R.h + 0.02;
+    const w = R.x1 - R.x0, d = R.z1 - R.z0; if (w < 9 || d < 9 || R.base) continue; const q = r(), cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, y = R.h + 0.02;
     if (q < 0.28) { const g = []; for (let k = 0; k < 2 + (r() * 3 | 0); k++) g.push(bx(1.4, 1.0, 1.0, (r() - 0.5) * (w - 4), 0.5, (r() - 0.5) * (d - 4), 0xb8bcc0), bx(0.9, 0.05, 0.9, 0, 1.02, 0, 0x2a2c30)); place('det', g, cx, cz, 0, y); }
     else if (q < 0.42) { const lx = (r() - 0.5) * (w - 5), lz = (r() - 0.5) * (d - 5); place('det', [cy(1.4, 1.4, 2.6, lx, 3.3, lz, 0x8a6a4a, 12), col(new THREE.ConeGeometry(1.5, 0.8, 12).translate(lx, 5.0, lz), 0x5a4a3a), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => bx(0.15, 2, 0.15, lx + a, 1, lz + b, 0x3a3e44))], cx, cz, 0, y); }
     else if (q < 0.54 && R.h < 50) { const g = []; for (let a = -1; a <= 1; a += 2) g.push(bx(w - 3, 0.6, 1.0, 0, 0.3, a * (d / 2 - 1.8), 0x7a5a3a), bx(w - 3.2, 0.1, 0.9, 0, 0.62, a * (d / 2 - 1.8), 0x3a2a1a));
@@ -285,7 +286,7 @@ function makeBirds() {
   const n = 4 * 14 + 36, mk = g => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; };
   const B = mk(body), WL = mk(wingG), WR = mk(wingG.clone().scale(-1, 1, 1));
   const list = [], colr = new THREE.Color();
-  const flocks = [{ x: HALF + 60, z: 0, y: 26, r: 70, gull: true }, { x: 0, z: HALF + 40, y: 22, r: 90, gull: true }, { x: X(1) + 36, z: Z(2) + 36, y: 30, r: 55 }, { x: X(3), z: Z(1), y: 45, r: 80 }];
+  const flocks = [{ x: HALF + 60, z: 0, y: 26, r: 70, gull: true }, { x: 0, z: HALF + 40, y: 22, r: 90, gull: true }, { x: X(1) + 36, z: Z(2) + 36, y: 30, r: 55 }, { x: X(3), z: Z(3), y: 45, r: 80 }];
   flocks.forEach((f, k) => { for (let q = 0; q < 14; q++) list.push({ fl: f, ph: q * 0.45 + k, rr: f.r * (0.8 + Math.random() * 0.4), dy: (Math.random() - 0.5) * 6, sp: 0.18 + Math.random() * 0.05, gull: f.gull }); });
   // pigeons where people gather
   const spots = [[X(1) + 36, Z(1) + 36], [X(2) + 30, Z(2) + 6.5], [X(3) + 34, Z(1) + 6.5], [X(1) + 36, Z(2) + 30], [X(3) + 20, Z(2) + 6.5], [X(2) + 36, Z(1) + 36]];
@@ -393,7 +394,7 @@ function stepAir(dt, t, focus) {
   heliNear = 999;
   for (const a of air) {
     if (a.kind === 'heli') { a.a += a.sp * dt * (a.police && LIFE.policeCall ? 1.6 : 1); let cx = a.cx, cz = a.cz; if (a.police && LIFE.policeCall) { cx = LIFE.policeCall.x; cz = LIFE.policeCall.z; } a.ox = (a.ox ?? cx) + (cx - (a.ox ?? cx)) * Math.min(1, dt * 0.2); a.oz = (a.oz ?? cz) + (cz - (a.oz ?? cz)) * Math.min(1, dt * 0.2);
-      const rad = a.police && LIFE.policeCall ? 60 : a.rad, x = a.ox + Math.cos(a.a) * rad, z = a.oz + Math.sin(a.a) * rad, y = a.alt + Math.sin(t * 0.3) * 4;
+      const rad = a.police && LIFE.policeCall ? 60 : a.rad, x = a.ox + Math.cos(a.a) * rad, z = a.oz + Math.sin(a.a) * rad, top = skyAt(x, z, 55); a.lift = (a.lift ?? a.alt) + (Math.max(a.alt, top) - (a.lift ?? a.alt)) * Math.min(1, dt * 0.6); const y = a.lift + Math.sin(t * 0.3) * 4;
       a.g.position.set(x, y, z); a.g.rotation.set(0.12, Math.atan2(-Math.sin(a.a) * Math.sign(a.sp), Math.cos(a.a) * Math.sign(a.sp)), -0.18 * Math.sign(a.sp));
       a.rotor.rotation.y += dt * 40; a.tail.rotation.x += dt * 50; a.beacon.visible = (t % 1.2) < 0.15; heliNear = Math.min(heliNear, Math.hypot(x - focus.x, y - focus.y, z - focus.z)); }
     else if (a.kind === 'jet') { a.t += dt / a.dur; if (a.t > 1) resetJet(a); a.g.position.lerpVectors(a.from, a.to, a.t); a.g.lookAt(a.to); a.nav[0].visible = a.nav[1].visible = true; a.nav[2].visible = (t % 1.5) < 0.12; }
@@ -549,7 +550,7 @@ function stepErrands(dt, t, focus, h) {
 // ---------------------------------------------------------------- init and update
 export function initCityLife() {
   streetFurniture(); busStops(); signsAndArt(); landmarks(); makeBirds(); airAndSea();
-  for (const k in buckets) { if (!buckets[k].length) continue; const g = merge(buckets[k]); const m = new THREE.Mesh(g, k === 'det' ? DET : k === 'glow' ? GLOW : GLASS); m.castShadow = k === 'det'; m.receiveShadow = k === 'det'; scene.add(m); buckets[k] = []; }
+  for (const k in buckets) { if (!buckets[k].length) continue; const g = merge(buckets[k]); const m = new THREE.Mesh(g, k === 'det' ? DET : k === 'glow' ? GLOW : GLASS); m.castShadow = k === 'det'; m.receiveShadow = k === 'det'; scene.add(m), (LIFE.still || (LIFE.still = [])).push(m); buckets[k] = []; }
   const park = { x: X(1) + 8 + 28, z: Z(2) + 8 + 28 };
   LIFE.scenes = [
     busker(X(1) + 8 + 34, Z(1) + 8 + 31, Math.PI * 0.75, [10, 21]), busker(LOC.mall.x + 9, LOC.mall.z + 0.6, LOC.mall.face + Math.PI, [11, 22]), busker(STATIONS[1].x, STATIONS[1].z + 7, STATIONS[1].face + Math.PI, [7, 10]), busker(STATIONS[1].x, STATIONS[1].z + 7, STATIONS[1].face + Math.PI, [16.5, 20]),

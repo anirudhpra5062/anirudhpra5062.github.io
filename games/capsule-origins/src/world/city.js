@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { scene, rng } from '../engine/core.js';
 import { Kit, MAT } from '../engine/kit.js';
+import { storefront, tower, uptown, boards, towerBeacons } from './skyline.js';
 import { addSolid } from '../engine/phys.js';
 import { signTex, COURT, canvasTex } from '../engine/tex.js';
 
@@ -70,11 +71,11 @@ export function buildCity() {
   const K = new Kit(CITY.group), r = rng(1234);
   const trees = [], lamps = [];
   // ground beyond the city
-  K.flat(-1400, -1400, 1400, HALF + 6, -0.05, 'grass', 0x8a9a6a);
+  K.flat(-1400, -1400, HALF + 8, HALF + 6, -0.05, 'grass', 0x8a9a6a);
   // beach to the south and the bay to the east
   K.flat(-1400, HALF + 6, HALF + 6, HALF + 70, 0, 'sand');
   K.flat(-1400, HALF + 70, 1600, 1600, -0.6, 'water'); K.flat(HALF + 10, -1400, 1600, HALF + 70, -0.6, 'water');
-  K.box(HALF + 6, -2, -HALF - 20, HALF + 10, 0.4, HALF + 70, 'paint', 0x8a8478, 'paint', 'seawall');
+  K.box(HALF + 6, -2, -1400, HALF + 10, 0.4, HALF + 70, 'paint', 0x8a8478, 'paint', 'seawall');
   // roads: one strip per line, sidewalks along both sides, dashed center line, crosswalks
   for (let i = 0; i <= N; i++) {
     const c = X(i), L0 = -HALF - 8, L1 = HALF + 8;
@@ -94,6 +95,9 @@ export function buildCity() {
     const ctx = { K, r: br, x0, z0, x1, z1, i, j, trees };
     (BLOCKS[d] || BLOCKS.park)(ctx);
   }
+  uptown(K, { X, B, HALF, lamps, trees, parked: (x, z, ry, q) => parkedCar({ r: q }, x, z, ry) }); boards(K, CITY.group, CITY.lit, X, Z); CITY.beacons = towerBeacons().slice();
+  // woods and lone trees on the land around the city, thicker toward the hills
+  { const q = rng(515); for (let k = 0; k < 520; k++) { const x = -390 + q() * 600, z = -400 + q() * 615; if (x > -HALF - 14 && z > -HALF - 14) continue; if (x > X(1) - 16 && z > -HALF - 170) continue; const clump = Math.sin(x * 0.031 + 1) * Math.cos(z * 0.027) + Math.sin((x + z) * 0.013); if (clump < 0.1 && q() < 0.86) continue; trees.push([x, z, 1 + q() * 0.9]); } }
   // street lamp instances
   const n = lamps.length, poleG = new THREE.CylinderGeometry(0.09, 0.12, 6, 8), armG = new THREE.BoxGeometry(0.16, 0.12, 1.6), headG = new THREE.BoxGeometry(0.36, 0.16, 0.7);
   const pole = new THREE.InstancedMesh(poleG, new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.5, metalness: 0.6 }), n), arm = new THREE.InstancedMesh(armG, pole.material, n);
@@ -161,9 +165,10 @@ const BLOCKS = {
       if (r() < 0.18 && !special) { // a plaza with a fountain and benches
         K.geo(new THREE.CylinderGeometry(4, 4.3, 0.6, 24), (lx0 + lx1) / 2, 0.3, (lz0 + lz1) / 2, 0, 'paint', 0xb8b4aa); K.geo(new THREE.CylinderGeometry(3.6, 3.6, 0.05, 24), (lx0 + lx1) / 2, 0.58, (lz0 + lz1) / 2, 0, 'gloss', 0x3a7aa8);
         addSolid((lx0 + lx1) / 2 - 4, 0, (lz0 + lz1) / 2 - 4, (lx0 + lx1) / 2 + 4, 0.6, (lz0 + lz1) / 2 + 4); treeRow(ctx, lx0 + 2, lz0 + 2, lx1 - 2, lz0 + 2, 3); CITY.props.push({ kind: 'bench', x: lx0 + 4, z: lz1 - 3 }); return; }
-      const h = Math.max(18, (20 + r() * 90) * hs), fac = ['glass', 'glass2', 'office', 'office2'][(r() * 4) | 0];
-      if (h > 60 && r() < 0.6) { bldg(K, lx0, lz0, lx1, lz1, 14, 'office2', 0xffffff); bldg(K, lx0 + 3, lz0 + 3, lx1 - 3, lz1 - 3, h, fac); if (h > 90) K.box((lx0 + lx1) / 2 - 0.2, h + 1, (lz0 + lz1) / 2 - 0.2, (lx0 + lx1) / 2 + 0.2, h + 14, (lz0 + lz1) / 2 + 0.2, 'steel', 0xdddddd, 'steel', false); }
-      else bldg(K, lx0, lz0, lx1, lz1, h, fac);
+      const h = Math.max(18, (20 + r() * 90) * hs); r(); if (h > 60) r();   // same draws as before, so plazas and props stay where they were
+      const base = tower(K, i, j, k, lx0, lz0, lx1, lz1);
+      bldg(K, lx0, lz0, lx1, lz1, base, k % 2 ? 'office2' : 'bronze'); CITY.roofs[CITY.roofs.length - 1].base = true;
+      storefront(K, lx0, lz0, lx1, lz1);
     });
     treeRow(ctx, x0 + 2, z0 - 1.5, x0 + B - 2, z0 - 1.5, 4, 0.8); CITY.props.push({ kind: 'bin', x: x0 + 3, z: z0 - 2 }, { kind: 'bin', x: x0 + B - 3, z: z0 + B + 2 });
   },

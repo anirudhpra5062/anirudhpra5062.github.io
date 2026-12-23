@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { scene, pick, rng, clamp, time } from '../engine/core.js';
 import { play, loop, setMood } from '../engine/audio.js';
 import { canvasTex } from '../engine/tex.js';
-import { S, rel, flag, choose, PEOPLE } from './state.js';
+import { S, rel, flag, choose, PEOPLE, track, think, hood } from './state.js';
 import { LOC, CITY, D, N, edgePt, districtName, X, HALF } from '../world/city.js';
 import { P, hurt } from './player.js';
 import { ACTORS, spawnActor, removeActor, hitActor } from './actors.js';
@@ -39,7 +39,7 @@ const lookBad = () => ({ hoodie: pick([0x1a1a1a, 0x2a2a2a, 0x3a2a2a]), pants: 0x
 export function updateEmergencies(dt, t) {
   const sc = s(); if (!sc.flags.awakened || EM.story || EM.hold && !EM.cur) return;
   if (!EM.cur) { EM.nextT -= dt; if (EM.nextT <= 0) { EM.nextT = 90 + Math.random() * 120; spawnRandom(); } return; }
-  const e = EM.cur; e.t += dt * time.scale; if (e.update) e.update(dt, t);
+  const e = EM.cur; if (!e.near && Math.hypot(P.pos.x - e.x, P.pos.z - e.z) < 45) e.near = true; e.t += dt * time.scale; if (e.update) e.update(dt, t);
   if (e.limit && e.t > e.limit && !e.over) finish(false);
 }
 export function spawnRandom(kind) {
@@ -53,7 +53,7 @@ export function spawnRandom(kind) {
 function finish(ok, msgTxt) {
   const e = EM.cur; if (!e || e.over) return; e.over = true; unmark('em'); clearInteract(e.tag); setMood(s().hour > 20 || s().hour < 6 ? 'night' : 'day');
   if (e.cleanup) e.cleanup(ok);
-  report(e.kind, ok, districtName(e.x, e.z)); s().emerg[ok ? 'done' : 'failed']++;
+  report(e.kind, ok, districtName(e.x, e.z)); s().emerg[ok ? 'done' : 'failed']++; { const w = districtName(e.x, e.z), there = e.near; track(ok ? 'helped' : there ? 'failedThere' : 'ignored'); track((ok ? 'ok_' : 'no_') + e.kind); hood(w, ok ? 5 : there ? -2 : -3); if (ok) { think('police', ['robbery', 'mugging'].includes(e.kind) ? 3 : 1); think('press', 1); if (['robbery', 'mugging'].includes(e.kind)) think('under', -3); } }
   if (ok && EM.onGood) EM.onGood(7, 'Helped people today. The city noticed.');
   if (ok) { play.good(); toast(msgTxt || 'Emergency handled.', 'gold', 6000); } else { play.bad(); toast(msgTxt || 'Too late. Others will handle it.', 'red', 6000); }
   setTimeout(() => { for (const a of e.actors) removeActor(a); if (e.fire) scene.remove(e.fire.g); if (e.car) { scene.remove(e.car.m); const i = CARS.indexOf(e.car); if (i >= 0) CARS.splice(i, 1); } if (e.police) scene.remove(e.police); }, ok ? 20000 : 3000);

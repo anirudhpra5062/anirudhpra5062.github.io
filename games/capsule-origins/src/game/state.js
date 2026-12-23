@@ -10,6 +10,8 @@ export const ORIGINS = {
     hint: "The Kessler Lab's collider was running when the Event hit. The wave of it passed through you." },
   nano: { name: 'Project LANTERN', powers: ['shock', 'leap'], color: 0xb8a0ff, css: '#b8a0ff', ally: 'rhea', villain: 'gage', site: 'lantern',
     hint: 'A secret government nanite cloud escaped during the blackout. It settled in you.' },
+  echo: { name: 'The Echo', powers: ['blink', 'ward'], color: 0xff9ad8, css: '#ff9ad8', ally: 'lamp', villain: 'mirror', site: 'court', secret: true,
+    hint: 'Nothing struck you during the Event. Something came back. You have done all of this before.' },
 };
 export const POWERS = {
   flight: { name: 'Flight', key: 'Space', tiers: ['Floaty jumps', 'Glide', 'Hover', 'Flight', 'Sonic flight'], desc: 'Hold Space in the air to float. From the Flight level on, tap Space again in mid-air to take off: Space goes up, C goes down, X drops you out of the air.' },
@@ -20,6 +22,8 @@ export const POWERS = {
   speed: { name: 'Super Speed', key: 'Shift', tiers: ['Quick feet', 'Sprinter', 'Blur', 'Streak', 'Lightning'], desc: 'Hold Shift and keep running. Faster the more you run.' },
   shock: { name: 'Shock', key: 'Q', tiers: ['Static', 'Zap', 'Bolt', 'Chain bolt', 'Storm'], desc: 'Q throws electricity at the nearest target. Kills lights nearby.' },
   leap: { name: 'Nanite Leap', key: 'Space', tiers: ['Bouncy', 'High jump', 'Rooftop leap', 'Tower leap', 'Skyline leap'], desc: 'Hold Space to charge a jump. Lands on rooftops.' },
+  blink: { name: 'Blink', key: 'Q', tiers: ['Stutter', 'Skip', 'Blink', 'Long blink', 'Anywhere'], desc: 'Q puts you where you are looking, without crossing the space between. Look up to blink upward.' },
+  ward: { name: 'Ward', key: 'R', tiers: ['Flinch', 'Shell', 'Ward', 'Bastion', 'Sanctuary'], desc: 'R wraps you in light for a few seconds. Almost nothing gets through, and you mend inside it.' },
 };
 export const TIER_XP = [0, 12, 35, 80, 160];
 export const PEOPLE = {
@@ -36,10 +40,17 @@ export const PEOPLE = {
   crane: { name: 'Silas Crane', full: 'Silas Crane', col: 0x4a2a1a, role: 'Relic hunter. Believes the relic is his birthright.' },
   voss: { name: 'Dr. Mara Voss', full: 'Dr. Mara Voss', col: 0x6a6a7a, role: 'Kessler Lab director. Covering up the accident.' },
   gage: { name: 'Director Gage', full: 'Director Gage', col: 0x1a1a1a, role: 'Runs Project LANTERN. Wants his property back.' },
+  wren: { name: 'Wren', full: 'Wren Abara', col: 0x9ae8ff, role: 'Bike courier. Freezes things when scared. Scared a lot.' },
+  boone: { name: 'Boone', full: 'Boone Tully', col: 0x9a8a78, role: 'Dockworker. Skin like harbor stone. Hums when nervous.' },
+  sable: { name: 'Sable', full: 'Sable', col: 0x5a4a7a, role: 'Thief. Walks through shadows and out the other side.' },
+  marlow: { name: 'Dir. Marlow', full: 'Director June Marlow', col: 0x9aaabb, role: 'Runs the OAE. Never raises her voice.' },
+  odessa: { name: 'Odessa Kell', full: 'Odessa Kell', col: 0x2a6a6a, role: 'Runs the Tidewater. The port calls her Mother.' },
+  lamp: { name: 'The Lamplighter', full: 'The Lamplighter', col: 0xffd8a0, role: 'Remembers lives that did not happen.' },
+  mirror: { name: 'The Other', full: 'The Other You', col: 0xff9ad8, role: 'Wears your face. Made different choices.' },
 };
 
 export function newSave(opts) {
-  const keys = Object.keys(ORIGINS), origin = keys[Math.floor(Math.random() * keys.length)];
+  const keys = Object.keys(ORIGINS).filter(k => !ORIGINS[k].secret), origin = ORIGINS[opts.origin] ? opts.origin : keys[Math.floor(Math.random() * keys.length)];
   const rel = {}; for (const k in PEOPLE) rel[k] = { v: k === 'mom' ? 60 : k === 'dev' ? 55 : k === 'jordan' ? 15 : 0, met: ['mom', 'dev'].includes(k), mem: [] };
   return {
     v: 1, seed: Math.floor(Math.random() * 1e9), origin, name: opts.name || 'Alex', hoodie: opts.hoodie, eyes: opts.eyes, path: opts.path,
@@ -47,6 +58,7 @@ export function newSave(opts) {
     rel, flags: {}, done: {}, powers: {}, heat: 0, idRisk: 0, approval: 0, revealed: false, publicName: null,
     suit: { made: false, name: '', suit1: 0x1a2a6a, suit2: 0x111111, mask: 0x111111, accent: 0xffc84a, accentCss: '#ffc84a', emblem: '★', cape: false }, suitOn: false,
     news: [], feed: [], msgs: [], journal: [], choices: [], chapter: 1, story: 0, pos: null, emerg: { done: 0, failed: 0 }, agents: 0, ending: null, playT: 0,
+    deeds: {}, op: { police: 0, gov: 0, science: 0, press: 0, under: 0, powered: 0 }, hood: {}, saga: {}, plus: opts.plus || 0, carry: opts.carry || null, past: opts.past || null,
   };
 }
 export const S = { cur: null };
@@ -60,7 +72,16 @@ function mend(s) {
 export function wipe() { localStorage.removeItem(SAVE_KEY); }
 export const dayName = d => DAYS[(d - 1) % 7];
 export const fmtHour = h => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };
-export function rel(id, dv, memory) { const r = S.cur.rel[id]; if (!r) return; r.met = true; r.v = Math.max(-100, Math.min(100, r.v + dv)); if (memory) { r.mem.unshift('Day ' + S.cur.day + ': ' + memory); r.mem.length = Math.min(r.mem.length, 6); } }
+export function rel(id, dv, memory) { const r = S.cur.rel[id]; if (!r) return; r.met = true; r.v = Math.max(-100, Math.min(100, r.v + dv)); if (dv) track(dv > 0 ? 'warm' : 'cold'); if (memory) { r.mem.unshift('Day ' + S.cur.day + ': ' + memory); r.mem.length = Math.min(r.mem.length, 6); } }
 export function flag(k, v = true) { S.cur.flags[k] = v; }
 export const has = k => !!(S.cur && S.cur.flags[k]);
 export function choose(id, text) { S.cur.choices.push({ day: S.cur.day, id, text }); }
+
+// ---------------------------------------------------------------- the quiet ledger: what you did, how often, and what different people make of it.
+// Nothing here is ever shown as a number.
+export function track(k, n = 1) { const c = S.cur; if (!c) return; const d = c.deeds || (c.deeds = {}); d[k] = (d[k] || 0) + n; }
+export const did = k => (S.cur && S.cur.deeds && S.cur.deeds[k]) || 0;
+// groups: citizens (sc.approval), police, gov, science, press, under, powered
+export function think(g, n) { const c = S.cur; if (!c) return; if (g === 'citizens') c.approval = Math.max(-100, Math.min(100, c.approval + n)); else { const o = c.op || (c.op = {}); o[g] = Math.max(-100, Math.min(100, (o[g] || 0) + n)); } }
+// how a neighborhood is doing, by name. 0 is the way you found it
+export function hood(name, n) { const c = S.cur; if (!c) return 0; const h = c.hood || (c.hood = {}); if (n) h[name] = Math.max(-50, Math.min(50, (h[name] || 0) + n)); return h[name] || 0; }

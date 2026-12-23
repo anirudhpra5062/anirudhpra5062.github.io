@@ -5,7 +5,7 @@ import { scene, camera, time, clamp, lerp } from '../engine/core.js';
 import { input, down, pressed } from '../engine/input.js';
 import { collide, groundAt } from '../engine/phys.js';
 import { play, loop } from '../engine/audio.js';
-import { S, POWERS, ORIGINS, TIER_XP, flag } from './state.js';
+import { S, POWERS, ORIGINS, TIER_XP, flag, track } from './state.js';
 import { P, hurt, aimRay, CAM } from './player.js';
 import { ACTORS, hitActor } from './actors.js';
 import { CARS, throwCar } from './traffic.js';
@@ -94,6 +94,9 @@ export function updatePowers(dt, t) {
   if (sc.powers.blast && q) blast(c);
   if (sc.powers.shock && q) shock(c);
   if (sc.powers.slow && q) slowTime();
+  if (sc.powers.blink && q) blink(c);
+  if (sc.powers.ward && r) ward(c);
+  if (P.ward > 0) { P.ward -= dt; P.hp = Math.min(100, P.hp + dt * (2 + tier('ward') * 2)); shell.visible = true; shell.position.copy(P.pos).setY(P.pos.y + 1); shell.material.color.set(c); shell.material.opacity = 0.16 + Math.sin(t * 6) * 0.05; auraK = 1; } else shell.visible = false;
   if (sc.powers.wave && r) wave(c);
   if (sc.powers.tk) { if (down('KeyQ') || down('Mouse2')) { tkHold(dt, c); auraK = 1; } else if (PW.held) releaseHeld(true); }
   // time slip ticking
@@ -102,7 +105,7 @@ export function updatePowers(dt, t) {
 }
 function cost(n, cd, id) { if (PW.energy < n || (PW.cd[id] || 0) > 0) { if (PW.energy < n) toast('Too drained. Wait a moment.', '', 1500); return false; } PW.energy -= n; PW.cd[id] = cd; return true; }
 // tell the world (witnesses, news) a power was used here
-function report(id, k, pos) { if (PW.onUse) PW.onUse(id, k, pos || P.pos); }
+function report(id, k, pos) { track(S.cur.suitOn ? 'pwMask' : 'pwBare', k); if (PW.onUse) PW.onUse(id, k, pos || P.pos); }
 
 function blast(c) {
   const tr = tier('blast'); if (!cost(8 + tr * 2, 0.35 - tr * 0.04, 'blast')) return;
@@ -137,6 +140,14 @@ function slowTime() {
   const tr = tier('slow'); if (PW.slowT > 0 || !cost(25, 6, 'slow')) return; PW.slowT = [1, 2, 4, 6, 8][tr]; play.slow(); use('slow', 3); report('slow', 0.4);
   flashScreen(0.15, 300);
 }
+// blink: march along the look direction until something solid is in the way
+const shell = new THREE.Mesh(new THREE.SphereGeometry(1.35, 28, 18), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); shell.visible = false; scene.add(shell);
+function blink(c) {
+  const tr = tier('blink'); if (!cost(12, 0.7 - tr * 0.1, 'blink')) return; const R = [5, 9, 14, 20, 30][tr], d = aimRay(1).d, at = P.pos.clone(), v = at.clone(), from = P.pos.clone(); const up = d.y > 0.12 ? d.y : 0, h = Math.hypot(d.x, d.z) || 1, k = Math.sqrt(1 - up * up);
+  for (let i = 0.5; i <= R; i += 0.5) { v.set(from.x + d.x / h * k * i, from.y + up * i + 0.05, from.z + d.z / h * k * i); if (collide(v.clone(), 0.45, 1.8)) break; at.copy(v); }
+  at.y = Math.max(at.y, groundAt(at.x, at.z, at.y + 0.5)); ring(from, c, 3, 0.45); P.pos.copy(at); P.vel.set(0, 0, 0); ring(at, c, 3, 0.45); zapLine(from.setY(from.y + 1), at.clone().setY(at.y + 1), c); play.whoosh(); flashScreen(0.08, 200); use('blink', 1.6); report('blink', 1.2, from);
+}
+function ward(c) { const tr = tier('ward'); if (P.ward > 0 || !cost(30, 7 - tr * 0.6, 'ward')) return; P.ward = [2.5, 4, 5.5, 7, 9][tr]; play.lift(); ring(P.pos, c, 4); use('ward', 3); report('ward', 0.8); }
 function wave(c) {
   const tr = tier('wave'); if (!cost(18 + tr * 3, 1.2, 'wave')) return; const R = 5 + tr * 3, F = 8 + tr * 5;
   ring(P.pos, c, R, 0.7); ring(P.pos, 0xffffff, R * 0.7, 0.5); play.wave(); CAM.shake = 0.3 + tr * 0.1; P.anim = 'cheer'; setTimeout(() => P.anim = null, 300);

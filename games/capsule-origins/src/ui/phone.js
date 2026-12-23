@@ -19,9 +19,10 @@ export function togglePhone(tab) {
 export function renderPhone() {
   if (!PH.open) return; const s = S.cur;
   $('phTime').textContent = fmtHour(s.hour);
-  const awake = s.flags.awakened, tabs = TABS.filter(([k]) => (k !== 'powers' || awake) && (k !== 'law' || s.law && (s.law.notor > 0 || s.law.record.length || s.law.mug || s.law.dmg > 3)) && (k !== 'hero' || s.flags.suitUnlocked));
+  const awake = s.flags.awakened, tabs = TABS.filter(([k]) => (k !== 'powers' || awake) && (k !== 'world' || s.flags.eventDone) && (k !== 'law' || s.law && (s.law.notor > 0 || s.law.record.length || s.law.mug || s.law.dmg > 3)) && (k !== 'hero' || s.flags.suitUnlocked));
   $('phTabs').innerHTML = tabs.map(([k, n]) => `<button data-t="${k}" class="${PH.tab === k ? 'sel' : ''}">${n}${k === 'msgs' && PH.unread ? ` (${PH.unread})` : ''}</button>`).join('');
   $('phTabs').querySelectorAll('button').forEach(b => b.onclick = () => { PH.tab = b.dataset.t; if (PH.tab === 'msgs') PH.unread = 0; play.click(); renderPhone(); });
+  $('phone').classList.toggle('map', PH.tab === 'map'); if (PH.tab !== 'map') PH.zoom = null;
   const body = $('phBody'); body.innerHTML = (VIEWS[PH.tab] || VIEWS.today)(s); if (MOUNT[PH.tab]) MOUNT[PH.tab](body, s);
 }
 const esc = t => String(t).replace(/</g, '&lt;');
@@ -34,7 +35,7 @@ export const VIEWS = {
     const items = PH.todo();
     return `<h3>${dayName(s.day)} · Day ${s.day}</h3><div class="todo">${items.map(i => `<div class="${i.done ? 'd' : ''}">${i.done ? '✓' : '○'} ${i.t}</div>`).join('') || '<div class="dim">Nothing planned. Explore.</div>'}</div>
     ${school(s)}<h3>You</h3><div class="dim">$${s.money} · Fitness ${s.stats.fit} · Smarts ${s.stats.smarts} · Social ${s.stats.social} · Energy ${Math.round(s.energy)}%</div>
-    ${s.flags.eventDone ? `<h3>Public image</h3><div class="dim">${s.publicName ? `The city calls you <b>${esc(s.publicName)}</b>. ` : ''}Approval ${s.approval > 0 ? '+' : ''}${Math.round(s.approval)} · Hero buzz ${Math.round(s.heat)} · Identity risk ${Math.round(s.idRisk)}%${s.revealed ? ' · <b style="color:#ff8a90">IDENTITY PUBLIC</b>' : ''}</div>` : ''}
+    ${s.flags.eventDone ? `<h3>Public image</h3><div class="dim">${s.publicName ? `The city calls you <b>${esc(s.publicName)}</b>. ` : ''}Identity risk ${Math.round(s.idRisk)}%${s.revealed ? ' · <b style="color:#ff8a90">IDENTITY PUBLIC</b>' : ''}</div>` : ''}
     <h3>Journal</h3>${s.journal.slice(0, 8).map(j => `<div class="post"><span class="h">Day ${j.day}</span><br>${j.t}</div>`).join('') || '<div class="dim">Nothing yet.</div>'}`;
   },
   msgs(s) { return s.msgs.length ? s.msgs.slice(0, 30).map(m => `<div class="msgc"><b>${esc(m.from)} · Day ${m.day} ${fmtHour(m.h)}</b>${m.t}</div>`).join('') : '<div class="dim">No messages.</div>'; },
@@ -47,7 +48,7 @@ export const VIEWS = {
   powers(s) {
     const o = ORIGINS[s.origin];
     return `<h3>Origin</h3><div class="dim">${s.flags.originKnown ? `<b style="color:${o.css}">${o.name}</b>. ${o.hint}` : 'Unknown. Something happened to you during the Event. You need answers.'}</div><h3>Abilities</h3>` +
-      o.powers.map(id => { const p = s.powers[id], P = POWERS[id]; if (!p) return `<div class="pwr dim">??? — not yet awakened</div>`;
+      [...new Set([...o.powers, ...Object.keys(s.powers)])].map(id => { const p = s.powers[id], P = POWERS[id]; if (!p) return `<div class="pwr dim">??? — not yet awakened</div>`;
         const nx = TIER_XP[p.tier + 1], pc = nx ? Math.min(100, (p.xp - TIER_XP[p.tier]) / (nx - TIER_XP[p.tier]) * 100) : 100;
         return `<div class="pwr"><b>${P.name}</b> · <span style="color:${o.css}">${P.tiers[p.tier]}</span> <kbd>${P.key}</kbd><div class="bar"><div style="width:${pc}%;background:${o.css}"></div></div><div class="dim">${P.desc}<br>${nx ? `Use it more to grow (${Math.floor(p.xp)}/${nx}).` : 'Mastered.'}</div></div>`; }).join('') +
       `<div class="dim">Powers grow only by using them. Practice somewhere nobody can see.</div>`;
@@ -64,10 +65,10 @@ export const VIEWS = {
     <button id="sSave" class="primary" style="width:100%;margin-top:8px">Save suit</button>
     <div class="dim" style="margin-top:6px">Press <kbd>G</kbd> to change in or out of the suit. Do it where nobody is watching.</div>`;
   },
-  map(s) { return `<canvas id="phMap" width="700" height="700"></canvas><div class="dim">Green M: subway stations. Walk into one to ride across town. Red: something is happening. <b style="color:#ffd84a">Gold</b>: your current goal and the way there (N picks another goal).</div>`; },
+  map(s) { return `<div class="dim" style="text-align:center;margin-bottom:6px"><b>Click the map</b> to zoom. <b style="color:#ffd84a">Gold</b>: your goal and the way there (N picks another). <b style="color:#5fe08f">M</b>: subway, walk in to ride. <b style="color:#ff7a80">Red</b>: something is happening.</div><canvas id="phMap" width="1240" height="1620"></canvas>`; },
 };
 export const MOUNT = {
-  map(b, s) { drawCityMap($('phMap'), { labels: true, stations: true, player: PH.player }); },
+  map(b, s) { const cv = $('phMap'), z = PH.zoom, m = drawCityMap(cv, { labels: true, stations: true, player: PH.player, zoom: z ? 2.4 : 1, at: z }); cv.classList.toggle('in', !!z); cv.onclick = e => { const q = cv.getBoundingClientRect(); PH.zoom = z ? null : m.at((e.clientX - q.left) / q.width * cv.width, (e.clientY - q.top) / q.height * cv.height); play.click(); MOUNT.map(b, s); }; },
   hero(b, s) {
     const u = s.suit, draw = () => drawSuit($('suitPrev'), u);
     b.querySelectorAll('.swatches').forEach(sw => sw.querySelectorAll('i').forEach(i => i.onclick = () => { u[sw.dataset.k] = +i.dataset.c; if (sw.dataset.k === 'accent') u.accentCss = '#' + (+i.dataset.c).toString(16).padStart(6, '0'); sw.querySelectorAll('i').forEach(j => j.classList.toggle('sel', j === i)); draw(); }));

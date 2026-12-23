@@ -2,7 +2,7 @@
 // name, a federal agency shows up, and if enough people see your face, your identity gets out.
 import { pick, clamp } from '../engine/core.js';
 import { play } from '../engine/audio.js';
-import { S, POWERS, rel, flag, has } from './state.js';
+import { S, POWERS, rel, flag, has, think } from './state.js';
 import { CITY, districtName } from '../world/city.js';
 import { visibleNear, react } from './crowd.js';
 import { ACTORS, spawnActor, removeActor } from './actors.js';
@@ -12,9 +12,9 @@ import { post, news, msg, journal } from '../ui/phone.js';
 
 export const MEDIA = { pending: [], lastPost: 0, agents: [], onReveal: null };
 const s = () => S.cur;
-const NICK = { flight: 'the Halden Flyer', blast: 'the Lightbringer', tk: 'the Mover', wave: 'the Shockwave Kid', slow: 'the Glitch', speed: 'the Blur', shock: 'the Live Wire', leap: 'the Rooftop Ghost' };
+const NICK = { flight: 'the Halden Flyer', blast: 'the Lightbringer', tk: 'the Mover', wave: 'the Shockwave Kid', slow: 'the Glitch', speed: 'the Blur', shock: 'the Live Wire', leap: 'the Rooftop Ghost', blink: 'the Skip', ward: 'the Lantern' };
 const USERS = ['portside_mike', 'maplegrrl', 'harborhottakes', 'trueskeptic88', 'jaz.films', 'downtowndan', 'nurse_kay', 'uni_confessions', 'conspiracy_carl', 'haldenbayeats', 'skaterboi_lu', 'grandma_ruth', 'deliverydre'];
-const VERB = { flight: 'FLYING over', blast: 'shooting LIGHT out of their hands in', tk: 'lifting stuff WITH THEIR MIND in', wave: 'knocking people over with like a shockwave in', slow: 'moving weird, like the world paused, in', speed: 'running faster than a CAR through', shock: 'throwing LIGHTNING in', leap: 'jumping onto a ROOF in' };
+const VERB = { flight: 'FLYING over', blast: 'shooting LIGHT out of their hands in', tk: 'lifting stuff WITH THEIR MIND in', wave: 'knocking people over with like a shockwave in', slow: 'moving weird, like the world paused, in', speed: 'running faster than a CAR through', shock: 'throwing LIGHTNING in', leap: 'jumping onto a ROOF in', blink: 'VANISHING and showing up across the street in', ward: 'standing inside a bubble of LIGHT in' };
 
 // a power was used: who saw it, and what does it cost you
 export function powerSeen(id, k, pos) {
@@ -27,7 +27,7 @@ export function powerSeen(id, k, pos) {
   const close = w.filter(c => Math.hypot(c.x - pos.x, c.z - pos.z) < 14).length, n = w.length;
   sc.heat += n * kk * 0.25;
   const masked = sc.suitOn, idGain = masked ? n * kk * 0.02 : (close * 1.6 + n * 0.4) * kk * 0.6 + agentsSee.length * kk * 2.5;
-  if (!sc.revealed) sc.idRisk = clamp(sc.idRisk + idGain, 0, 100);
+  if (!sc.revealed) sc.idRisk = clamp(sc.idRisk + idGain * (sc.flags.unseen ? 0.5 : 1), 0, 100);
   if (n >= 1 && Math.random() < 0.35) MEDIA.pending.push({ at: sc.playT + 8 + Math.random() * 25, id, n, masked, where: districtName(pos.x, pos.z) });
   if (agentsSee.length && !masked && !sc.revealed) { MEDIA.seenByAgent = true; }
   if (!sc.flags.firstSeen && n) { flag('firstSeen'); toast(`${n} ${n === 1 ? 'person' : 'people'} saw that. Some are filming.`, 'red', 5000); }
@@ -56,7 +56,7 @@ export function updateMedia(dt) {
 function spawnAgents() { for (let i = 0; i < 2; i++) { const a = spawnActor({ x: P.pos.x + 40 + i * 3, z: P.pos.z + 40, tag: 'OAE agent', tagCol: '#9ab', look: { outfit: 'coat', coat: 0x111111, hoodie: 0x111111, pants: 0x111111, eyes: 0xc8d8e8 }, speed: 2, team: 'agent', invuln: true }); MEDIA.agents.push(a); } }
 // your identity goes public: viral = forced by a video; chosen = you unmasked yourself on purpose
 export async function reveal(how) {
-  const sc = s(); if (sc.revealed) return; sc.revealed = true; sc.idRisk = 100; flag('revealed_' + how);
+  const sc = s(); if (sc.revealed) return; sc.revealed = true; think('press', how === 'chosen' ? 14 : 4); think('gov', how === 'chosen' ? -4 : -8); think('under', 6); sc.idRisk = 100; flag('revealed_' + how);
   const nm = sc.name; play.bad();
   if (how === 'viral') { news(`VIDEO: "${heroName()}" is 18-year-old ${nm} from Maple Heights`, 'A clip shared 2 million times shows the face clearly. Reporters are outside the family home.'); ticker(`BREAKING · "${heroName().toUpperCase()}" IDENTIFIED AS LOCAL 18-YEAR-OLD ${nm.toUpperCase()} · OAE "SEEKING CONVERSATION"`); toast('Your identity is out. Everyone knows.', 'red', 8000); }
   else { news(`${nm} goes public: "I'm ${heroName()}. I'm here to help."`, 'In an exclusive interview with HB7\'s Kira Vance, the city\'s hero unmasked on live TV.'); ticker(`EXCLUSIVE · ${heroName().toUpperCase()} UNMASKS ON HB7 · "I'M ONE OF YOU"`); sc.approval += 10; }

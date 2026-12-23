@@ -69,7 +69,7 @@ export function updatePlayer(dt, t) {
   animCapsule(P.mesh, hs, t, st, dt);
   P.hurtT = Math.max(0, P.hurtT - dt);
 }
-export function hurt(n) { P.hp = Math.max(0, P.hp - n); P.hurtT = 0.6; P.restT = 0; if (P.onHurt) P.onHurt(n); }
+export function hurt(n) { if (P.ward > 0) n *= 0.12; P.hp = Math.max(0, P.hp - n); P.hurtT = 0.6; P.restT = 0; if (P.onHurt) P.onHurt(n); }
 
 // ---------------------------------------------------------------- camera: orbit behind the player, pulled in by walls
 const camT = new THREE.Vector3(), camP = new THREE.Vector3(), camLook = new THREE.Vector3();

@@ -43,6 +43,9 @@ function facade(style) {
 export const FACADES = {
   glass: facade({ seed: 1, wall: '#2a3446', glass: ['#5a7c9e', '#1c2c40'], mx: 0.04, my: 0.06, mb: 0.06, lit: 0.45, bay: 3, floor: 3.6, frame: '#8a9ab0', bands: '#6a7a90' }),
   glass2: facade({ seed: 2, wall: '#1a2a28', glass: ['#4a8a88', '#123030'], mx: 0.03, my: 0.05, mb: 0.05, lit: 0.4, bay: 3, floor: 3.6, frame: '#3a5a58' }),
+  curtain: facade({ seed: 11, wall: '#3a5470', glass: ['#8ab4d8', '#2a4a6a'], mx: 0.02, my: 0.04, mb: 0.04, lit: 0.42, bay: 1.8, floor: 3.6, frame: '#a8bccc' }),
+  bronze: facade({ seed: 12, wall: '#4a3a2a', glass: ['#a07a4a', '#33261a'], mx: 0.08, my: 0.12, mb: 0.1, lit: 0.45, bay: 2.4, floor: 3.6, frame: '#6a5238' }),
+  stone: facade({ seed: 13, wall: '#cfc4ae', glass: ['#3a4452', '#161c24'], mx: 0.27, my: 0.1, mb: 0.12, lit: 0.5, bay: 2.2, floor: 3.5, sill: '#a89c84' }),
   office: facade({ seed: 3, wall: '#b8b2a6', glass: ['#3a4a5a', '#18222c'], mx: 0.18, my: 0.22, mb: 0.18, lit: 0.5, bay: 3.2, floor: 3.6, sill: '#8a8478' }),
   office2: facade({ seed: 4, wall: '#d8d4cc', glass: ['#46586a', '#1a2430'], mx: 0.12, my: 0.18, mb: 0.12, lit: 0.5, bay: 3, floor: 3.5, frame: '#5a5a5a' }),
   brick: facade({ seed: 5, wall: '#8a4a36', glass: ['#3a4250', '#161a22'], mx: 0.25, my: 0.25, mb: 0.2, lit: 0.55, bay: 3, floor: 3.2, brick: true, sill: '#c8beb0', speck: ['#000', '#c86a4a'] }),

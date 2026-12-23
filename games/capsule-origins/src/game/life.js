@@ -33,7 +33,7 @@ function whereIs(id, h, d) {
   if (id === 'jordan') { const L = job() ? LOC.cafe : LOC.uni; if (h >= 8.5 && h < 15 && (d - 1) % 7 < 5) return { x: L.x + 2.5, z: L.z + (L.line === 'z' ? 0.8 : 0) }; if (h >= 17 && h < 19 && d >= 2) return { x: LOC.diner.x - 3, z: LOC.diner.z + 0.5 }; return null; }
   if (id === 'kira') { if (!post) return null; if (h >= 10 && h < 18) return { x: LOC.news.x + 3, z: LOC.news.z + 0.6 }; return null; }
   if (id === 'ortiz') { if (!post) return null; if (h >= 9 && h < 18) return { x: LOC.police.x + 2, z: LOC.police.z + 0.6 }; return null; }
-  return null;
+  return LIFE.whereElse ? LIFE.whereElse(id, h, d) : null;
 }
 export function updateLife(dt, t) {
   const sc = s(), h = sc.hour, d = sc.day;
@@ -60,7 +60,7 @@ const TIMED = [
 
 // ---------------------------------------------------------------- today's list
 export function todo() {
-  const jg = LIFE.jailGoals && LIFE.jailGoals(); if (jg) return jg;
+  const jg = LIFE.jailGoals && LIFE.jailGoals(); if (jg) return jg; const mg = LIFE.missionGoals && LIFE.missionGoals(); if (mg) return mg;
   const sc = s(), d = sc.day, dn = sc.done, L = LIFE.lawGoals ? LIFE.lawGoals() : [];
   // until: hour after which a missed task drops off the list
   // until: hour after which a missed task drops off the list; at: the place it happens (for the waypoint)
