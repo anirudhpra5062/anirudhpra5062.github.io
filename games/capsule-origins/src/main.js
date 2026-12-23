@@ -27,7 +27,7 @@ import { EM, updateEmergencies, spawnRandom } from './game/emergencies.js';
 import { MEDIA, powerSeen, updateMedia, heroName } from './game/media.js';
 import { UI, openPanel, toast, prompt, sub, say, fade, drawMinimap, ticker, setGoal } from './ui/ui.js';
 import { PH, togglePhone, renderPhone, msg, journal } from './ui/phone.js';
-import { initInteriors, INT, BUILDINGS, enterBuilding, exitBuilding, evict, isOpen, interiorCandidates, doorCandidates, updateInterior, postInterior, worldPos } from './world/interiors.js';
+import { initInteriors, IO, INT, BUILDINGS, enterBuilding, exitBuilding, evict, isOpen, interiorCandidates, doorCandidates, updateInterior, postInterior, worldPos } from './world/interiors.js';
 import { initQuad, updateQuad, quadCandidates, QUAD } from './game/campusquad.js';
 import { CLASS } from './game/lecture.js';
 import { HOOP, initHoops, updateHoops, hoopCandidates, cameoCandidates, hoopGoals, hoopView, tournament, oneOnOne, todayEvent } from './hoops/life.js';
@@ -44,6 +44,7 @@ import { JAIL, updateJail, resume as resumeJail, courtMorning, court } from './g
 import { updateCrash, damage, CRASH } from './game/crash.js';
 import { initStreetLife, updateStreetLife, streetCandidates, STREET } from './game/streetlife.js';
 import { updateSaga, candidates as sagaCandidates, plusIntro, plusForm, deja, gallery, lives, talkTo as sagaTalk, DBG as SAGA } from './saga/saga.js';
+import { updateHome, homeCandidates, DBG as HOMED } from './home/home.js';
 import { SCN, scenarioCandidates, scenarioDoor, scenarioPower, scenarioWave } from './game/scenarios.js';
 
 const G = { mode: 'menu', paused: false, saveT: 0, hold: 0, holdItem: null, billT: 0, car: null, sens: 1 };
@@ -116,11 +117,11 @@ async function begin(sv, fresh) {
   { const L = law(); fam.dmg = L.dmg; if (L.dmg > 100) L.dmg = fam.dmg = 80; fam.blown = L.blown || 0; clearAll(); LAW.jail = false; if (L.dmg > 25) damage(fam, 7, fam.pos.x, fam.pos.z - 2); fam.dmg = L.dmg; }
   input.enabled = true; lock(); setMood(sc.hour > 20 || sc.hour < 6 ? 'night' : 'day');
   loop('city', 0.12); loop('air', 0.03);
-  if (sc.law && sc.law.jail) await resumeJail();
+  LIFE.held = () => LAW.jail || SAGA.M.on; if (sc.law && sc.law.jail) await resumeJail(); else if (fresh || sc.inHome) await LIFE.enterHome({ at: fresh ? [-9.4, 2.7, 0] : [...sc.inHome, 0], wake: 1 });
   if (fresh && sc.plus) await plusIntro();
-  if (fresh) { await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Follow the <b style="color:#ffd84a">yellow arrow</b> at the top of the screen and the light in the sky to reach your next plan. <b>N</b> switches goal, <b>M</b> opens the map.', 'gold', 12000); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); toast('Mom is on the porch. Walk up and press <b>E</b> to talk.', '', 9000); }
+  if (fresh) { await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Follow the <b style="color:#ffd84a">yellow arrow</b> at the top of the screen and the light in the sky to reach your next plan. <b>N</b> switches goal, <b>M</b> opens the map.', 'gold', 12000); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); toast('Mom is making breakfast. Follow the <b style="color:#ffd84a">gold arrow</b> to the table, or look around: almost everything in the house works. Press <b>E</b>.', 'gold', 12000); }
 }
-function snapshot() { const sc = S.cur; if (!sc) return; const wp = INT.inside && INT.door ? { x: INT.door.x + INT.door.nx, z: INT.door.z + INT.door.nz } : P.car ? P.car.pos : P.pos; sc.pos = { x: wp.x, z: wp.z, y: !P.car && !INT.inside && P.pos.y > 0.6 ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; }
+function snapshot() { const sc = S.cur; if (!sc) return; const wp = INT.inside && INT.door ? { x: INT.door.x + INT.door.nx, z: INT.door.z + INT.door.nz } : P.car ? P.car.pos : P.pos; sc.pos = { x: wp.x, z: wp.z, y: !P.car && !INT.inside && P.pos.y > 0.6 ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; sc.inHome = INT.inside && INT.door && INT.door.id === 'home' ? [P.pos.x - IO.x, P.pos.z - IO.z] : null; }
 
 // ---------------------------------------------------------------- the clock
 const RATE = 1 / 60;   // one game minute per real second
@@ -137,8 +138,7 @@ async function sleep() {
   if (sc.day === 3 && !sc.flags.eventDone) { sub('You\'re almost asleep when the whole window fills with light…', 3000); await fade(true); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 2, Math.PI); sc.hour = EVENT_H; ENV.hour = sc.hour; await fade(false); startEvent(); return; }
   await fade(true);
   if (sc.hour >= 5) sc.day++; sc.hour = 7; sc.energy = 100; P.hp = 100; ENV.hour = 7; settleCrowd(7);
-  placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.8, Math.PI); if (sc.suitOn) wearSuit(false, true);
-  snapshot(); save(); await fade(false); play.chime(); toast(`Day ${sc.day} · ${dayName(sc.day)} · Saved`, 'gold');
+  if (sc.suitOn) wearSuit(false, true); await LIFE.wakeHome(); snapshot(); save(); await fade(false); play.chime(); toast(`Day ${sc.day} · ${dayName(sc.day)} · Saved`, 'gold');
   if (sc.flags.eventDone && Math.random() < 0.6) msg(pick(['Dev', 'Jordan']), pick(['did u see the sky last night. still green. still weird.', 'morning!! survived another day in the apocalypse lol', 'courts later?']));
 }
 
@@ -163,9 +163,10 @@ function candidates(far = 0) {
   if (INT.inside) { out.push(...interiorCandidates(px, pz, far), ...scenarioCandidates(px, pz, far)); return out.sort((a, b) => a.d - b.d); }
   for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d >= 2.6 + far) continue; const b = BUILDINGS[id], base = { d, x: L.x, z: L.z, ready: d < 2.6 };
     const sd = b && scenarioDoor(b); if (sd) { out.push(Object.assign(base, sd)); continue; }
+    if (id === 'home') { out.push(Object.assign(base, LIFE.homeDoor())); continue; }
     if (b) { const o = isOpen(b); out.push(Object.assign(base, o.ok ? { label: L.name, sub: L.kind === 'station' ? 'Go down to the platform' : 'Go in', act: () => enterBuilding(b) } : { label: L.name, sub: o.why, act: () => useLocation(L) })); continue; }
     out.push(Object.assign(base, { label: L.name, sub: 'Go in', act: () => useLocation(L) })); }
-  out.push(...sagaCandidates(px, pz, far), ...lawCandidates(px, pz, far), ...streetCandidates(px, pz, far), ...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far));
+  out.push(...homeCandidates(px, pz, far), ...sagaCandidates(px, pz, far), ...lawCandidates(px, pz, far), ...streetCandidates(px, pz, far), ...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far));
   for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8 + far) out.push({ d: d - 0.5, x: a.pos.x, z: a.pos.z, y: a.pos.y, h: 3.3, ready: d < 2.8, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
   interactPrompts(out, px, pz, far);
   const car = nearestCar(px, pz, 3.6 + far, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
@@ -204,7 +205,7 @@ function interact(dt) {
 // ---------------------------------------------------------------- HUD
 function hud() {
   const sc = S.cur; $('clock').textContent = fmtHour(sc.hour); $('day').textContent = `Day ${sc.day} · ${dayName(sc.day)}`;
-  const pos = P.car ? P.car.pos : worldPos(P.pos); $('where').textContent = (INT.inside ? INT.door.name + ' · ' : '') + districtName(pos.x, pos.z) + ' · ' + WEATHER_NAMES[WEATHER.state] + (P.car ? ' · driving' : '');
+  const pos = P.car ? P.car.pos : worldPos(P.pos); $('where').textContent = (INT.inside ? (INT.door.id === 'home' ? HOMED.HOME.at || 'Home' : INT.door.name) + ' · ' : '') + districtName(pos.x, pos.z) + ' · ' + WEATHER_NAMES[WEATHER.state] + (P.car ? ' · driving' : '');
   $('stats').innerHTML = `$${sc.money}<br>Energy ${Math.round(sc.energy)}%`;
   const bar = (n, v, c) => `<div class="m">${n}<div class="bar"><div style="width:${clamp(v, 0, 100)}%;background:${c}"></div></div></div>`;
   let m = bar('Health', P.hp, '#5aff8a');
@@ -234,7 +235,7 @@ onTick((dt, t) => {
     if (sc.hour >= 2.5 && sc.hour < 5 && !ST.fightOn && !LAW.jail && LAW.state !== 'arrest') passOut(); }
   if (!frozen) {
     P.mods.speed = P.mods.speed; TRAFFIC.hour = sc.hour; TRAFFIC.night = ENV.night; updatePlayer(dt, t); TRAFFIC.focus = worldPos(P.pos); TRAFFIC.indoors = INT.inside; updateTraffic(dt, t); updateActors(dt, t, P);
-    if (!P.hoop && !LAW.jail) updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); if (!LAW.jail) { updateStory(dt); updateSaga(dt, t); } updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateQuad(dt, t); updateHoops(dt, t); updatePursuits(dt, t);
+    if (!P.hoop && !LAW.jail) updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); if (!LAW.jail) { updateStory(dt); updateSaga(dt, t); } updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateHome(dt); updateQuad(dt, t); updateHoops(dt, t); updatePursuits(dt, t);
     if (P.hoop) shove(P.pos.x, P.pos.z, 3); else if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
     updateLaw(dt, t); updateCrash(dt); updateStreetLife(dt, t); updateJail(dt); if (sc.law && sc.law.day !== sc.day && !LAW.jail) { courtMorning(); lawMorning(); }
     if (pressed('KeyF') && !P.car && !LAW.jail && EV.t < 0 && !CLASS.seat && !P.hoop) punch();
@@ -272,7 +273,7 @@ function billboard() {
 }
 
 // ---------------------------------------------------------------- debugging helpers (console)
-Object.assign(G, { SAGA, LAW, JAIL, CRASH, STREET, crime, arrest, law, court, PUR, JOB, STAGE, LIFE, sideSession, HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
+Object.assign(G, { HOMED, SAGA, LAW, JAIL, CRASH, STREET, crime, arrest, law, court, PUR, JOB, STAGE, LIFE, sideSession, HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
   weather: (w) => { WEATHER.forced = w || null; }, skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
   event: () => { S.cur.day = 3; S.cur.hour = EVENT_H - 0.01; },
   grant: id => grant(id), emergency: k => spawnRandom(k), xp: (id, n) => { S.cur.powers[id].xp += n; } });

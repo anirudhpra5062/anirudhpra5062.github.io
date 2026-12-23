@@ -88,7 +88,7 @@ export function goals() {
   if (sc.story === 4) out.push({ t: `Investigate: ${VILLAIN[o.villain].case.title}`, at: nextClue() });
   if (sc.story === 5) out.push(ST.fightOn && ST.villain ? { t: `Defeat ${VILLAIN[o.villain].name}`, at: { x: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.x, z: (ST.goons.find(g => g.state !== 'down') || ST.villain).pos.z, name: ST.goons.some(g => g.state !== 'down') ? 'Henchman' : VILLAIN[o.villain].name, icon: '⚔' } } : { t: 'Go to the Pier 9 warehouse (after 20:00)', at: 'pier9' });
   if (sc.story >= 6 && ST.more) out.push(...ST.more());
-  if (sc.flags.eventDone && !sc.flags.knows_mom && sc.story >= 3 && !sc.done['momAsk' + sc.day]) out.push({ t: `Decide whether to tell Mom the truth (${sc.hour >= 9 && sc.hour < 17.5 ? 'on shift at Halden General' : 'at home'})`, at: (sc.hour >= 9 && sc.hour < 17.5) ? 'hospital' : 'home' });
+  if (sc.flags.eventDone && !sc.flags.knows_mom && !sc.flags.momDecided && sc.story >= 3 && !sc.done['momAsk' + sc.day]) out.push({ t: `Decide whether to tell Mom the truth (${LIFE.momAway() ? 'on shift at Halden General' : 'at home'})`, at: LIFE.momAway() ? 'hospital' : 'home' });
   if (EM.cur) out.unshift({ t: '🚨 ' + EM.cur.title, at: nextClue() || { x: EM.cur.x, z: EM.cur.z, name: EM.cur.title } });
   return out;
 }
@@ -213,7 +213,7 @@ export function initStoryTalk() {
     if (sc.revealed && !sc.done.momRevealTalk) { sc.done.momRevealTalk = 1; const c = await say('mom', 'Sit down. All of it. From the beginning.', ['Tell her everything.', '"I didn\'t ask for this, Mom."']); await say('mom', c ? 'I know, baby. I know. But you\'re choosing what to do with it every day. Choose well.' : 'Thank you for finally telling me. I\'m going to worry every single second. That\'s my job.'); rel('mom', 6, 'Told her everything after the reveal'); flag('knows_mom'); return; }
     if (!sc.flags.knows_mom && sc.story >= 3 && !sc.done['momAsk' + sc.day]) { sc.done['momAsk' + sc.day] = 1;
       const c = await say('mom', 'You\'ve been out every night. You come home with scratches and a weird smile. Is there something you need to tell me?', ['Tell her the truth.', '"It\'s nothing. Just stuff with Dev."', '"I can\'t. Not yet. I\'m sorry."']);
-      if (c === 0) { flag('knows_mom'); choose('toldMom', 'yes'); rel('mom', 12, 'Trusted her with the truth'); await talk([['mom', '…'], ['mom', 'Show me. …Oh. Oh my God.'], ['mom', 'Okay. Rule one: you call me every night. Rule two: you don\'t die. Those are the only rules. I love you.']]); }
+      flag('momDecided'); if (c === 0) { flag('knows_mom'); sc.home.how = 'told'; choose('toldMom', 'yes'); rel('mom', 12, 'Trusted her with the truth'); await talk([['mom', '…'], ['mom', 'Show me. …Oh. Oh my God.'], ['mom', 'Okay. Rule one: you call me every night. Rule two: you don\'t die. Those are the only rules. I love you.']]); }
       if (c === 1) { track('lies'); choose('toldMom', 'lied'); rel('mom', -4, 'Lied to her'); await say('mom', 'Okay. If you say so.'); }
       if (c === 2) { choose('toldMom', 'notyet'); rel('mom', 2, 'Asked for time'); await say('mom', 'Okay. When you\'re ready. I\'m not going anywhere.'); } return; }
     await say('mom', pick(sc.flags.knows_mom ? ['Did you eat? Superheroes eat.', 'I saw you on the news. Wear a jacket, it\'s cold up there.', 'The ER was full of people who saw "the hero". You\'re good for business, apparently.'] : ['The hospital is chaos since the Event. Be careful out there.', 'Everyone at work is talking about that masked person. Can you imagine?', 'Eat something.']));

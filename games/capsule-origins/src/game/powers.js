@@ -46,7 +46,7 @@ export function grant(id, quiet) {
   if (!quiet) { toast(`New ability: <b>${POWERS[id].name}</b> — ${POWERS[id].desc}`, 'gold', 9000); journal(`Something new: ${POWERS[id].name.toLowerCase()}. ${POWERS[id].desc}`); }
 }
 export function use(id, xp) {
-  const sc = s(), p = sc.powers[id]; if (!p) return; p.xp += xp;
+  const sc = s(), p = sc.powers[id]; if (!p) return; p.xp += sc.home && sc.home.edge ? xp * 1.3 : xp;
   const nt = TIER_XP.findLastIndex(v => p.xp >= v);
   if (nt > p.tier) { p.tier = nt; applyMods(); play.good(); flashScreen(0.25, 500); toast(`<b>${POWERS[id].name}</b> grew stronger: <b>${POWERS[id].tiers[nt]}</b>`, 'gold', 7000); journal(`${POWERS[id].name} is getting stronger. Now: ${POWERS[id].tiers[nt].toLowerCase()}.`); if (id === 'flight' && nt === 3) toast('You can really fly now. Jump, then tap <b>Space</b> again in mid-air. <b>Space</b> climbs, <b>C</b> sinks, <b>X</b> lets go.', 'gold', 14000); if (PW.onGrow) PW.onGrow(id, nt); }
   renderPhone();

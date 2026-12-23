@@ -28,7 +28,7 @@ export function initLife(deps) {
 // where each person is right now (null = indoors / away)
 function whereIs(id, h, d) {
   const sc = s(), post = sc.flags.eventDone;
-  if (id === 'mom') { if (sc.flags.momTaken && !sc.flags.momSaved) return null; if ((h >= 6.8 && h < 9) || (h >= 17.5 && h < 21.5)) return { x: CITY.homeDoor.x + 1.6, z: CITY.homeDoor.z - 0.8, face: P.pos }; return null; }
+  if (id === 'mom') { if (sc.flags.momTaken && !sc.flags.momSaved) return null; return LIFE.momOut(); }
   if (id === 'dev') { if (sc.flags.devHurt) return null; if (h >= 15 && h < 20) return null; if ((d - 1) % 7 >= 5 && h >= 11 && h < 15) return { x: LOC.mall.x + 3, z: LOC.mall.z + 2 }; return null; }
   if (id === 'jordan') { const L = job() ? LOC.cafe : LOC.uni; if (h >= 8.5 && h < 15 && (d - 1) % 7 < 5) return { x: L.x + 2.5, z: L.z + (L.line === 'z' ? 0.8 : 0) }; if (h >= 17 && h < 19 && d >= 2) return { x: LOC.diner.x - 3, z: LOC.diner.z + 0.5 }; return null; }
   if (id === 'kira') { if (!post) return null; if (h >= 10 && h < 18) return { x: LOC.news.x + 3, z: LOC.news.z + 0.6 }; return null; }
@@ -93,6 +93,7 @@ export async function talkTo(id) {
   } finally { a.busy = false; }
 }
 async function momTalk() {
+  if (LIFE.momTalk) return LIFE.momTalk();
   const sc = s(), d = sc.day;
   if (sc.hour >= 5 && sc.hour < 10 && !sc.done['breakfast' + d]) return homeMenu('breakfast');
   if (sc.flags.eventDone && LIFE.momPost) return LIFE.momPost();
@@ -103,6 +104,7 @@ async function momTalk() {
   }
   await say('mom', pick(["Don't forget to eat something green this week.", 'Your aunt says congratulations. Again. Call her.', 'I\'m proud of you. That\'s all. Go on.']));
 }
+LIFE.giveKeys = () => giveKeys(); LIFE.firstBreakfasts = () => breakfast();
 async function giveKeys() {
   flag('carKeys'); await say('mom', 'Keys are on the hook. Bring it back with gas in it. And no passengers who scream.');
   toast('You can drive the family car (blue, parked out front). Walk up to it and press <b>E</b>.', 'gold', 7000);
@@ -190,8 +192,9 @@ export async function useLocation(L) {
 }
 const RIDES = [['A busker is playing a saw. It is beautiful, and slightly frightening.', ['Give a dollar', 'Hum along'], [['He nods. The saw says thank you.', { m: -1, soc: 1 }], ['By Port Station the whole carriage is humming.', { soc: 1 }]]], ['A toddler offers you half a biscuit. It has been offered to others.', ['Accept', 'Offer something back'], [['It is damp. It is an honor.', { en: 3 }], ['You trade a pen lid. Both of you think you won.', { soc: 1 }]]], ['A woman is revising out loud for a citizenship test. "Name a river." Her eyes are shut.', ['"The Halden."', 'Let her get it'], [['"YES. Thank you. YES." She misses her stop.', { sm: 1 }], ['She gets it. Nobody claps. You clap.', { soc: 1 }]]], ['The train stops between stations. The lights go out. Somebody says, very calmly, "Not again."', ['Tell a joke', 'Turn on your phone light'], [['It is a terrible joke. Forty people needed it.', { soc: 1 }], ['Then someone else does. Then everybody. It looks like stars.', { soc: 1 }]]], ['A man in a suit is asleep on your shoulder.', ['Let him sleep', 'Wake him at his stop'], [['He wakes up, looks at you, and says "Mom?"', { en: -2, soc: 1 }], ['His ticket said Market St. "You\'re a good person," he says, running.', { soc: 1 }]]]];
 async function ride() { const sc = s(), [t, o, r] = pick(RIDES), c = await say('Harbor Line', t, o, 'between stations'), [x, e] = r[c]; await say('You', x, ['…']); const k = 'ride' + sc.day; if (e.m) sc.money = Math.max(0, sc.money + e.m); sc.energy = Math.max(0, sc.energy + (e.en || 0)); if (!sc.done[k]) { sc.done[k] = 1; sc.stats.social += e.soc || 0; sc.stats.smarts += e.sm || 0; if (e.soc) toast('Social +1'); if (e.sm) toast('Smarts +1'); } }
-async function watchTV() {
-  const sc = s(), n = sc.news[0], v = await menu('Channels', 'The remote is under Mom\'s cushion. The remote is always under Mom\'s cushion.', [{ label: 'HB7 News', value: 'n' }, { label: 'Harbors highlights', sub: 'With shouting', value: 'h' }, { label: 'Deep Water: a documentary', sub: 'About whales. And one whale in particular', value: 'w' }, { label: 'Cooking with Bastien Roy', sub: 'He is angry at an onion', value: 'c' }, { label: 'Turn it off', value: null }]); if (!v) return; const k = 'tv' + sc.day, first = !sc.done[k]; sc.done[k] = 1;
+LIFE.watch = v => watchTV(v);
+async function watchTV(pre) {
+  const sc = s(), n = sc.news[0], v = pre || await menu('Channels', 'The remote is under Mom\'s cushion. The remote is always under Mom\'s cushion.', [{ label: 'HB7 News', value: 'n' }, { label: 'Harbors highlights', sub: 'With shouting', value: 'h' }, { label: 'Deep Water: a documentary', sub: 'About whales. And one whale in particular', value: 'w' }, { label: 'Cooking with Bastien Roy', sub: 'He is angry at an onion', value: 'c' }, { label: 'Turn it off', value: null }]); if (!v) return; const k = 'tv' + sc.day, first = !sc.done[k]; sc.done[k] = 1;
   if (v === 'n') await say('HB7 News', n ? `<b>${n.t}.</b> ${n.body || ''}` : 'Weather: clear skies all week.', ['Turn it off'], 'on TV'); if (v === 'h') await say('Harbors Tonight', pick(['"He shot it from the PARKING LOT, Dale!" "He did not, Pete." "It FELT like it, Dale!"', 'Eleven minutes on a single free throw. In slow motion. With a cellist.']), ['GO HARBORS'], 'on TV'); if (v === 'w') await say('Deep Water', pick(['Every spring for forty years a whale called Gerald came back to Halden Bay and sang at the same pier. Nobody knows who he was singing to.', 'Whales sleep standing up, in circles, like candles. You think about that for a while.']), ['Huh.'], 'on TV'); if (v === 'c') await say('Cooking with Bastien', pick(['"You do not chop the onion. You FORGIVE the onion."', '"Salt early. Salt in the middle. Salt when you are sad."']), ['Yes, chef'], 'on TV');
   if (first) { if (v === 'w') { sc.stats.smarts += 1; toast('Smarts +1'); } else if (v === 'h') { sc.stats.social += 1; toast('Something to talk about. Social +1'); } else if (v === 'c') sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 6)); } return LIFE.advance(1);
 }
@@ -214,6 +217,7 @@ async function diner(L) {
 
 // ---------------------------------------------------------------- home
 export async function homeMenu(force) {
+  if (LIFE.enterHome) return LIFE.enterHome();
   const sc = s(), h = sc.hour, d = sc.day;
   if (force === 'breakfast' || (h >= 5 && h < 10 && !sc.done['breakfast' + d] && !force)) {
     const v = force === 'breakfast' ? 1 : await menu('Home', 'Mom is making eggs. The radio is on.', [{ label: 'Breakfast with Mom', value: 1 }, { label: 'Not now', value: 2 }]);

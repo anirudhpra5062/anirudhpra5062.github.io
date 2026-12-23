@@ -21,7 +21,7 @@ import { setupUni, stepUni, leaveUni, uniCandidates } from '../game/campuslife.j
 import { CLASS } from '../game/lecture.js';
 
 export const IO = { x: -500, z: -560 };          // where insides are built: open land north-west of the city
-export const INT = { inside: false, cur: null, door: null, onEnter: null, onLeave: null, busy: false };
+export const INT = { drop: a => removeActor(a), inside: false, cur: null, door: null, onEnter: null, onLeave: null, busy: false };
 const s = () => S.cur;
 const dow = () => (s().day - 1) % 7;
 
@@ -140,7 +140,7 @@ const PLAN = {
   hosp: { uniq: [], rest: ['hospital'] }, ind: { uniq: [], rest: ['factory', 'warehouse'] },
 };
 // the named places in the city that also get an inside
-const LOCARCH = { cafe: 'cafe', diner: 'diner', gym: 'gym', store: 'store', mall: 'mall', uni: 'uni', lab: 'lab', bank: 'bank', news: 'office', police: 'police', hospital: 'hospital', cinema: 'cinema', station: 'station' };
+const LOCARCH = { cafe: 'cafe', diner: 'diner', gym: 'gym', store: 'store', mall: 'mall', uni: 'uni', lab: 'lab', bank: 'bank', news: 'office', police: 'police', hospital: 'hospital', cinema: 'cinema', home: 'house', station: 'station' };
 const LOCMAIN = { cafe: 'Order at the counter', diner: 'Grab a booth', gym: 'Front desk', store: 'Counter', mall: 'Browse the shops', uni: 'Room 204 · Intro to Physics', news: 'Reception', hospital: 'Triage desk', cinema: 'Box office', station: 'Board the train' };
 
 // ---------------------------------------------------------------- doors on the city's buildings
@@ -219,6 +219,7 @@ function build(b, opt) {
   const A = ARCH[b.arch], r = rng(b.seed), group = new THREE.Group(), solids = [], K = new Kit(group), R = mkR(K, solids, group);
   const W = A.size[0], Dp = A.size[1], H = A.size[2];
   const night = s().hour < 6.5 || s().hour > 19.5, C = { W, D: Dp, H, rooms: [], hall: [], windows: [], seats: [], stand: [], stations: [], anim: [], main: null, util: null, back: null, b, A, night };
+  if (A.shell) A.shell(R, C, K); else {
   // shell: floor, ceiling, four walls, light panels
   R.flat(-W / 2, 0, W / 2, Dp, 0.02, A.floor[0], A.floor[1]);
   R.box(-W / 2 - 0.3, H, -0.3, W / 2 + 0.3, H + 0.25, Dp + 0.3, 'paint', A.ceil ?? 0xf0f0ee, undefined, false);
@@ -228,9 +229,10 @@ function build(b, opt) {
   R.box(-1.4, 0, 0, 1.4, 2.7, 0.08, 'gloss', 0x2a3a4a, undefined, false); R.box(-1.5, 2.7, 0, 1.5, 2.85, 0.1, 'steel', 0x8a8e96, undefined, false);
   { const t = signTex('EXIT', '#0a5a2a', '#fff', 256, 96), m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.userData.own = true; R.add(m, 0, 3.05, 0.14); }
   if (A.tpl === 'corr') corrT(R, A, C); else hallT(R, A, C);
+  }
   // ceiling light panels
-  if (!A.dark) for (let z = 3; z < Dp - 1; z += 6) for (const x of W > 20 ? [-W / 4, W / 4] : [0]) R.box(x - 1.2, H - 0.06, z - 0.3, x + 1.2, H - 0.01, z + 0.3, 'glow', A.warm ? 0xfff0d8 : 0xf4f8ff, undefined, false);
-  C.opt = opt || {}; if (A.furnish) A.furnish(F(R, C), R, C); else (FURN[b.arch] || (() => {}))(R, C, r, H);
+  if (!A.dark && !A.shell) for (let z = 3; z < Dp - 1; z += 6) for (const x of W > 20 ? [-W / 4, W / 4] : [0]) R.box(x - 1.2, H - 0.06, z - 0.3, x + 1.2, H - 0.01, z + 0.3, 'glow', A.warm ? 0xfff0d8 : 0xf4f8ff, undefined, false);
+  C.opt = opt || {}; if (A.furnish) A.furnish(F(R, C), R, C); else if (!A.shell) (FURN[b.arch] || (() => {}))(R, C, r, H);
   if (!C.opt.scenario && LIFE.lawStations) for (const q of LIFE.lawStations(b.arch)) F(R, C).station(...q);
   // windows to the outside on the side walls: daylight or city night
   for (const w of C.windows) { const wc = night ? 0x1a2238 : 0xcfe2ff; if (w.nx) R.box(w.x + w.nx * 0.36, 1.1, w.z - 1.2, w.x + w.nx * 0.42, 2.5, w.z + 1.2, 'glow', wc, undefined, false); else R.box(w.x - 1.2, 1.1, w.z + w.nz * 0.36, w.x + 1.2, 2.5, w.z + w.nz * 0.42, 'glow', wc, undefined, false); }
@@ -238,8 +240,8 @@ function build(b, opt) {
   // interior lights from the shared pool (no new lights, so no shader rebuilds)
   const lc = A.warm ? 0xffe2c0 : A.cool ? 0xe8f2ff : 0xfff0dd;
   lights.forEach((l, k) => { const z = Dp * (k + 0.5) / 4, x = W > 20 ? (k % 2 ? W / 4 : -W / 4) : 0; l.position.set(IO.x + x, H - 0.5, IO.z + z); l.color.set(lc); l.distance = Math.max(18, W * 1.1); });
-  C.group = group; C.solids = solids; C.power = 1; C.smoke = 0; C.flick = 0;
-  C.exit = { x: 0, z: 1.4 };
+  C.lights = lights; C.group = group; C.solids = solids; C.power = 1; C.smoke = 0; C.flick = 0;
+  if (!A.shell) C.exit = { x: 0, z: 1.4 };
   return C;
 }
 function corrT(R, A, C) {
@@ -537,10 +539,10 @@ export async function enterBuilding(b, opt = {}) {
   try {
     await fade(true);
     if (INT.inside) teardown(); const C = build(b, opt); INT.cur = C; INT.door = b; INT.inside = true; C.opt = opt; C.quiet = !!opt.quiet;
-    if (!opt.empty && b.arch === 'uni' && b.loc && !opt.scenario) setupUni(C); else if (!opt.empty) populate(C); else C.npcs = [];
+    if (C.A.setup) C.A.setup(C); else if (!opt.empty && b.arch === 'uni' && b.loc && !opt.scenario) setupUni(C); else if (!opt.empty) populate(C); else C.npcs = [];
     if (opt.onBuilt) await opt.onBuilt(C);
-    placePlayer(IO.x, IO.z + 4.6, 0); P.camPitch = 0.28; P.dist = Math.min(P.dist, 4.2);
-    if (INT.onEnter) await INT.onEnter(C, b, opt);
+    placePlayer(IO.x + (opt.at ? opt.at[0] : 0), IO.z + (opt.at ? opt.at[1] : C.A.shell ? 2.2 : 4.6), opt.at ? opt.at[2] || 0 : 0); P.camPitch = 0.28; P.dist = Math.min(P.dist, 4.2);
+    if (INT.onEnter) await INT.onEnter(C, b, opt); for (const f of INT.enters || []) await f(C, b, opt);
     loop('city', 0.02);
     await fade(false);
     if (!opt.silent) toast(`<b>${b.name}</b>${C.rooms.length ? ' · ' + pl(C.rooms.length, 'room', 'rooms') : ''}`, '', 2600);
@@ -555,12 +557,13 @@ export async function exitBuilding() {
 export function evict() { if (INT.inside) teardown(); }
 function teardown() {
   const C = INT.cur; if (!C) return; const b = INT.door;
-  if (INT.onLeave) INT.onLeave(C, b); if (C.living) leaveUni(C);
+  if (INT.onLeave) INT.onLeave(C, b); for (const f of INT.leaves || []) f(C, b); if (C.living) leaveUni(C);
   for (const a of C.npcs) removeActor(a);
   for (const sd of C.solids) removeSolid(sd);
   scene.remove(C.group); C.group.traverse(o => { if (o.userData.own) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } else if (o.isMesh && MAT_SET.has(o.material)) o.geometry.dispose(); });
   for (const l of lights) { l.intensity = 0; l.position.set(IO.x, -40, IO.z); } amb.intensity = 0; ENV.lightK = 1;
-  INT.cur = null; INT.inside = false;
+  INT.cur = null; INT.inside = false; ENV.roofed = false;
+  amb.color.setHex(0xfff4e8); for (const l of lights) l.color.setHex(0xfff0dd);
 }
 const MAT_SET = new Set(Object.values(MAT));
 
@@ -570,7 +573,7 @@ export function interiorCandidates(px, pz, far = 0) {
   const L = (x, z) => Math.hypot(IO.x + x - px, IO.z + z - pz);
   const ex = C.opt.noExit ? 99 : L(C.exit.x, C.exit.z); if (ex < 2.6 + Math.min(far, 0.5)) out.push({ d: ex, x: IO.x + C.exit.x, z: IO.z + C.exit.z, ready: ex < 2.6, label: 'Leave ' + INT.door.name, sub: 'Back out to the street', act: () => exitBuilding() });
   const b = INT.door;
-  if (b.loc && !C.opt.scenario && !['bank', 'police'].includes(b.loc.kind)) {
+  if (b.loc && !C.opt.scenario && !['bank', 'police', 'home'].includes(b.loc.kind)) {
     const m = C.main || { x: 2.5, z: 3.5 }, d = L(m.x, m.z); if (d < 2.4 + far) out.push({ d: d - 0.3, x: IO.x + m.x, z: IO.z + m.z, ready: d < 2.4, label: LOCMAIN[b.loc.kind] || b.name, sub: b.name, act: () => m.act ? m.act() : useLocation(b.loc) });
   }
   if (!C.opt.scenario) for (const st of C.stations) { if (st.when && !st.when()) continue; const d = L(st.x, st.z); if (d < 2.4 + far) out.push({ d: d - 0.2, x: IO.x + st.x, z: IO.z + st.z, ready: d < 2.4, label: st.label, sub: st.sub || '', act: st.act }); }
@@ -590,18 +593,21 @@ async function npcTalk(a) {
 export function updateInterior(dt, t) {
   const C = INT.cur; if (!C) return;
   if (Math.hypot(P.pos.x - IO.x, P.pos.z - IO.z - C.D / 2) > 160) { teardown(); return; }   // the game moved us (sleep, hospital, subway): drop the inside quietly
-  P.pos.y = Math.min(P.pos.y, C.H - 1.95); if (P.flying && P.pos.y >= C.H - 2) P.vel.y = Math.min(0, P.vel.y);
+  const top = C.A.shell && P.pos.z - IO.z > 16 ? 9.5 : C.H - 1.95; P.pos.y = Math.min(P.pos.y, top); if (P.flying && P.pos.y >= top - 0.05) P.vel.y = Math.min(0, P.vel.y);
   // the lights: power, flicker, smoke
   C.flick = Math.max(0, C.flick - dt);
   const pw = C.power, fl = pw < 1 ? (Math.random() < 0.08 ? 0.2 : 1) : 1, base = (C.A.dark ? 0.6 : 1.5) * (0.12 + 0.88 * pw) * fl * (0.1 + 0.9 * (C.dim ?? 1));
   for (const l of lights) l.intensity = base;
   amb.intensity = (C.A.dark ? 0.18 : 0.42) * (0.25 + 0.75 * pw) * (0.3 + 0.7 * (C.dim ?? 1)); ENV.lightK = 0.55 * (0.4 + 0.6 * pw) * (0.35 + 0.65 * (C.dim ?? 1));
+  // a yard is outside: real daylight, real fog, and only a little lamp light leaking out
+  if (C.A.shell) { const out = P.pos.z - IO.z > 16 ? 1 : 0; C.out = (C.out ?? out) + (out - (C.out ?? out)) * Math.min(1, dt * 4); amb.intensity = lerp(amb.intensity * (0.75 + 0.45 * ENV.night), 0.02, C.out); ENV.lightK = lerp(0.85, 1, C.out); const wm = ENV.night * (1 - C.out); amb.color.setRGB(1, 0.957 - 0.12 * wm, 0.91 - 0.3 * wm); amb.intensity *= 1 - 0.5 * wm; for (const l of lights) { l.color.setRGB(1, 0.94 - 0.13 * wm, 0.867 - 0.34 * wm); l.intensity *= lerp(0.55 + 0.05 * ENV.night, 0.55 * ENV.night, C.out); } }
   for (const f of C.anim) f(t);
-  if (C.living) stepUni(C, dt, t); else npcStep(C, dt);
+  ENV.roofed = true; if (C.living) stepUni(C, dt, t); else if (C.A.step) C.A.step(C, dt, t); else npcStep(C, dt);
 }
 // after the sky has set the fog, and after the camera has moved
 export function postInterior() {
   const C = INT.cur; if (!C) return;
+  if (C.A.shell) { const out = P.pos.z - IO.z > 16, z = camera.position.z - IO.z; camera.position.z = IO.z + (out ? clamp(z, 16.4, 31.7) : clamp(z, 0.25, 15.7)); camera.position.x = clamp(camera.position.x, IO.x - 12.7, IO.x + 12.7); if (!out) camera.position.y = Math.min(camera.position.y, C.H - 0.2); return; }
   const sm = C.smoke; scene.fog.color.setRGB(0.16 + 0.1 * (1 - sm), 0.16 + 0.1 * (1 - sm), 0.17 + 0.1 * (1 - sm)); scene.fog.near = lerp(30, 1.5, sm); scene.fog.far = lerp(140, 16, sm);
   camera.position.y = Math.min(camera.position.y, C.H - 0.25);
   camera.position.x = clamp(camera.position.x, IO.x - C.W / 2 + 0.25, IO.x + C.W / 2 - 0.25); camera.position.z = clamp(camera.position.z, IO.z + 0.25, IO.z + C.D - 0.25);

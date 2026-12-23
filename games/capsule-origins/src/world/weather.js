@@ -25,7 +25,7 @@ const STATES = {
 };
 export const WEATHER_NAMES = { clear: 'Clear', cloudy: 'Partly cloudy', overcast: 'Overcast', drizzle: 'Drizzle', rain: 'Rain', storm: 'Thunderstorm', fog: 'Fog' };
 // the day's forecast: a state for each 3-hour window
-function forecast(day) {
+export function forecast(day) {
   const r = rng(day * 7919 + 13), out = [], wet = r() < 0.32; let prev = r() < 0.5 ? 'clear' : 'cloudy';
   for (let w = 0; w < 8; w++) {
     const q = r(); let s;
@@ -112,8 +112,8 @@ export function updateWeather(dt, t, h, day, focus) {
   for (const key of ['asphalt', 'pavers']) { const m = MAT[key]; if (!m) continue; m.userData.r0 ??= m.roughness; m.userData.c0 ??= m.color.clone(); m.roughness = lerp(m.userData.r0, key === 'asphalt' ? 0.28 : 0.35, W.wet); m.color.copy(m.userData.c0).multiplyScalar(1 - W.wet * 0.35); m.envMapIntensity *= 1 + W.wet * 2.2; }
   if (puddles) puddles.material.opacity = clamp(W.wet * 1.4 - 0.15, 0, 0.85);
   // rain streaks
-  const R = rain.userData, op = W.rain * 0.38; rain.material.opacity = op; rain.visible = op > 0.01 && !W.snow;
-  snow.visible = W.snow && op > 0.01;
+  const R = rain.userData, op = W.rain * 0.38; rain.material.opacity = op; rain.visible = op > 0.01 && !W.snow && !ENV.roofed;
+  snow.visible = W.snow && op > 0.01 && !ENV.roofed;
   if (snow.visible) { const Q = snow.userData, cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, wx = Math.sin(ENV.windDir) * W.wind * 5, wz = Math.cos(ENV.windDir) * W.wind * 5, md = (v, m) => ((v % m) + m) % m; snow.material.opacity = Math.min(0.95, 0.4 + W.rain * 0.6);
     const act = Math.floor(Q.n * clamp(W.rain * 1.1, 0.2, 1)); for (let i = 0; i < Q.n; i++) { const o = i * 3; if (i >= act) { Q.sp[o + 1] = -999; continue; } Q.sp[o] = cx - 24 + md(Q.ss[o] * 48 + t * wx + Math.sin(t * 0.9 + i) * 0.7 - cx, 48); Q.sp[o + 1] = cy - 6 + md(Q.ss[o + 1] * 20 - t * (1.6 + (i % 5) * 0.25), 20); Q.sp[o + 2] = cz - 24 + md(Q.ss[o + 2] * 48 + t * wz + Math.cos(t * 0.7 + i) * 0.7 - cz, 48); }
     snow.geometry.attributes.position.needsUpdate = true; }
