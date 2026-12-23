@@ -38,6 +38,10 @@ import { JOB } from './pursuits/street.js';
 import { STAGE } from './pursuits/stage.js';
 import { LIFE as CITYLIFE } from './world/citylife.js';
 import { camp, planOf, topicFor } from './game/campuslife.js';
+import { crime, arrest, LAW, updateLaw, lawCandidates, lawMorning, gossip, clearAll, skipTime, law } from './game/law.js';
+import { JAIL, updateJail, resume as resumeJail, courtMorning, court } from './game/jail.js';
+import { updateCrash, damage, CRASH } from './game/crash.js';
+import { initStreetLife, updateStreetLife, streetCandidates, STREET } from './game/streetlife.js';
 import { SCN, scenarioCandidates, scenarioDoor, scenarioPower, scenarioWave } from './game/scenarios.js';
 
 const G = { mode: 'menu', paused: false, saveT: 0, hold: 0, holdItem: null, billT: 0, car: null, sens: 1 };
@@ -48,9 +52,11 @@ await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), doc
 buildCity(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk(); initPursuits();
 LIFE.getCar = () => G.car; LIFE.leaveCar = exitCar; LIFE.takeCar = (x, z, yaw) => { const c = G.car; c.pos.set(x, 0, z); c.yaw = yaw; c.v = 0; c.m.position.copy(c.pos); c.m.rotation.set(0, yaw, 0); if (P.car !== c) enterCar(c); P.camYaw = yaw + Math.PI; }; LIFE.market = () => CITYLIFE.scenes.filter(q => q.on && (q.name === 'market' || q.name === 'food')).map(q => ({ x: q.x, z: q.z, kind: q.name }));
 VIEWS.hoops = hoopView; LIFE.birthday = birthday; EV.done = async () => { await afterEvent(); save(); };
-PW.onUse = (id, k, pos) => { powerSeen(id, k, pos); scenarioPower(id); }; PW.onHurtCiv = a => { const sc = S.cur, now = performance.now(); if (a && now - (a.hurtSeen || -1e9) < 2500) return; if (a) a.hurtSeen = now; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); };
+PW.onUse = (id, k, pos) => { powerSeen(id, k, pos); scenarioPower(id); }; PW.onHurtCiv = a => { const sc = S.cur, now = performance.now(); if (a && now - (a.hurtSeen || -1e9) < 2500) return; if (a) a.hurtSeen = now; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); crime('assault', { cd: 6 }); };
 PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); scenarioWave(pos, R); };
-TRAFFIC.peds = pedsNear;
+TRAFFIC.peds = pedsNear; LAW.exitCar = () => exitCar(); initStreetLife();
+JAIL.outfit = on => { dress(P.mesh, on ? { outfit: 'shirt', hoodie: 0xd85a08, pants: 0xd85a08, pack: false } : { outfit: 'hoodie', hoodie: S.cur.hoodie, pack: true }); if (!on) wear(P, false); };
+JAIL.unsuit = () => { if (S.cur.suitOn) wearSuit(false, true); }; JAIL.setClock = () => { ENV.hour = S.cur.hour; settleCrowd(S.cur.hour); snapshot(); };
 // the menu shows the city from a slow orbiting camera
 ENV.hour = 19.3; let menuA = 0;
 CAM.override = (dt, t) => { menuA += dt * 0.03; camera.position.set(Math.cos(menuA) * 260, 120, Math.sin(menuA) * 260); camera.lookAt(0, 30, 0); };
@@ -99,8 +105,10 @@ async function begin(sv, fresh) {
   if (sc.flags.awakened) LIFE.goals = storyGoals;
   if (sc.suitOn && sc.suit.made) wearSuit(true, true);
   $('hud').classList.add('show'); $('minimap').classList.add('show');
+  { const L = law(); fam.dmg = L.dmg; if (L.dmg > 100) L.dmg = fam.dmg = 80; fam.blown = L.blown || 0; clearAll(); LAW.jail = false; if (L.dmg > 25) damage(fam, 7, fam.pos.x, fam.pos.z - 2); fam.dmg = L.dmg; }
   input.enabled = true; lock(); setMood(sc.hour > 20 || sc.hour < 6 ? 'night' : 'day');
   loop('city', 0.12); loop('air', 0.03);
+  if (sc.law && sc.law.jail) await resumeJail();
   if (fresh) { await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Follow the <b style="color:#ffd84a">yellow arrow</b> at the top of the screen and the light in the sky to reach your next plan. <b>N</b> switches goal, <b>M</b> opens the map.', 'gold', 12000); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); toast('Mom is on the porch. Walk up and press <b>E</b> to talk.', '', 9000); }
 }
 function snapshot() { const sc = S.cur; if (!sc) return; const wp = INT.inside && INT.door ? { x: INT.door.x + INT.door.nx, z: INT.door.z + INT.door.nz } : P.car ? P.car.pos : P.pos; sc.pos = { x: wp.x, z: wp.z, y: !P.car && !INT.inside && P.pos.y > 0.6 ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; }
@@ -116,7 +124,7 @@ export async function advance(h, text) {
 }
 function rollDay() { const sc = S.cur; while (sc.hour >= 24) { sc.hour -= 24; sc.day++; } }
 async function sleep() {
-  const sc = S.cur;
+  const sc = S.cur; skipTime();
   if (sc.day === 3 && !sc.flags.eventDone) { sub('You\'re almost asleep when the whole window fills with light…', 3000); await fade(true); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 2, Math.PI); sc.hour = EVENT_H; ENV.hour = sc.hour; await fade(false); startEvent(); return; }
   await fade(true);
   if (sc.hour >= 5) sc.day++; sc.hour = 7; sc.energy = 100; P.hp = 100; ENV.hour = 7; settleCrowd(7);
@@ -138,13 +146,13 @@ PH.onSuit = () => { if (S.cur.suitOn) wearSuit(true, true); };
 // far = how much further than the use range to look (for the in-world highlight); ready = close enough to press E
 function candidates(far = 0) {
   const sc = S.cur, out = [], px = P.pos.x, pz = P.pos.z;
-  if (P.car) { if (!far && Math.abs(P.car.v) < 6 && (!JOB.on || JOB.free)) out.push({ d: 0, label: 'Get out', act: exitCar }); return out; }
+  if (P.car) { out.push(...lawCandidates(P.car.pos.x, P.car.pos.z, far), ...streetCandidates(P.car.pos.x, P.car.pos.z, far)); if (!far && Math.abs(P.car.v) < 6 && (!JOB.on || JOB.free)) out.push({ d: 0, label: 'Get out', act: exitCar }); return out.sort((a, b) => a.d - b.d); }
   if (INT.inside) { out.push(...interiorCandidates(px, pz, far), ...scenarioCandidates(px, pz, far)); return out.sort((a, b) => a.d - b.d); }
   for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d >= 2.6 + far) continue; const b = BUILDINGS[id], base = { d, x: L.x, z: L.z, ready: d < 2.6 };
     const sd = b && scenarioDoor(b); if (sd) { out.push(Object.assign(base, sd)); continue; }
     if (b) { const o = isOpen(b); out.push(Object.assign(base, o.ok ? { label: L.name, sub: L.kind === 'station' ? 'Go down to the platform' : 'Go in', act: () => enterBuilding(b) } : { label: L.name, sub: o.why, act: () => useLocation(L) })); continue; }
     out.push(Object.assign(base, { label: L.name, sub: 'Go in', act: () => useLocation(L) })); }
-  out.push(...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far));
+  out.push(...lawCandidates(px, pz, far), ...streetCandidates(px, pz, far), ...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far));
   for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8 + far) out.push({ d: d - 0.5, x: a.pos.x, z: a.pos.z, y: a.pos.y, h: 3.3, ready: d < 2.8, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
   for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r + far) out.push({ d: d - 1, x: o.x, z: o.z, ready: d < o.r, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
   const car = nearestCar(px, pz, 3.6 + far, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
@@ -154,13 +162,14 @@ function candidates(far = 0) {
 function labelFor(c) { if (c.who) { const p = { mom: 'Mom', dev: 'Dev', jordan: 'Jordan', kira: 'Kira Vance', ortiz: 'Det. Ortiz', amara: 'Dr. Osei', calder: 'Prof. Calder', theo: 'Theo', rhea: 'Rhea' }[c.who] || c.who; return 'Talk to ' + p; } return c.label; }
 async function chat(c) {
   const sc = S.cur; c.react = 'look'; c.reactT = 4; c.look = { x: P.pos.x, z: P.pos.z };
+  { const g = !sc.suitOn && gossip(); if (g) return say('Citizen', g, ['…'], 'passer-by'); }
   const pre = ['Beautiful day, huh?', 'Have you tried the pie at Lucky\'s? Life-changing.', 'Harbors are gonna win it all this year.', 'Sorry, I\'m late for work!', 'Congrats on graduating! …Wait, do I know you?', 'Did your compass app go weird too?'];
   const post2 = ['Did you see the sky that night? I still can\'t sleep.', `Some people say "${heroName()}" is an alien. I say they\'re just a kid.`, 'The government guys asked me questions for an hour. About WHAT?', 'My dog won\'t stop staring at the sky.', 'If you have powers, you should register. That\'s what I think.', 'I hope the hero is real. We need someone.'];
   const lines = sc.flags.eventDone ? post2 : pre; if (sc.suitOn && sc.flags.eventDone) { const fan = sc.approval >= 0; return say('Citizen', fan ? pick(['Oh my God. Can I get a selfie?!', 'Thank you. For everything. Seriously.', 'My kid has your poster!', ...(sc.lastRescue ? [`You were at ${sc.lastRescue}! My cousin was inside. You got her out. I… thank you.`, `${sc.rescued || 'So many'} people. That's how many you've pulled out of trouble, the news says.`] : [])]) : pick([...(sc.lastRescue ? [`People got hurt at ${sc.lastRescue}. You were THERE.`] : []), 'Stay away from me!', 'Freak. We were fine before you.', 'Are you going to hurt someone?']), ['…'], 'passer-by'); }
   await say('Citizen', pick(lines), ['…'], 'passer-by');
 }
-function enterCar(c) { if (!S.cur.flags.carKeys) { toast('You need the keys. Ask Mom, or grab them from the hook at home.'); return; } P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
-function exitCar() { const c = P.car; P.car = null; c.v = 0; c.parked = true; P.mesh.visible = true; 
+function enterCar(c) { if (c.mine && !S.cur.flags.carKeys) { toast('You need the keys. Ask Mom, or grab them from the hook at home.'); return; } P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
+function exitCar() { const c = P.car; P.car = null; c.v = c.sl = 0; c.free = false; c.parked = true; if (!c.mine) { c.wrecked = true; c.wreckT = 0; } P.mesh.visible = true; 
   // step out on whichever side is clear: driver's door, passenger door, behind, in front
   const C = Math.cos(c.yaw), D = Math.sin(c.yaw), v = P.pos.clone(), free = [[2.4, 0], [-2.4, 0], [0, -3.6], [0, 3.6], [2, -3.4], [-2, -3.4]].map(([a, b]) => [c.pos.x + C * a + D * b, c.pos.z - D * a + C * b]).find(([x, z]) => { v.set(x, 0, z); return !collide(v, 0.5, 1.85) && !blocked(c.pos.x, 1, c.pos.z, x, 1, z); }) || [c.pos.x, c.pos.z];
   placePlayer(free[0], free[1], c.yaw); loop('engine', 0); play.door(); }
@@ -210,15 +219,15 @@ onTick((dt, t) => {
     if (!sc.flags.eventDone && sc.day === 3 && sc.hour >= EVENT_H - 0.4 && (INT.inside || INT.busy)) { if (!INT.busy) { toast('The air feels strange, heavy, electric. You step outside.', 'gold', 5000); exitBuilding(); } }
     else if (!sc.flags.eventDone && sc.day === 3 && sc.hour >= EVENT_H) startEvent();
     if (sc.day > 3 && !sc.flags.eventDone && EV.t < 0) { sc.day = 3; sc.hour = EVENT_H; startEvent(); }
-    if (sc.hour >= 2.5 && sc.hour < 5 && !ST.fightOn) passOut(); }
+    if (sc.hour >= 2.5 && sc.hour < 5 && !ST.fightOn && !LAW.jail && LAW.state !== 'arrest') passOut(); }
   if (!frozen) {
-    P.mods.speed = P.mods.speed; TRAFFIC.hour = sc.hour; TRAFFIC.night = ENV.night; updatePlayer(dt, t); updateTraffic(dt, t); updateActors(dt, t, P);
-    if (!P.hoop) updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); updateStory(dt); updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateQuad(dt, t); updateHoops(dt, t); updatePursuits(dt, t);
+    P.mods.speed = P.mods.speed; TRAFFIC.hour = sc.hour; TRAFFIC.night = ENV.night; updatePlayer(dt, t); TRAFFIC.focus = worldPos(P.pos); TRAFFIC.indoors = INT.inside; updateTraffic(dt, t); updateActors(dt, t, P);
+    if (!P.hoop && !LAW.jail) updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); if (!LAW.jail) updateStory(dt); updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateQuad(dt, t); updateHoops(dt, t); updatePursuits(dt, t);
     if (P.hoop) shove(P.pos.x, P.pos.z, 3); else if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
-    if (P.car && Math.abs(P.car.v) > 4) shove(P.car.pos.x, P.car.pos.z, 2.2, c => { if (c.react !== 'flee') react([c], 'flee', { x: P.car.pos.x, z: P.car.pos.z }, 3); });
-    if (pressed('KeyF') && !P.car && EV.t < 0 && !CLASS.seat && !P.hoop) punch();
-    if (pressed('KeyG') && EV.t < 0 && !P.car && !CLASS.seat && !P.hoop) wearSuit(!sc.suitOn);
-    if (!P.hoop && (pressed('Tab') || pressed('KeyM'))) togglePhone(pressed('KeyM') ? 'map' : null);
+    updateLaw(dt, t); updateCrash(dt); updateStreetLife(dt, t); updateJail(dt); if (sc.law && sc.law.day !== sc.day && !LAW.jail) { courtMorning(); lawMorning(); }
+    if (pressed('KeyF') && !P.car && !LAW.jail && EV.t < 0 && !CLASS.seat && !P.hoop) punch();
+    if (pressed('KeyG') && !LAW.jail && EV.t < 0 && !P.car && !CLASS.seat && !P.hoop) wearSuit(!sc.suitOn);
+    if (!P.hoop && (pressed('Tab') || pressed('KeyM'))) LAW.jail ? toast('Your phone is in a plastic bag behind the intake desk.') : togglePhone(pressed('KeyM') ? 'map' : null);
     if (pressed('KeyN') && !P.hoop) { nextGoal(); play.click(); }
     interact(dt);
     if (INT.inside && !INT.busy && !busy && !PUR.busy && !SCN.run && !P.hoop && !CLASS.on && !CLASS.seat && !INT.cur?.opt?.scenario && INT.door && !isOpen(INT.door).ok) { toast(`${INT.door.name} is closing. Somebody holds the door for you.`, '', 5000); exitBuilding(); }
@@ -237,7 +246,7 @@ onTick((dt, t) => {
 });
 let passing = false;
 async function passOut() { if (passing) return; passing = true; const sc = S.cur; toast('You\'re exhausted. You pass out…', 'red'); await fade(true); evict(); if (P.car) exitCar(); sc.day += sc.hour > 12 ? 1 : 0; sc.hour = 9; sc.energy = 40; ENV.hour = 9; settleCrowd(9); placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 1.8, Math.PI); if (sc.suitOn) wearSuit(false, true); snapshot(); save(); await fade(false); msg('Mom', 'Found you asleep on the porch at 4am. We need to talk about your schedule.'); rel('mom', -2, 'Passed out on the porch'); passing = false; }
-async function knockedOut() { if (passing) return; passing = true; const sc = S.cur; await fade(true); evict(); if (P.car) exitCar(); sc.hour = sc.hour < 5 ? 8 : Math.min(23.5, sc.hour + 3); const bill = Math.min(30, sc.money); sc.money -= bill; P.hp = 70; ENV.hour = sc.hour; settleCrowd(sc.hour); placePlayer(LOC.hospital.x - 2, LOC.hospital.z, -Math.PI / 2); if (sc.suitOn) wearSuit(false, true); await fade(false); toast(`You wake up at Halden General. ${bill ? `The bill is $${bill}.` : 'Somebody at the desk lets the bill go.'}`, 'red', 6000); passing = false; }
+async function knockedOut() { if (passing || LAW.state === 'arrest') return; if (LAW.jail) { P.hp = 20; return; } if ((LAW.state === 'chase' || LAW.state === 'search') && LAW.lv >= 2) { P.hp = 30; arrest('down'); return; } passing = true; const sc = S.cur; await fade(true); evict(); if (P.car) exitCar(); sc.hour = sc.hour < 5 ? 8 : Math.min(23.5, sc.hour + 3); const bill = Math.min(30, sc.money); sc.money -= bill; P.hp = 70; ENV.hour = sc.hour; settleCrowd(sc.hour); placePlayer(LOC.hospital.x - 2, LOC.hospital.z, -Math.PI / 2); if (sc.suitOn) wearSuit(false, true); await fade(false); toast(`You wake up at Halden General. ${bill ? `The bill is $${bill}.` : 'Somebody at the desk lets the bill go.'}`, 'red', 6000); passing = false; }
 // the big screen on the HB7 tower
 function billboard() {
   const sc = S.cur, scr = CITY.screens[0]; if (!scr) return; const x = scr.tex.userData.ctx, n = sc && sc.news[0];
@@ -251,7 +260,7 @@ function billboard() {
 }
 
 // ---------------------------------------------------------------- debugging helpers (console)
-Object.assign(G, { PUR, JOB, STAGE, LIFE, sideSession, HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
+Object.assign(G, { LAW, JAIL, CRASH, STREET, crime, arrest, law, court, PUR, JOB, STAGE, LIFE, sideSession, HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
   weather: (w) => { WEATHER.forced = w || null; }, skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
   event: () => { S.cur.day = 3; S.cur.hour = EVENT_H - 0.01; },
   grant: id => grant(id), emergency: k => spawnRandom(k), xp: (id, n) => { S.cur.powers[id].xp += n; } });

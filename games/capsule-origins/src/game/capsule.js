@@ -121,6 +121,7 @@ export function animCapsule(g, sp, t, st = 'idle', dt = 0.016) {
     if (st === 'stumble') { bx = -0.22; bz = Math.sin(t * 14) * 0.22; A[0].rotation.z = -1.2 + Math.sin(t * 15) * 0.4; A[1].rotation.z = 1.2 + Math.sin(t * 13) * 0.4; }
     if (st === 'callball') { A[1].rotation.x = -2.8 + Math.sin(q * 8) * 0.2; A[0].rotation.x = moving ? A[0].rotation.x : -0.5; }
     if (st === 'laugh') { bx = 0.3 + Math.sin(q * 9) * 0.1; A[0].rotation.x = -0.9; A[1].rotation.x = -1.6 + Math.sin(q * 9) * 0.15; }
+    if (st === 'cuffed') { A[0].rotation.x = A[1].rotation.x = 0.62; A[0].rotation.z = 0.42; A[1].rotation.z = -0.42; bx = 0.07; }
     if (st === 'cower') { A[0].rotation.x = A[1].rotation.x = -2.4; A[0].rotation.z = 0.6; A[1].rotation.z = -0.6; by = -0.2; bx = 0.3; }
   }
   // punch overlay: right arm jabs forward

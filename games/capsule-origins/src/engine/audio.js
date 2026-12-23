@@ -115,5 +115,10 @@ export const play = {
   crowdOoh: (v = 0.3) => { burst(1.1, 520, v, 'bandpass', 2.4, noise, 0, 820); burst(0.9, 700, v * 0.6, 'bandpass', 3, noise, 0.1, 460); },
   laugh: (v = 0.25) => { for (let i = 0; i < 6; i++) burst(0.09, 760 + (i % 2) * 180, v * (1 - i * 0.11), 'bandpass', 3.5, noise, i * 0.13); },
   kick: (v) => tone(120, 0.16, 'sine', v, 42), hat: (v) => burst(0.035, 8000, v, 'highpass'), snare: (v) => burst(0.12, 1900, v, 'bandpass', 0.9), bass: (f, v) => tone(f, 0.26, 'triangle', v),
+  crunch: (v = 0.4) => { burst(0.35, 700, v, 'bandpass', 0.7); burst(0.12, 2600, v * 0.7, 'highpass'); tone(90, 0.25, 'square', v * 0.35, 40); },
+  blowout: () => { burst(0.18, 500, 0.6, 'lowpass', 1, brown); burst(0.5, 1800, 0.15, 'bandpass', 2, noise, 0.1); },
+  cuffs: () => { for (let i = 0; i < 5; i++) burst(0.02, 5200, 0.12, 'highpass', 1, noise, i * 0.05); tone(1500, 0.08, 'square', 0.03, 1100, 0.26); },
+  clang: () => { tone(310, 1.1, 'triangle', 0.18, 290); tone(823, 0.7, 'sine', 0.07, 800); burst(0.1, 1500, 0.3); },
+  whoop: (v = 0.1) => { tone(620, 0.32, 'sawtooth', v, 1500); tone(1500, 0.25, 'sawtooth', v * 0.8, 700, 0.32); },
   brake: (v = 0.15) => burst(0.6, 3200, v, 'bandpass', 6),
 };

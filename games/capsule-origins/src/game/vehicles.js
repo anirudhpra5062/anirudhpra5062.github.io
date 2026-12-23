@@ -340,14 +340,14 @@ export function buildVehicle(m, o = {}) {
   const metallic = !(m.truck || m.cls === 'taxi' || m.cls === 'police' || m.cls === 'delivery' || m.cls === 'ambulance') && r() < 0.7;
   const pm = paintMat(color, wear, metallic);
   const p2 = m.cls === 'police' ? paintMat(0xf4f4f4, wear, false) : m.truck === 'mixer' ? paintMat(0xe8e8e4, wear, false) : m.truck === 'semi' ? paintMat([0xf4f4f2, 0xd8d8d4, 0xc8c8c4][(r() * 3) | 0], wear, false) : m.truck === 'box' ? paintMat(0xf4f4f2, wear, false) : m.stripes ? paintMat(r() < 0.5 ? 0xf4f4f2 : 0x111111, 0, false) : pm;
-  const tail = new THREE.MeshBasicMaterial({ color: 0x8a0a06, toneMapped: false });
+  const tail = new THREE.MeshBasicMaterial({ color: 0x8a0a06, toneMapped: false }), pt = {}; g.rotation.order = 'YXZ';
   const add = (geo, mat, shadow = true) => { const x = new THREE.Mesh(geo, mat); x.castShadow = shadow; g.add(x); return x; };
-  const body = add(parts.paint, pm);
-  if (parts.paint2) add(parts.paint2, p2);
-  if (parts.glass) add(parts.glass, VM.glass, false);
-  if (parts.detail) add(parts.detail, VM.detail);
-  if (parts.light) add(parts.light, VM.light, false);
-  if (parts.tail) add(parts.tail, tail, false);
+  const body = pt.paint = add(parts.paint, pm);
+  if (parts.paint2) pt.paint2 = add(parts.paint2, p2);
+  if (parts.glass) pt.glass = add(parts.glass, VM.glass, false);
+  if (parts.detail) pt.detail = add(parts.detail, VM.detail);
+  if (parts.light) pt.light = add(parts.light, VM.light, false);
+  if (parts.tail) pt.tail = add(parts.tail, tail, false);
   let bars = null;
   if (parts.bar0) { bars = [new THREE.MeshBasicMaterial({ color: m.cls === 'school' ? 0xff3a1a : 0xff1a1a, toneMapped: false }), new THREE.MeshBasicMaterial({ color: m.emergency === 'police' ? 0x1a4aff : 0xff1a1a, toneMapped: false })]; add(parts.bar0, bars[0], false); if (parts.bar1) add(parts.bar1, bars[1], false); }
   if (parts.driver && o.driver !== false) add(parts.driver, driverMat(DRIVERS[(r() * DRIVERS.length) | 0]), false);
@@ -362,7 +362,7 @@ export function buildVehicle(m, o = {}) {
   const axles = []; for (const z of m.axles) { const a = new THREE.Mesh(axleGeoFor(m, style, rim, ww, track), VM.detail); a.position.set(0, m.wr, z); a.castShadow = true; g.add(a); axles.push(a); }
   let drum = null; if (m.drum) drum = g.children.find(c => c.material === p2);
   g.userData = { model: m, body, tail, bars, axles, drum };
-  return { m: g, model: m, tail, bars, axles, drum, len: m.L, wid: m.W, emergency: m.emergency || null, two: !!m.two, color };
+  return { m: g, pt, model: m, tail, bars, axles, drum, len: m.L, wid: m.W, emergency: m.emergency || null, two: !!m.two, color };
 }
 function axleGeoFor(m, style, rim, ww, track) {
   if (!m.two) return axleGeo(m.wr, ww, track, style, rim);

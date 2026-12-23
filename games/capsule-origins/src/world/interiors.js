@@ -207,13 +207,13 @@ function mkR(K, solids, group) {
     box(x0, y0, z0, x1, y1, z1, mat = 'paint', col = 0xffffff, top, solid = true, topCol) { const sd = K.box(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, mat, col, top, solid, topCol); if (sd) solids.push(sd); return sd; },
     flat(x0, z0, x1, z1, y, mat, col) { K.flat(ox + x0, oz + z0, ox + x1, oz + z1, y, mat, col); },
     geo(g, x, y, z, ry = 0, mat = 'paint', col = 0xffffff, sx = 1, sy = 1, sz = 1) { K.geo(g, ox + x, y, oz + z, ry, mat, col, sx, sy, sz); },
-    solid(x0, y0, z0, x1, y1, z1) { solids.push(addSolid(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1)); },
+    solid(x0, y0, z0, x1, y1, z1, see) { const q = addSolid(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1); if (see && q) q.see = true; solids.push(q); },
     add(m, x, y, z) { m.position.set(ox + x, y, oz + z); group.add(m); return m; },
   };
 }
-const CYL = new THREE.CylinderGeometry(1, 1, 1, 18), SPH = new THREE.IcosahedronGeometry(1, 1), CONE = new THREE.ConeGeometry(1, 1, 12);
-function wallX(R, x, z0, z1, H, gaps, col, mat = 'paint') { const t = 0.13; let z = z0; for (const [a, b] of gaps) { if (a > z) R.box(x - t, 0, z, x + t, H, a, mat, col); if (H > 2.6) R.box(x - t, 2.5, a, x + t, H, b, mat, col, undefined, false); z = b; } if (z1 > z) R.box(x - t, 0, z, x + t, H, z1, mat, col); }
-function wallZ(R, z, x0, x1, H, gaps, col, mat = 'paint') { const t = 0.13; let x = x0; for (const [a, b] of gaps) { if (a > x) R.box(x, 0, z - t, a, H, z + t, mat, col); if (H > 2.6) R.box(a, 2.5, z - t, b, H, z + t, mat, col, undefined, false); x = b; } if (x1 > x) R.box(x, 0, z - t, x1, H, z + t, mat, col); }
+export const CYL = new THREE.CylinderGeometry(1, 1, 1, 18), SPH = new THREE.IcosahedronGeometry(1, 1), CONE = new THREE.ConeGeometry(1, 1, 12);
+export function wallX(R, x, z0, z1, H, gaps, col, mat = 'paint') { const t = 0.13; let z = z0; for (const [a, b] of gaps) { if (a > z) R.box(x - t, 0, z, x + t, H, a, mat, col); if (H > 2.6) R.box(x - t, 2.5, a, x + t, H, b, mat, col, undefined, false); z = b; } if (z1 > z) R.box(x - t, 0, z, x + t, H, z1, mat, col); }
+export function wallZ(R, z, x0, x1, H, gaps, col, mat = 'paint') { const t = 0.13; let x = x0; for (const [a, b] of gaps) { if (a > x) R.box(x, 0, z - t, a, H, z + t, mat, col); if (H > 2.6) R.box(a, 2.5, z - t, b, H, z + t, mat, col, undefined, false); x = b; } if (x1 > x) R.box(x, 0, z - t, x1, H, z + t, mat, col); }
 
 function build(b, opt) {
   const A = ARCH[b.arch], r = rng(b.seed), group = new THREE.Group(), solids = [], K = new Kit(group), R = mkR(K, solids, group);
@@ -230,7 +230,8 @@ function build(b, opt) {
   if (A.tpl === 'corr') corrT(R, A, C); else hallT(R, A, C);
   // ceiling light panels
   if (!A.dark) for (let z = 3; z < Dp - 1; z += 6) for (const x of W > 20 ? [-W / 4, W / 4] : [0]) R.box(x - 1.2, H - 0.06, z - 0.3, x + 1.2, H - 0.01, z + 0.3, 'glow', A.warm ? 0xfff0d8 : 0xf4f8ff, undefined, false);
-  (FURN[b.arch] || (() => {}))(R, C, r, H);
+  C.opt = opt || {}; if (A.furnish) A.furnish(F(R, C), R, C); else (FURN[b.arch] || (() => {}))(R, C, r, H);
+  if (!C.opt.scenario && LIFE.lawStations) for (const q of LIFE.lawStations(b.arch)) F(R, C).station(...q);
   // windows to the outside on the side walls: daylight or city night
   for (const w of C.windows) { const wc = night ? 0x1a2238 : 0xcfe2ff; if (w.nx) R.box(w.x + w.nx * 0.36, 1.1, w.z - 1.2, w.x + w.nx * 0.42, 2.5, w.z + 1.2, 'glow', wc, undefined, false); else R.box(w.x - 1.2, 1.1, w.z + w.nz * 0.36, w.x + 1.2, 2.5, w.z + w.nz * 0.42, 'glow', wc, undefined, false); }
   K.finish(); scene.add(group);
@@ -567,12 +568,12 @@ const MAT_SET = new Set(Object.values(MAT));
 export function interiorCandidates(px, pz, far = 0) {
   const C = INT.cur, out = []; if (!C) return out; if (CLASS.seat && C.living) return far ? [] : uniCandidates(C, px, pz, far);
   const L = (x, z) => Math.hypot(IO.x + x - px, IO.z + z - pz);
-  const ex = L(C.exit.x, C.exit.z); if (ex < 2.6 + Math.min(far, 0.5)) out.push({ d: ex, x: IO.x + C.exit.x, z: IO.z + C.exit.z, ready: ex < 2.6, label: 'Leave ' + INT.door.name, sub: 'Back out to the street', act: () => exitBuilding() });
+  const ex = C.opt.noExit ? 99 : L(C.exit.x, C.exit.z); if (ex < 2.6 + Math.min(far, 0.5)) out.push({ d: ex, x: IO.x + C.exit.x, z: IO.z + C.exit.z, ready: ex < 2.6, label: 'Leave ' + INT.door.name, sub: 'Back out to the street', act: () => exitBuilding() });
   const b = INT.door;
   if (b.loc && !C.opt.scenario && !['bank', 'police'].includes(b.loc.kind)) {
     const m = C.main || { x: 2.5, z: 3.5 }, d = L(m.x, m.z); if (d < 2.4 + far) out.push({ d: d - 0.3, x: IO.x + m.x, z: IO.z + m.z, ready: d < 2.4, label: LOCMAIN[b.loc.kind] || b.name, sub: b.name, act: () => m.act ? m.act() : useLocation(b.loc) });
   }
-  if (!C.opt.scenario) for (const st of C.stations) { const d = L(st.x, st.z); if (d < 2.4 + far) out.push({ d: d - 0.2, x: IO.x + st.x, z: IO.z + st.z, ready: d < 2.4, label: st.label, sub: st.sub || '', act: st.act }); }
+  if (!C.opt.scenario) for (const st of C.stations) { if (st.when && !st.when()) continue; const d = L(st.x, st.z); if (d < 2.4 + far) out.push({ d: d - 0.2, x: IO.x + st.x, z: IO.z + st.z, ready: d < 2.4, label: st.label, sub: st.sub || '', act: st.act }); }
   if (C.living) { out.push(...uniCandidates(C, px, pz, far)); return out; }
   if (!far) for (const a of C.npcs) { const d = Math.hypot(a.pos.x - px, a.pos.z - pz); if (d < 2.1) out.push({ d: d + 0.4, label: a.named ? 'Talk to ' + a.named : 'Talk to the ' + a.role.toLowerCase(), sub: a.named ? a.role : '', act: () => a.named ? a.talk() : npcTalk(a) }); }
   return out;

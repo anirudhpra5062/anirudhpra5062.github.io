@@ -390,6 +390,9 @@ function reactStep(c, dt, t) {
   if (c.seat) { c.seat.by = null; c.seat = null; } c.sitting = false;
   if (c.state === 'inside') { c.state = 'idle'; }
   const fr = c.from || c;
+  if (c.react === 'hurt') { // struck by a car: thrown, then lying in the road until help comes (or, if it was slow, up again and limping)
+    c.moving = 0; if (c.kv) { c.kv.y -= 18 * dt; c.x += c.kv.x * dt; c.z += c.kv.z * dt; c.y = Math.max(0, (c.y || 0) + c.kv.y * dt); c.fall = Math.min(1, (c.fall || 0) + dt * 3); if (c.y <= 0) { c.kv.x *= 0.82; c.kv.z *= 0.82; c.kv.y = 0; if (Math.hypot(c.kv.x, c.kv.z) < 0.3) c.kv = null; } }
+    else if (c.sev < 1 && c.reactT < 14) { c.react = 'look'; c.reactT = 9; c.fall = 0; c.y = 0; c.look = c.from; } return; }
   if (c.react === 'flee' || c.react === 'panic') { const dx = c.x - fr.x, dz = c.z - fr.z, d = Math.hypot(dx, dz) || 1, sp = c.react === 'panic' ? 4 : 5;
     let ax = dx / d, az = dz / d; if (c.react === 'panic') { const w = Math.sin(t * 1.3 + c.ph) * 0.8; const ca = Math.cos(w), sa = Math.sin(w); [ax, az] = [ax * ca - az * sa, ax * sa + az * ca]; }
     if (d < 60 || c.react === 'panic') { c.x += ax * sp * dt; c.z += az * sp * dt; c.yaw += angDiff(c.yaw, Math.atan2(ax, az)) * Math.min(1, dt * 8); c.moving = sp; } else c.moving = 0; return; }
@@ -417,6 +420,7 @@ function pose(c, t) {
   else if (r === 'call') { o.aR = [-2.7, 0.55]; o.item = 'phone'; }
   else if (r === 'cheer') { o.aR = [0, -2.6 - Math.sin(t * 9 + c.ph) * 0.3]; o.aL = [0, 2.6 + Math.sin(t * 9 + c.ph) * 0.3]; o.hop = Math.abs(Math.sin(t * 6 + c.ph)) * 0.6; }
   else if (r === 'clap') { o.aR = [-1.3, 0.3 + Math.sin(t * 14 + c.ph) * 0.25]; o.aL = [-1.3, -0.3 - Math.sin(t * 14 + c.ph) * 0.25]; }
+  else if (r === 'hurt') { o.lean = -1.45 * (c.fall || 0); o.y = 0.42 * (c.fall || 0); o.aR = [-0.3, 0.5 + Math.sin(t * 2 + c.ph) * 0.12]; o.aL = [-0.3, -0.5]; o.lR = [0.25, 0]; o.lL = [-0.1, 0]; }
   else if (r === 'cower') { o.aR = [-2.6, 0.4]; o.aL = [-2.6, -0.4]; o.y = -0.25; o.lean = 0.35; }
   else if (r === 'flee' || r === 'panic') { if (r === 'panic') { o.aR = [0, -2.5 + Math.sin(t * 13) * 0.3]; o.aL = [0, 2.5 - Math.sin(t * 13) * 0.3]; } }
   else if (r === 'help') { if (!moving) { o.y = -0.35; o.lean = 0.5; o.aR = [-1.0, 0.2]; o.aL = [-1.0, -0.2]; } }
@@ -466,7 +470,7 @@ export function visibleNear(x, y, z, r, los = true) {
   return out;
 }
 export function react(list, kind, from, dur = 8) {
-  for (const c of list) { if (c.react === 'flee' && kind !== 'flee') continue; c.react = kind; c.reactT = dur * (0.7 + Math.random() * 0.6); c.look = from; c.from = { x: from.x, z: from.z }; c.target = null; if (c.state === 'inside') { c.state = 'idle'; } }
+  for (const c of list) { if (c.react === 'hurt' || c.react === 'flee' && kind !== 'flee') continue; c.react = kind; c.reactT = dur * (0.7 + Math.random() * 0.6); c.look = from; c.from = { x: from.x, z: from.z }; c.target = null; if (c.state === 'inside') { c.state = 'idle'; } }
 }
 // something happens at (x, z): bystanders do what people do. kind: crash, fire, fight, crime, hero, show, explosion
 export function incident(x, z, kind = 'crash') {
@@ -487,6 +491,18 @@ export function incident(x, z, kind = 'crash') {
 export function pedsNear(x, z) { const out = []; for (const c of CROWD.list) if ((c.state !== 'inside' || c.react) && Math.abs(c.x - x) < 14 && Math.abs(c.z - z) < 14) out.push(c); return out; }
 export function nearestCitizen(x, z, r = 2.2) { let best = null, bd = r; for (const c of CROWD.list) { if (c.state === 'inside' && !c.react) continue; const d = Math.hypot(c.x - x, c.z - z); if (d < bd) { bd = d; best = c; } } return best; }
 // push citizens out of the player's way (and knock them if you're fast)
+// a car (moving at vx, vz) meets a pedestrian. sev 0: knocked over, 1: injured, 2: critical
+export function strike(c, vx, vz, sev) {
+  leaveGroup(c); if (c.seat) { c.seat.by = null; c.seat = null; } c.react = 'hurt'; c.sev = sev; c.fall = 0.2; c.sitting = false; c.act = null; const sp = Math.hypot(vx, vz); c.kv = { x: vx * 0.75, z: vz * 0.75, y: Math.min(6.5, 1.5 + sp * 0.22) }; c.from = c.look = { x: c.x - vx, z: c.z - vz }; c.reactT = sev < 1 ? 20 : 150; c.yaw = Math.atan2(-vx, -vz);
+}
+// the ambulance takes them: off the street until tomorrow
+export function carryOff(c) { c.react = null; c.y = 0; c.fall = 0; c.kv = null; c.state = 'inside'; c.boarded = true; c.at = c.home; c.key = null; hide(c); }
+// people in front of a fast car: some see it in time and jump clear
+export function dodge(x, z, yaw, v, dt) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), far = 5 + v * 0.55; for (const c of CROWD.list) { if (c.state === 'inside' || c.react === 'hurt') continue; const dx = c.x - x, dz = c.z - z, f = dx * fx + dz * fz, sd = dx * fz - dz * fx; if (f < 1 || f > far || Math.abs(sd) > 1.7) continue; if (!(performance.now() - c.dodgeT < 2500)) { c.dodgeT = performance.now(); c.dodgeV = c.kid || Math.random() < 0.72 - v * 0.012 ? 1 : 0; } if (c.dodgeV || c.kid) { const s = sd >= 0 ? 1 : -1; c.x += fz * s * 6.5 * dt; c.z -= fx * s * 6.5 * dt; c.react = 'flee'; c.reactT = 3; c.from = { x, z }; } }
+}
+// everybody the front of the car actually touches
+export function struckBy(x, z, yaw, len, wid) { const out = [], S = Math.sin(yaw), C = Math.cos(yaw); for (const c of CROWD.list) { if (c.state === 'inside' || c.react === 'hurt') continue; const dx = c.x - x, dz = c.z - z, f = dx * S + dz * C, sd = dx * C - dz * S; if (Math.abs(f) < len / 2 + 0.35 && Math.abs(sd) < wid / 2 + 0.3) out.push(c); } return out; }
 export function shove(x, z, r, onKnock) {
-  for (const c of CROWD.list) { if (c.state === 'inside') continue; const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz); if (d < r && d > 0.01) { c.x = x + dx / d * r; c.z = z + dz / d * r; if (onKnock) onKnock(c); } }
+  for (const c of CROWD.list) { if (c.state === 'inside' || c.react === 'hurt') continue; const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz); if (d < r && d > 0.01) { c.x = x + dx / d * r; c.z = z + dz / d * r; if (onKnock) onKnock(c); } }
 }

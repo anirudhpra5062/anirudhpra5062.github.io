@@ -84,7 +84,7 @@ export function updateCamera(dt, t) {
   camP.set(camT.x + Math.sin(P.camYaw) * Math.cos(P.camPitch) * dist + Math.cos(P.camYaw) * side, camT.y + Math.sin(P.camPitch) * dist, camT.z + Math.cos(P.camYaw) * Math.cos(P.camPitch) * dist - Math.sin(P.camYaw) * side);
   // pull in if a building is in the way
   const steps = 12; let k = 1;
-  for (let i = 1; i <= steps; i++) { const f = i / steps; tmp.lerpVectors(camT, camP, f); for (const s of near(tmp.x, tmp.z, 0.3)) if (tmp.x > s.x0 - 0.3 && tmp.x < s.x1 + 0.3 && tmp.z > s.z0 - 0.3 && tmp.z < s.z1 + 0.3 && tmp.y > s.y0 && tmp.y < s.y1 + 0.3) { k = Math.max(0.12, (i - 1) / steps); i = steps + 1; break; } }
+  for (let i = 1; i <= steps; i++) { const f = i / steps; tmp.lerpVectors(camT, camP, f); for (const s of near(tmp.x, tmp.z, 0.3)) if (!s.see && tmp.x > s.x0 - 0.3 && tmp.x < s.x1 + 0.3 && tmp.z > s.z0 - 0.3 && tmp.z < s.z1 + 0.3 && tmp.y > s.y0 && tmp.y < s.y1 + 0.3) { k = Math.max(0.12, (i - 1) / steps); i = steps + 1; break; } }
   camP.lerpVectors(camT, camP, k); camP.y = Math.max(camP.y, groundAt(camP.x, camP.z, camP.y + 50) + 0.4);
   camera.position.copy(camP);
   if (CAM.shake > 0 && OPT.calm) CAM.shake = Math.min(CAM.shake, 0.04);

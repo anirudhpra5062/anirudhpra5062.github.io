@@ -288,7 +288,7 @@ const BLOCKS = {
       bldg(K, x0 + 12, z0 + 10, x0 + 50, z0 + 44, 9, 'office2', 0xb8bcc4); for (const [a, b, c, d] of [[x0 + 2, z0 + 2, x0 + 54, z0 + 2.2], [x0 + 2, z0 + 53.8, x0 + 54, z0 + 54], [x0 + 53.8, z0 + 2, x0 + 54, z0 + 54], [x0 + 2, z0 + 2, x0 + 2.2, z0 + 22], [x0 + 2, z0 + 34, x0 + 2.2, z0 + 54]]) K.box(a, 0, b, c, 3.6, d, 'steel', 0x8a9098, 'steel', true);
       K.geo(new THREE.CylinderGeometry(0.1, 0.1, 10, 6), x0 + 30, 14, z0 + 27, 0, 'steel', 0xcccccc); K.geo(new THREE.SphereGeometry(2.4, 16, 10), x0 + 30, 19, z0 + 27, 0, 'gloss', 0xf4f4f4); CITY.lantern = { x: x0 + 30, z: z0 + 27 }; return; }
     for (let k = 0; k < 14; k++) { const cx = x0 + 4 + (k % 4) * 13, cz = z0 + 6 + ((k / 4) | 0) * 13, st = 1 + ((r() * 3) | 0); for (let s = 0; s < st; s++) K.box(cx, s * 2.6, cz, cx + 12, s * 2.6 + 2.6, cz + 2.5, 'metal', cols[(r() * cols.length) | 0], 'metal', true); }
-    if (j % 2 === 0) { const cx = x0 + B + 4; K.box(cx - 1, 0, z0 + 10, cx + 1, 30, z0 + 12, 'steel', 0xd84a1a, 'steel', true); K.box(cx - 1, 0, z0 + 30, cx + 1, 30, z0 + 32, 'steel', 0xd84a1a, 'steel', true); K.box(cx - 14, 30, z0 + 10, cx + 26, 33, z0 + 32, 'steel', 0xd84a1a, 'steel', false); }
+    if (j % 2 === 0) { const cx = x0 + B - 1; K.box(cx - 1, 0, z0 + 10, cx + 1, 30, z0 + 12, 'steel', 0xd84a1a, 'steel', true); K.box(cx - 1, 0, z0 + 30, cx + 1, 30, z0 + 32, 'steel', 0xd84a1a, 'steel', true); K.box(cx - 14, 30, z0 + 10, cx + 26, 33, z0 + 32, 'steel', 0xd84a1a, 'steel', false); }
   },
 };
 

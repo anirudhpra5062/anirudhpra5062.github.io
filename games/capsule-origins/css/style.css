@@ -134,3 +134,12 @@ label.tick{display:flex;align-items:center;gap:8px;justify-content:flex-start}la
 .padSel,button:focus-visible,input:focus-visible{outline:3px solid #ffd84a!important;outline-offset:2px}
 body.pad #keys{max-width:520px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+/* wanted level, custody clock and the dashboard */
+#law{position:absolute;top:74px;left:50%;transform:translateX(-50%);display:none;padding:9px 20px 10px;border-radius:14px;background:rgba(30,8,12,.82);border:1.5px solid #ff5a4a;color:#fff;text-align:center;font-family:Montserrat,sans-serif;pointer-events:none}
+#law.show{display:block}#law b{display:block;font-size:15px;font-weight:900;letter-spacing:.12em}#law span i{font-style:normal;font-size:17px;margin:0 2px;color:rgba(255,255,255,.22)}#law span i.on{color:#ffd84a}
+#law small{display:block;font-size:12px;opacity:.85;margin-top:2px}#law .bar{width:170px;margin:6px auto 0}#law.search,#law.jail{background:rgba(10,18,36,.82);border-color:#8ab8ff}#law.stop,#law.stopped{border-color:#ffb84a}
+#dash{position:absolute;bottom:18px;right:14px;display:none;min-width:120px;padding:8px 18px 10px;border-radius:16px;background:rgba(8,12,22,.66);color:#fff;text-align:center;font-family:Montserrat,sans-serif;pointer-events:none}
+#dash.show{display:block}#dash b{font-size:34px;font-weight:900;line-height:1}#dash small{font-size:12px;opacity:.8;margin-left:5px}#dash em{display:block;font-style:normal;font-size:11px;font-weight:800;opacity:.55}#dash em.hot{color:#ff6a5a;opacity:1}#dash .bar{width:120px;margin:6px auto 3px}
+.cinema #law,.cinema #dash{display:none}
+#hud:has(#dash.show) #powerBar,#hud:has(#dash.show) #keys{display:none}

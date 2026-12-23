@@ -65,6 +65,7 @@ const canLast = d => { const p = st(d.id); return !p.won && p.ch >= 3 && p.xp >=
 async function hub(d, o = {}) {
   const sc = s(), p = st(d.id), here = base(d), casual = o.casual;
   if (sc.suitOn) { await say(d.cast[0].n, sc.approval >= 0 ? pick(['Oh! Oh wow. Um. Is there a fire? …No? Then, sorry, but do you want a coffee or an autograph request?', 'It\'s YOU. You can\'t work here dressed like that, love. People will want photographs.']) : 'I don\'t want trouble. Please. Whatever you\'re chasing, chase it outside.', ['Leave, and change first'], d.cast[0].role); return; }
+  if (LIFE.refused && LIFE.refused(d.id) && !casual) { await say(d.cast[0].n, pick(['I read the news. I\'m sorry. I can\'t have you on the schedule right now. Come back when things have settled.', 'We do background checks here. Yours is… long. Give it time. Do some good. Then come back.']), ['"I understand."'], d.cast[0].role); toast('Your record is costing you work. Community service, rescues and time will repair it.', 'red', 7000); return; }
   if (!p.met && !casual) { p.met = 1; await say(d.cast[0].n, d.cast[0].pre[0], ['Hi. I\'m ' + sc.name + '.'], d.cast[0].role); toast(`${d.icon}&nbsp; New side story: <b>${d.n}</b>. Follow it on your phone, under <b>Life</b>.`, 'gold', 7000); }
   for (;;) {
     const r = rankOf(d), rv = d.cast.find(c => c.rv), D = today(d), L = [], fee = r >= 2 ? 0 : d.fee || 0, tired = sc.energy < d.en;

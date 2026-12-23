@@ -60,7 +60,8 @@ const TIMED = [
 
 // ---------------------------------------------------------------- today's list
 export function todo() {
-  const sc = s(), d = sc.day, dn = sc.done, L = [];
+  const jg = LIFE.jailGoals && LIFE.jailGoals(); if (jg) return jg;
+  const sc = s(), d = sc.day, dn = sc.done, L = LIFE.lawGoals ? LIFE.lawGoals() : [];
   // until: hour after which a missed task drops off the list
   // until: hour after which a missed task drops off the list; at: the place it happens (for the waypoint)
   const day = (k, t, until, at) => { if (until && sc.hour >= until && !dn[k + d]) return; L.push({ t, done: !!dn[k + d], at }); };

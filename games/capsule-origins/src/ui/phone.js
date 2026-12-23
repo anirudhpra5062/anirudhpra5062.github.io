@@ -9,7 +9,7 @@ import { EMBLEMS } from '../game/capsule.js';
 import { calendar } from '../game/calendar.js';
 
 export const PH = { tab: 'today', open: false, todo: () => [], onSuit: null, unread: 0 };
-const TABS = [['today', 'Today'], ['msgs', 'Messages'], ['feed', 'Chirp'], ['news', 'News'], ['people', 'People'], ['life', 'Life'], ['hoops', 'Hoops'], ['powers', 'Powers'], ['hero', 'Hero'], ['map', 'Map']];
+export const TABS = [['today', 'Today'], ['msgs', 'Messages'], ['feed', 'Chirp'], ['news', 'News'], ['people', 'People'], ['life', 'Life'], ['hoops', 'Hoops'], ['powers', 'Powers'], ['hero', 'Hero'], ['map', 'Map']];
 export function togglePhone(tab) {
   PH.open = !PH.open || !!tab; if (tab) PH.tab = tab;
   $('phone').classList.toggle('show', PH.open);
@@ -19,7 +19,7 @@ export function togglePhone(tab) {
 export function renderPhone() {
   if (!PH.open) return; const s = S.cur;
   $('phTime').textContent = fmtHour(s.hour);
-  const awake = s.flags.awakened, tabs = TABS.filter(([k]) => (k !== 'powers' || awake) && (k !== 'hero' || s.flags.suitUnlocked));
+  const awake = s.flags.awakened, tabs = TABS.filter(([k]) => (k !== 'powers' || awake) && (k !== 'law' || s.law && (s.law.notor > 0 || s.law.record.length || s.law.mug || s.law.dmg > 3)) && (k !== 'hero' || s.flags.suitUnlocked));
   $('phTabs').innerHTML = tabs.map(([k, n]) => `<button data-t="${k}" class="${PH.tab === k ? 'sel' : ''}">${n}${k === 'msgs' && PH.unread ? ` (${PH.unread})` : ''}</button>`).join('');
   $('phTabs').querySelectorAll('button').forEach(b => b.onclick = () => { PH.tab = b.dataset.t; if (PH.tab === 'msgs') PH.unread = 0; play.click(); renderPhone(); });
   const body = $('phBody'); body.innerHTML = (VIEWS[PH.tab] || VIEWS.today)(s); if (MOUNT[PH.tab]) MOUNT[PH.tab](body, s);
