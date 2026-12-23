@@ -127,3 +127,10 @@ body.inhoop #goal,body.inhoop #minimap,body.inhoop #nav,body.inhoop #stats,body.
 #jobHud{position:absolute;top:112px;left:50%;transform:translateX(-50%);display:none;background:rgba(6,10,20,.78);border:2px solid #ffd84a;border-radius:14px;padding:8px 18px;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000}#jobHud b{display:block;font:800 16px Montserrat,sans-serif}#jobHud span{font-weight:700;font-size:14px;color:#dfe6f4}#jobHud i,#jobHud em{font-style:normal}
 #phBody .post button{margin-top:6px;font-size:12px;padding:5px 10px}#phBody .post .bar{height:5px;background:#232c44;border-radius:3px}#phBody .post .bar div{height:100%;border-radius:3px}
 #navIcon{margin-right:6px}
+/* settings, controller pointer, keyboard focus */
+#toasts,#subs,#prompt,#goal,#dlg .dbox,#panel .pbox:not(:has(canvas)){zoom:var(--ts,1)}
+label.tick{display:flex;align-items:center;gap:8px;justify-content:flex-start}label.tick input{width:auto;margin:0}
+#padCur{display:none;position:fixed;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;border:3px solid #ffd84a;background:rgba(255,216,74,.25);box-shadow:0 0 0 2px rgba(0,0,0,.6);z-index:999;pointer-events:none}
+.padSel,button:focus-visible,input:focus-visible{outline:3px solid #ffd84a!important;outline-offset:2px}
+body.pad #keys{max-width:520px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}

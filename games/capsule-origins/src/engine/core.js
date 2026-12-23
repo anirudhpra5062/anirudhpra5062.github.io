@@ -1,6 +1,6 @@
 // Renderer, scene, camera and the main loop. Full device sharpness, no post-processing blur.
 import * as THREE from 'three';
-THREE.ColorManagement.legacyMode = false;   // hex colours are sRGB, so they look the way they read
+THREE.ColorManagement.legacyMode = false;   // hex colors are sRGB, so they look the way they read
 
 export const canvas = document.getElementById('view');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -46,3 +46,4 @@ export function rng(seed) { let s = seed >>> 0; return () => { s |= 0; s = s + 0
 export const $ = id => document.getElementById(id);
 export const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 export const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+export const pl = (n, one, many) => `${n} ${+n === 1 ? one : many}`;   // 1 room, 2 rooms

@@ -1,4 +1,6 @@
 // The player: third-person capsule movement, jumping, falling, flight, and the orbit camera.
+import { PAD } from '../engine/pad.js';
+import { OPT } from '../engine/opts.js';
 import * as THREE from 'three';
 import { scene, camera, clamp, lerp, angDiff } from '../engine/core.js';
 import { input, down, pressed } from '../engine/input.js';
@@ -19,7 +21,7 @@ const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vec
 
 export function updatePlayer(dt, t) {
   if (P.car || P.hoop) return;   // on the basketball court the game engine moves you
-  if (input.locked && (!P.locked || P.seated)) { P.camYaw -= input.dx * 0.0022 * input.sens; P.camPitch = clamp(P.camPitch + input.dy * 0.0022 * input.sens, -0.9, 1.25); P.dist = clamp(P.dist + input.wheel * 0.6, 2.6, 12); }
+  if ((input.locked || PAD.on) && (!P.locked || P.seated)) { P.camYaw -= input.dx * 0.0022 * input.sens; P.camPitch = clamp(P.camPitch + input.dy * 0.0022 * input.sens * (OPT.invert ? -1 : 1), -0.9, 1.25); P.dist = clamp(P.dist + input.wheel * 0.6, 2.6, 12); }
   fwd.set(-Math.sin(P.camYaw), 0, -Math.cos(P.camYaw)); right.set(-fwd.z, 0, fwd.x);
   mv.set(0, 0, 0);
   if (!P.locked) { if (down('KeyW')) mv.add(fwd); if (down('KeyS')) mv.sub(fwd); if (down('KeyD')) mv.add(right); if (down('KeyA')) mv.sub(right); }
@@ -75,7 +77,7 @@ export const CAM = { shake: 0, override: null, fov: 62 };
 export function updateCamera(dt, t) {
   if (CAM.override) { CAM.override(dt, t); return; }
   const target = P.car ? P.car.pos : P.pos, h = P.car ? 1.8 : 1.6, dist = P.car ? 9 : P.dist * (P.flying ? 1.4 : 1);
-  if (P.car && input.locked) { P.camYaw -= input.dx * 0.0022 * input.sens; P.camPitch = clamp(P.camPitch + input.dy * 0.0022 * input.sens, -0.4, 1.1); }
+  if (P.car && (input.locked || PAD.on)) { P.camYaw -= input.dx * 0.0022 * input.sens; P.camPitch = clamp(P.camPitch + input.dy * 0.0022 * input.sens * (OPT.invert ? -1 : 1), -0.4, 1.1); }
   if (P.car && !input.dx) P.camYaw += angDiff(P.camYaw, P.car.yaw + Math.PI) * Math.min(1, dt * 1.5);
   camT.set(target.x, target.y + h, target.z);
   const side = P.car ? 0 : 0.6;
@@ -85,6 +87,7 @@ export function updateCamera(dt, t) {
   for (let i = 1; i <= steps; i++) { const f = i / steps; tmp.lerpVectors(camT, camP, f); for (const s of near(tmp.x, tmp.z, 0.3)) if (tmp.x > s.x0 - 0.3 && tmp.x < s.x1 + 0.3 && tmp.z > s.z0 - 0.3 && tmp.z < s.z1 + 0.3 && tmp.y > s.y0 && tmp.y < s.y1 + 0.3) { k = Math.max(0.12, (i - 1) / steps); i = steps + 1; break; } }
   camP.lerpVectors(camT, camP, k); camP.y = Math.max(camP.y, groundAt(camP.x, camP.z, camP.y + 50) + 0.4);
   camera.position.copy(camP);
+  if (CAM.shake > 0 && OPT.calm) CAM.shake = Math.min(CAM.shake, 0.04);
   if (CAM.shake > 0) { camera.position.x += (Math.random() - 0.5) * CAM.shake; camera.position.y += (Math.random() - 0.5) * CAM.shake; CAM.shake = Math.max(0, CAM.shake - dt * 2); }
   camLook.set(camT.x + Math.cos(P.camYaw) * side * 0.6, camT.y, camT.z - Math.sin(P.camYaw) * side * 0.6); camera.lookAt(camLook);
   const want = CAM.fov + (P.flying ? Math.min(14, P.speed * 0.3) : 0) + (P.mods.speed > 1.5 && P.run ? Math.min(16, (P.speed - 7) * 0.5) : 0);

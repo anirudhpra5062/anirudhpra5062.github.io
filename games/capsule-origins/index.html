@@ -25,8 +25,8 @@
   <div id="aimHint"></div>
   <div id="classBar"></div>
   <div id="scen"></div>
-  <div id="toasts"></div>
-  <div id="subs"></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="subs" aria-live="polite"></div>
   <div id="ticker"><b>HALDEN BAY 7</b><span id="tickerText"></span></div>
   <div id="minimap"><canvas id="mm" width="360" height="360"></canvas></div>
   <div id="nav"><div id="navArrBox"><div id="navArr"></div></div><div class="nt"><b><span id="navIcon"></span> <span id="navName"></span></b><small id="navSub"></small></div></div>
@@ -40,7 +40,7 @@
   <div class="phFoot"><kbd>Tab</kbd> close</div>
 </div></div>
 
-<div id="dlg"><div class="dbox"><div id="dlgWho"></div><div id="dlgText"></div><div id="dlgOpts"></div></div></div>
+<div id="dlg" role="dialog" aria-labelledby="dlgWho" aria-describedby="dlgText"><div class="dbox"><div id="dlgWho"></div><div id="dlgText"></div><div id="dlgOpts"></div></div></div>
 <div id="panel"></div>
 <div id="broadcast"><div class="bcBar">EMERGENCY ALERT SYSTEM</div><div id="bcText"></div></div>
 <div id="cine"><div class="bar top"></div><div class="bar bot"></div><div id="cineText"></div><div class="skip" id="cineSkip"></div></div>
@@ -81,10 +81,11 @@
     <li><b>Your origin is secret.</b> Each new life secretly picks one of several origins. Powers arrive slowly and grow only when you use them.</li>
     <li><b>People are watching.</b> Use powers in front of witnesses and they film it. The news, social media and the government notice. Wear your suit to protect your identity — or don't.</li>
     <li><b>The city needs help.</b> Robberies, fires, crashes and mysteries pop up on your phone. Not all of them are solved with fists.</li>
-    <li><b>Riverside Courts.</b> You start as the worst player in the park. Go to the Courts board to play, practise, enter contests and climb six tournaments. Hold <kbd>Space</kbd> to shoot and let go in the green; press <kbd>L</kbd> to leave a game. Your phone's Hoops page tracks your ratings.</li>
+    <li><b>Riverside Courts.</b> You start as the worst player in the park. Go to the Courts board to play, practice, enter contests and climb six tournaments. Hold <kbd>Space</kbd> to shoot and let go in the green; press <kbd>L</kbd> to leave a game. Your phone's Hoops page tracks your ratings.</li>
     <li><b>Choices stick.</b> People remember what you said and did. The game saves when you sleep and every few minutes.</li>
   </ul>
-  <p class="dim"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>E</kbd> talk / use / enter car · <kbd>F</kbd> punch · <kbd>Q</kbd> / <kbd>R</kbd> powers · hold <kbd>Mouse</kbd> on some powers · <kbd>G</kbd> suit up · <kbd>Tab</kbd> phone · <kbd>M</kbd> map</p>
+  <p class="dim"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>E</kbd> talk / use / enter car · <kbd>F</kbd> punch · <kbd>Q</kbd> / <kbd>R</kbd> powers · hold <kbd>Mouse</kbd> on some powers · <kbd>G</kbd> suit up · <kbd>Tab</kbd> phone · <kbd>M</kbd> map · <kbd>N</kbd> next goal · <kbd>V</kbd> photo · <kbd>X</kbd> cancel a job</p>
+  <p class="dim">Controllers work too: plug one in and press a button. Text size, inverted look and calmer effects are in the pause menu (<kbd>Esc</kbd>).</p>
   <button id="bHelpBack" class="primary">Back</button>
 </div></div>
 
@@ -93,6 +94,9 @@
   <label>Master volume <input type="range" id="vMaster" min="0" max="1" step="0.05"></label>
   <label>Music <input type="range" id="vMusic" min="0" max="1" step="0.05"></label>
   <label>Mouse sensitivity <input type="range" id="vSens" min="0.3" max="2.5" step="0.05" value="1"></label>
+  <label>Text size <input type="range" id="vText" min="0.9" max="1.4" step="0.05" value="1"></label>
+  <label class="tick"><input type="checkbox" id="vInvert"> Invert up and down when looking</label>
+  <label class="tick"><input type="checkbox" id="vCalm"> Calmer effects: softer flashes, no camera shake</label>
   <button id="bResume" class="primary">Resume</button><button id="bSave">Save now</button><button id="bQuit" class="ghost">Save and quit to menu</button>
 </div></div>
 

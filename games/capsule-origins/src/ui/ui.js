@@ -1,4 +1,5 @@
 // HUD, toasts, prompts, subtitles, dialogue, panels, cinematics, the minimap and the city map.
+import { OPT } from '../engine/opts.js';
 import { $ } from '../engine/core.js';
 import { input, lock, unlock } from '../engine/input.js';
 import { play } from '../engine/audio.js';
@@ -15,7 +16,7 @@ let subT = 0;
 export function sub(html, ms = 4000) { $('subs').innerHTML = html; clearTimeout(subT); subT = setTimeout(() => { $('subs').innerHTML = ''; }, ms); }
 export function prompt(html) { const p = $('prompt'); if (!html) { p.classList.remove('show'); return; } if (p._h !== html) { p.innerHTML = html; p._h = html; } p.classList.add('show'); }
 export function setGoal(title, items) { $('goal').innerHTML = items && items.length ? `<h3>${title}</h3>` + items.map(i => `<div class="${i.done ? 'd' : ''}${!i.done && i.t === UI.navGoal ? ' nav' : ''}">${i.done ? '✓' : !i.done && i.t === UI.navGoal ? '➤' : '•'} ${i.t}</div>`).join('') : ''; }
-export function flashScreen(a = 0.9, ms = 600) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = `opacity ${ms}ms`; f.style.opacity = 0; }); }
+export function flashScreen(a = 0.9, ms = 600) { if (OPT.calm) { a *= 0.15; ms = Math.max(ms, 1200); } const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = `opacity ${ms}ms`; f.style.opacity = 0; }); }
 export function fade(on) { $('fade').style.opacity = on ? 1 : 0; return new Promise(r => setTimeout(r, 950)); }
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -85,7 +86,7 @@ export function drawCityMap(cv, opt) {
   if (opt.player) { const p = opt.player; x.save(); x.translate(tx(p.x), tz(p.z)); x.rotate(-p.yaw + Math.PI); x.fillStyle = '#ffd84a'; x.beginPath(); x.moveTo(0, -9); x.lineTo(6, 7); x.lineTo(-6, 7); x.fill(); x.restore(); }
   return { tx, tz, sc, ext };
 }
-// minimap: rotated with the camera, centred on the player
+// minimap: rotated with the camera, centered on the player
 export function drawMinimap(p, camYaw) {
   const cv = $('mm'), x = cv.getContext('2d'), W = cv.width, r = 110, sc = W / (r * 2);
   x.save(); x.fillStyle = '#5a6a4a'; x.fillRect(0, 0, W, W); x.translate(W / 2, W / 2); x.rotate(camYaw); x.scale(sc, sc); x.translate(-p.x, -p.z);
