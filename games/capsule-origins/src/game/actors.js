@@ -13,7 +13,7 @@ export function spawnActor(o) {
   if (o.tag) { a.tagS = nameTag(o.tag, o.tagCol || '#fff'); mesh.add(a.tagS); }
   mesh.position.copy(a.pos); ACTORS.push(a); return a;
 }
-export function removeActor(a) { const i = ACTORS.indexOf(a); if (i >= 0) ACTORS.splice(i, 1); scene.remove(a.mesh); }
+export function removeActor(a) { const i = ACTORS.indexOf(a); if (i >= 0) ACTORS.splice(i, 1); scene.remove(a.mesh); a.mesh.traverse(o => { if (o.isSprite) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
 export function updateActors(dt, t, player) {
   const sdt = dt * time.scale;
   for (const a of ACTORS) {

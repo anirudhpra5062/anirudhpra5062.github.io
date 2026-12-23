@@ -535,7 +535,7 @@ export async function enterBuilding(b, opt = {}) {
   if (INT.busy) return; INT.busy = true;
   try {
     await fade(true);
-    const C = build(b, opt); INT.cur = C; INT.door = b; INT.inside = true; C.opt = opt; C.quiet = !!opt.quiet;
+    if (INT.inside) teardown(); const C = build(b, opt); INT.cur = C; INT.door = b; INT.inside = true; C.opt = opt; C.quiet = !!opt.quiet;
     if (!opt.empty && b.arch === 'uni' && b.loc && !opt.scenario) setupUni(C); else if (!opt.empty) populate(C); else C.npcs = [];
     if (opt.onBuilt) await opt.onBuilt(C);
     placePlayer(IO.x, IO.z + 4.6, 0); P.camPitch = 0.28; P.dist = Math.min(P.dist, 4.2);
