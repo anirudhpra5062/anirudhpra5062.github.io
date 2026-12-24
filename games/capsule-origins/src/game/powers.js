@@ -195,7 +195,8 @@ function streak(c) { const m = new THREE.Mesh(orbG, glowMat(c, 0.5)); m.position
 export function punch() {
   const u = P.mesh.userData; if (u.anim.punch > 0.3) return; u.anim.punch = 1; play.whiff();
   const lp = tier('leap'), sp = tier('speed'), dmg = 14 + Math.max(lp, 0) * 8 + Math.max(sp, 0) * 4 + s().stats.fit * 0.3, fx2 = Math.sin(P.yaw), fz = Math.cos(P.yaw);
-  for (const a of ACTORS) { if (a.hidden || a.team === 'player' || a.state === 'down') continue; const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, d = Math.hypot(dx, dz);
+  const foe = ACTORS.some(a => a.team === 'bad' && !a.hidden && a.state !== 'down' && a.pos.distanceTo(P.pos) < 14);   // in a fight, punches never land on bystanders
+  for (const a of ACTORS) { if (a.hidden || a.team === 'player' || a.state === 'down' || foe && a.team === 'civ') continue; const dx = a.pos.x - P.pos.x, dz = a.pos.z - P.pos.z, d = Math.hypot(dx, dz);
     if (d < 1.8 && (dx * fx2 + dz * fz) / (d || 1) > 0.3) { if (a.team === 'civ' && PW.onHurtCiv) PW.onHurtCiv(a); hitActor(a, dmg, P.pos, 5 + Math.max(lp, 0) * 3); play.punch(); CAM.shake = 0.15; if (lp >= 0) use('leap', 0.5); return true; } }
   for (const p of PROPS) if (p.pos.distanceTo(P.pos.clone().setY(p.pos.y)) < 1.5) { p.rest = false; p.vel.set(fx2 * 6 / p.mass, 2, fz * 6 / p.mass); play.bounce(); return true; }
   return false;

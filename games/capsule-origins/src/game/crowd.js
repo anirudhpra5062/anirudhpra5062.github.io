@@ -302,9 +302,11 @@ function walk(c, dt, t, p) {
   let sp = p.jog ? c.jog : c.speed * (CROWD.rain > 0.4 ? 1.25 : 1) * (CROWD.night ? 1.08 : 1);
   const k = Math.min(1, sp * dt / d), nx = c.x + dx * k, nz = c.z + dz * k;
   // wait at the curb for the walk signal
-  if (!TRAFFIC.halted && !p.jog) { const cr = crossing(c.x, c.z, nx, nz); if (cr && !walkOK(cr.axis, cr.i, cr.j)) { c.moving = 0; c.waitX = true; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 6); return; } }
+  if (!TRAFFIC.halted && !p.jog) { const cr = crossing(c.x, c.z, nx, nz); if (cr && (!walkOK(cr.axis, cr.i, cr.j) || carComing(c.x, c.z))) { c.moving = 0; c.waitX = true; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 6); return; } }
   c.waitX = false; c.x = nx; c.z = nz; c.yaw += angDiff(c.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 8); c.moving = sp; c.jogging = !!p.jog;
 }
+// nobody steps off the curb in front of the player's car (CROWD.car is set while you drive)
+function carComing(x, z) { const q = CROWD.car; if (!q || Math.abs(q.v) < 4) return false; const y = q.yaw + (q.v < 0 ? Math.PI : 0), S = Math.sin(y), C = Math.cos(y), dx = x - q.pos.x, dz = z - q.pos.z, f = dx * S + dz * C; return f > 0 && f < 8 + Math.abs(q.v) * 1.9 && Math.abs(dx * C - dz * S) < 7.5; }
 // is this step onto a road? returns the junction and the walking axis
 function crossing(x, z, nx, nz) {
   for (let i = 0; i <= N; i++) { const rx = X(i); if (Math.abs(nx - rx) < 5.2 && Math.abs(x - rx) >= 5.2) { const j = ridx(z); if (Math.abs(z - X(j)) < 10) return { axis: 'x', i, j }; } }
@@ -499,10 +501,10 @@ export function strike(c, vx, vz, sev) {
 export function carryOff(c) { c.react = null; c.y = 0; c.fall = 0; c.kv = null; c.state = 'inside'; c.boarded = true; c.at = c.home; c.key = null; hide(c); }
 // people in front of a fast car: some see it in time and jump clear
 export function dodge(x, z, yaw, v, dt) {
-  const fx = Math.sin(yaw), fz = Math.cos(yaw), far = 5 + v * 0.55; for (const c of CROWD.list) { if (c.state === 'inside' || c.react === 'hurt') continue; const dx = c.x - x, dz = c.z - z, f = dx * fx + dz * fz, sd = dx * fz - dz * fx; if (f < 1 || f > far || Math.abs(sd) > 1.7) continue; if (!(performance.now() - c.dodgeT < 2500)) { c.dodgeT = performance.now(); c.dodgeV = c.kid || Math.random() < 0.72 - v * 0.012 ? 1 : 0; } if (c.dodgeV || c.kid) { const s = sd >= 0 ? 1 : -1; c.x += fz * s * 6.5 * dt; c.z -= fx * s * 6.5 * dt; c.react = 'flee'; c.reactT = 3; c.from = { x, z }; } }
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), far = 7 + v * 1.05; for (const c of CROWD.list) { if (c.state === 'inside' || c.react === 'hurt') continue; const dx = c.x - x, dz = c.z - z, f = dx * fx + dz * fz, sd = dx * fz - dz * fx; if (f < 1 || f > far || Math.abs(sd) > 1.8) continue; if (!(performance.now() - c.dodgeT < 2500)) { c.dodgeT = performance.now(); c.dodgeV = c.kid || v < 18 || Math.random() < 1 - (v - 18) * 0.045 ? 1 : 0; } if (c.dodgeV || c.kid) { const s = sd >= 0 ? 1 : -1, q = Math.min(16, Math.max(5.5, (1.9 - Math.abs(sd)) / Math.max(0.08, (f - 2.6) / v) * 1.5)) * dt; c.x += fz * s * q; c.z -= fx * s * q; c.react = 'flee'; c.reactT = 3; c.from = { x, z }; } }
 }
 // everybody the front of the car actually touches
-export function struckBy(x, z, yaw, len, wid) { const out = [], S = Math.sin(yaw), C = Math.cos(yaw); for (const c of CROWD.list) { if (c.state === 'inside' || c.react === 'hurt') continue; const dx = c.x - x, dz = c.z - z, f = dx * S + dz * C, sd = dx * C - dz * S; if (Math.abs(f) < len / 2 + 0.35 && Math.abs(sd) < wid / 2 + 0.3) out.push(c); } return out; }
+export function struckBy(x, z, yaw, len, wid) { const out = [], S = Math.sin(yaw), C = Math.cos(yaw); for (const c of CROWD.list) { if (c.state === 'inside' || c.react === 'hurt') continue; const dx = c.x - x, dz = c.z - z, f = dx * S + dz * C, sd = dx * C - dz * S; if (Math.abs(f) < len / 2 + 0.35 && Math.abs(sd) < wid / 2 + 0.15) out.push(c); } return out; }
 export function shove(x, z, r, onKnock) {
   for (const c of CROWD.list) { if (c.state === 'inside' || c.react === 'hurt') continue; const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz); if (d < r && d > 0.01) { c.x = x + dx / d * r; c.z = z + dz / d * r; if (onKnock) onKnock(c); } }
 }
