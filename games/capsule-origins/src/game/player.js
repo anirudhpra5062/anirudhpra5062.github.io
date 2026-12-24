@@ -74,9 +74,38 @@ export function hurt(n) { if (DUO.isDown) return; if (P.ward > 0) n *= 0.12; if 
 
 // ---------------------------------------------------------------- camera: orbit behind the player, pulled in by walls
 const camT = new THREE.Vector3(), camP = new THREE.Vector3(), camLook = new THREE.Vector3();
-export const CAM = { shake: 0, override: null, fov: 62 };
+export const CAM = { shake: 0, override: null, fov: 62, box: null };
+// Indoors the room is small and every wall is close, so the camera gets its own rules: it always looks where you
+// steer it, slides in and out instead of snapping, ducks under door frames and ceilings, and rises over your
+// shoulder when your back is to a wall. CAM.box() gives the room's limits, or null outdoors.
+const IC = { on: false, d: 4, a: 0.25, up: 0, side: 0.6, x: 0, z: 0 }, hit = { t: 0, s: null }, PAD_C = 0.2;
+function cast(ox, oy, oz, dx, dy, dz, L, B) {
+  hit.t = L; hit.s = null; const lim = (o, d, a, b) => { if (d > 1e-6) hit.t = Math.min(hit.t, Math.max(0, (b - o) / d)); else if (d < -1e-6) hit.t = Math.min(hit.t, Math.max(0, (a - o) / d)); };
+  lim(ox, dx, B.x0, B.x1); lim(oz, dz, B.z0, B.z1); lim(oy, dy, 0.3, B.y1);
+  for (const s of near(ox + dx * L / 2, oz + dz * L / 2, L / 2 + 0.5)) {
+    if (s.see) continue; let a = -1e9, b = hit.t, k = true;
+    for (const [o, d, lo, hi] of [[ox, dx, s.x0, s.x1], [oy, dy, s.y0, s.y1], [oz, dz, s.z0, s.z1]]) { const l = lo - PAD_C, h = hi + PAD_C; if (Math.abs(d) < 1e-6) { if (o < l || o > h) { k = false; break; } continue; } const p = (l - o) / d, q = (h - o) / d; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); if (a > b) { k = false; break; } }
+    if (k && a > 0 && a < hit.t) { hit.t = a; hit.s = s; }   // a box we start inside (a chair, a bed) never counts
+  }
+  return hit.t;
+}
+function roomCamera(dt, B) {
+  const T = P.pos, sy = Math.sin(P.camYaw), cy = Math.cos(P.camYaw), pit = P.camPitch, D = Math.min(P.dist, 5), snap = !IC.on || Math.hypot(T.x - IC.x, T.z - IC.z) > 3; IC.on = true; IC.x = T.x; IC.z = T.z;
+  const go = (to, k, rate) => snap ? to : k + (to - k) * (1 - Math.exp(-rate * dt)), h0 = Math.min(T.y + 1.6, B.y1 - 0.1);
+  IC.side = go(Math.max(0, cast(T.x, h0, T.z, cy, 0, -sy, 0.6, B) - 0.02), IC.side, 12); const ox = T.x + cy * IC.side, oz = T.z - sy * IC.side;
+  // how far back is free from this height, tilting a little flatter to pass under a ceiling or a door frame
+  const back = y => { let a = pit; for (let i = 0; i < 3; i++) { const ca = Math.cos(a), t = cast(ox, y, oz, sy * ca, Math.sin(a), cy * ca, D, B); if (t > D - 0.01 || a <= pit - 0.4 || a <= 0.02) return [t, a]; const top = hit.s ? (hit.s.y0 > y + 0.1 ? hit.s.y0 - PAD_C - 0.02 : null) : a > 0 && y + Math.sin(a) * t > B.y1 - 0.02 ? B.y1 - 0.01 : null; if (top == null) return [t, a]; a = Math.max(0, pit - 0.4, Math.asin(clamp((top - y) / (hit.s ? t + 0.6 : D), 0, 1)) - 0.005); } return [cast(ox, y, oz, sy * Math.cos(a), Math.sin(a), cy * Math.cos(a), D, B), a]; };
+  const d0 = back(h0)[0], q = clamp((d0 - 0.5) / 1.9, 0, 1), room = Math.max(0, cast(ox, h0, oz, 0, 1, 0, 0.66, B) - 0.02);
+  IC.up = go(Math.min(0.64 * (1 - q * q * (3 - 2 * q)), room), IC.up, 10); const y = h0 + Math.min(IC.up, room), [d1, a1] = back(y);
+  IC.d = go(d1, IC.d, d1 < IC.d ? 17 : 4.5); IC.a = go(a1, IC.a, 14); const ca = Math.cos(IC.a);
+  camera.position.set(clamp(ox + sy * ca * IC.d, B.x0, B.x1), clamp(y + Math.sin(IC.a) * IC.d, 0.3, B.y1), clamp(oz + cy * ca * IC.d, B.z0, B.z1));
+  const lp = (IC.a + pit) / 2, cl = Math.cos(lp); camLook.set(camera.position.x - sy * cl * 5, camera.position.y - Math.sin(lp) * 5, camera.position.z - cy * cl * 5);
+  if (CAM.shake > 0) { if (OPT.calm) CAM.shake = Math.min(CAM.shake, 0.04); camera.position.x += (Math.random() - 0.5) * CAM.shake; camera.position.y += (Math.random() - 0.5) * CAM.shake; CAM.shake = Math.max(0, CAM.shake - dt * 2); }
+  camera.lookAt(camLook); if (Math.abs(camera.fov - CAM.fov) > 0.1) { camera.fov = lerp(camera.fov, CAM.fov, Math.min(1, dt * 4)); camera.updateProjectionMatrix(); }
+}
 export function updateCamera(dt, t) {
-  if (CAM.override) { CAM.override(dt, t); return; }
+  if (CAM.override) { IC.on = false; CAM.override(dt, t); return; }
+  const B = CAM.box && !P.car && CAM.box(); if (B) return roomCamera(dt, B); IC.on = false;
   const target = P.car ? P.car.pos : P.pos, h = P.car ? 1.8 : 1.6, dist = P.car ? 9 : P.dist * (P.flying ? 1.4 : 1);
   if (P.car && (input.locked || PAD.on)) { P.camYaw -= input.dx * 0.0022 * input.sens; P.camPitch = clamp(P.camPitch + input.dy * 0.0022 * input.sens * (OPT.invert ? -1 : 1), -0.4, 1.1); }
   if (P.car && !input.dx) P.camYaw += angDiff(P.camYaw, P.car.yaw + Math.PI) * Math.min(1, dt * 1.5);

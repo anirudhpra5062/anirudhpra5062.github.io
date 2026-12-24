@@ -11,7 +11,7 @@ import { CITY, LOC, D, X, Z, B, blockOf, districtName } from './city.js';
 import { ENV } from './sky.js';
 import { spawnActor, removeActor } from '../game/actors.js';
 import { makeCar } from '../game/traffic.js';
-import { P, placePlayer } from '../game/player.js';
+import { P, placePlayer, CAM } from '../game/player.js';
 import { S, rel, dayName } from '../game/state.js';
 import { play, loop } from '../engine/audio.js';
 import { fade, toast, menu, say } from '../ui/ui.js';
@@ -619,6 +619,12 @@ export function updateInterior(dt, t) {
   for (const f of INT.steps) f(C, dt, t);
   ENV.roofed = true; if (C.living) stepUni(C, dt, t); else if (C.A.step) C.A.step(C, dt, t); else npcStep(C, dt);
 }
+// the room the camera has to stay inside
+const BOX = {}; CAM.box = () => {
+  const C = INT.cur; if (!C) return null; const L = C.lift, cab = L && P.pos.z - IO.z < 0.1;
+  if (C.A.shell) { const out = P.pos.z - IO.z > 16; BOX.x0 = IO.x - 12.7; BOX.x1 = IO.x + 12.7; BOX.z0 = IO.z + (out ? 16.4 : 0.25); BOX.z1 = IO.z + (out ? 31.7 : 15.7); BOX.y1 = out ? 60 : C.H - 0.2; return BOX; }
+  BOX.x0 = IO.x + (cab ? L.X - 1.45 : 0.25 - C.W / 2); BOX.x1 = IO.x + (cab ? L.X + 1.45 : C.W / 2 - 0.25); BOX.z0 = IO.z + (cab ? -2.95 : 0.25); BOX.z1 = IO.z + C.D - 0.25; BOX.y1 = cab ? 2.42 : C.H - 0.25; return BOX;
+};
 // after the sky has set the fog, and after the camera has moved
 export function postInterior() {
   const C = INT.cur; if (!C) return;
