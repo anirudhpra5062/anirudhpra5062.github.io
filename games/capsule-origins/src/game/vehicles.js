@@ -348,9 +348,9 @@ export function buildVehicle(m, o = {}) {
   if (parts.detail) pt.detail = add(parts.detail, VM.detail);
   if (parts.light) pt.light = add(parts.light, VM.light, false);
   if (parts.tail) pt.tail = add(parts.tail, tail, false);
-  let bars = null;
+  let bars = null, drv = null;
   if (parts.bar0) { bars = [new THREE.MeshBasicMaterial({ color: m.cls === 'school' ? 0xff3a1a : 0xff1a1a, toneMapped: false }), new THREE.MeshBasicMaterial({ color: m.emergency === 'police' ? 0x1a4aff : 0xff1a1a, toneMapped: false })]; add(parts.bar0, bars[0], false); if (parts.bar1) add(parts.bar1, bars[1], false); }
-  if (parts.driver && o.driver !== false) add(parts.driver, driverMat(DRIVERS[(r() * DRIVERS.length) | 0]), false);
+  if (parts.driver && o.driver !== false) drv = add(parts.driver, driverMat(DRIVERS[(r() * DRIVERS.length) | 0]), false);
   // the livery: an art panel on each flank
   const lv = o.livery ?? m.livery;
   if (lv && m.dec) { const [u0, u1, v0, v1] = m.dec, seed = (r() * 12) | 0, mat = decalMat(lv, seed);
@@ -362,7 +362,7 @@ export function buildVehicle(m, o = {}) {
   const axles = []; for (const z of m.axles) { const a = new THREE.Mesh(axleGeoFor(m, style, rim, ww, track), VM.detail); a.position.set(0, m.wr, z); a.castShadow = true; g.add(a); axles.push(a); }
   let drum = null; if (m.drum) drum = g.children.find(c => c.material === p2);
   g.userData = { model: m, body, tail, bars, axles, drum };
-  g.userData.car = ['m', m.id, color]; return { m: g, pt, model: m, tail, bars, axles, drum, len: m.L, wid: m.W, emergency: m.emergency || null, two: !!m.two, color };
+  g.userData.car = ['m', m.id, color]; g.userData.driver = drv; return { m: g, pt, model: m, tail, bars, axles, drum, len: m.L, wid: m.W, emergency: m.emergency || null, two: !!m.two, color };
 }
 function axleGeoFor(m, style, rim, ww, track) {
   if (!m.two) return axleGeo(m.wr, ww, track, style, rim);

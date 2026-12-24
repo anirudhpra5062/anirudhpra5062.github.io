@@ -3,7 +3,7 @@
 import { LIFE } from './life.js';
 import * as THREE from 'three';
 import { scene, clamp, lerp } from '../engine/core.js';
-import { collide } from '../engine/phys.js';
+import { collide, ZONES } from '../engine/phys.js';
 import { down } from '../engine/input.js';
 import { loop, play } from '../engine/audio.js';
 import { canvasTex } from '../engine/tex.js';
@@ -14,6 +14,8 @@ import { CARS, TRAFFIC } from './traffic.js';
 // what other systems want to hear about: onHit(player car, other vehicle or null, impact m/s), onDead(car)
 export const CRASH = { onHit: null, onDead: null };
 export const MPH = 2.237;
+// how high the wheels are: the ground, or a level or ramp of a garage
+export const rideY = (x, z, y) => { for (const q of ZONES) if (q.drive && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return q.ground(x, z, y, 0.7); return 0; };
 const mass = c => c.model.two === 'bike' ? 0.12 : c.model.two ? 0.3 : c.model.truck ? 4.5 : c.kind === 'suv' || c.kind === 'pickup' || c.kind === 'minivan' ? 1.35 : 1;
 
 // ---------------------------------------------------------------- smoke, dust and skid marks (shared pools)
@@ -66,7 +68,7 @@ export function smokeStep(c, dt) { if ((c.dmg || 0) < 55 || !c.m.visible) return
 // ---------------------------------------------------------------- vehicles touching: each one is three circles along its length
 const K3 = [-1, 0, 1];
 export function touch(a, b) { // deepest overlap: { x, z (contact), nx, nz (from b to a), d } or null
-  if (Math.abs(a.pos.x - b.pos.x) + Math.abs(a.pos.z - b.pos.z) > (a.len + b.len) * 0.75) return null; let best = null;
+  if (Math.abs(a.pos.x - b.pos.x) + Math.abs(a.pos.z - b.pos.z) > (a.len + b.len) * 0.75 || Math.abs(a.pos.y - b.pos.y) > 1.8) return null; let best = null;
   const ra = a.wid / 2, rb = b.wid / 2, la = Math.max(0, a.len / 2 - ra), lb = Math.max(0, b.len / 2 - rb), as = Math.sin(a.yaw), ac = Math.cos(a.yaw), bs = Math.sin(b.yaw), bc = Math.cos(b.yaw), na = a.len > 7 ? 2 : 1, nb = b.len > 7 ? 2 : 1;
   for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) { const ax = a.pos.x + as * la * i / na, az = a.pos.z + ac * la * i / na, bx = b.pos.x + bs * lb * j / nb, bz = b.pos.z + bc * lb * j / nb, dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz) || 0.01, o = ra + rb - d; if (o > 0 && (!best || o > best.d)) best = { d: o, nx: dx / d, nz: dz / d, x: bx + dx / d * rb, z: bz + dz / d * rb }; }
   return best;
@@ -91,10 +93,10 @@ export function knock(o, vx, vz, J, h) {
   o.kx = vx; o.kz = vz; o.kw = clamp(((h.x - o.pos.x) * -h.nz + (h.z - o.pos.z) * h.nx) * J * 0.12, -3.5, 3.5); o.v = 0; o.knocked = true; if (o.traffic) { o.turn = null; o.passing = null; o.crashed = true; }
 }
 export function stepKnock(o, dt) {
-  const sp = Math.hypot(o.kx, o.kz), f = Math.max(0, sp - 9 * dt) / (sp || 1); o.pos.x += o.kx * dt; o.pos.z += o.kz * dt; o.kx *= f; o.kz *= f; o.yaw += o.kw * dt; o.kw *= 1 - Math.min(1, dt * 2.2); V.set(o.pos.x, 0, o.pos.z); if (collide(V, o.wid / 2, 1.4)) { o.pos.x = V.x; o.pos.z = V.z; o.kx *= 0.4; o.kz *= 0.4; }
+  const sp = Math.hypot(o.kx, o.kz), f = Math.max(0, sp - 9 * dt) / (sp || 1); o.pos.x += o.kx * dt; o.pos.z += o.kz * dt; o.kx *= f; o.kz *= f; o.yaw += o.kw * dt; o.kw *= 1 - Math.min(1, dt * 2.2); V.set(o.pos.x, o.pos.y, o.pos.z); if (collide(V, o.wid / 2, 1.4)) { o.pos.x = V.x; o.pos.z = V.z; o.kx *= 0.4; o.kz *= 0.4; }
   if (o.m.visible && sp > 3 && Math.random() < dt * 30) skid(o.pos.x, o.pos.z, Math.atan2(o.kx, o.kz), sp * 0.06);
   for (const q of CARS) if (q !== o && q !== P.car && !q.thrown && !q.fixed && !q.gone) { const h = touch(o, q); if (!h) continue; o.pos.x += h.nx * h.d; o.pos.z += h.nz * h.d; const vn = o.kx * h.nx + o.kz * h.nz; if (vn < 0) { o.kx -= h.nx * vn * 1.1; o.kz -= h.nz * vn * 1.1; if (vn < -3) { damage(o, -vn, h.x, h.z); damage(q, -vn, h.x, h.z); if (!q.knocked) knock(q, h.nx * vn * 0.7, h.nz * vn * 0.7, -vn, { ...h, nx: h.nx, nz: h.nz }); } } }
-  o.m.position.set(o.pos.x, 0, o.pos.z); o.m.rotation.set(0, o.yaw, 0); if (sp < 0.25) { o.knocked = false; o.kx = o.kz = o.kw = 0; return true; } return false;
+  o.pos.y = rideY(o.pos.x, o.pos.z, o.pos.y); o.m.position.set(o.pos.x, o.pos.y, o.pos.z); o.m.rotation.set(0, o.yaw, 0); if (sp < 0.25) { o.knocked = false; o.kx = o.kz = o.kw = 0; return true; } return false;
 }
 function feel(J) { CAM.shake = Math.max(CAM.shake, clamp(J * 0.035, 0.05, 0.8)); if (J > 11 && P.car) hurt(clamp((J - 11) * 1.9, 0, 42)); }
 
@@ -111,12 +113,12 @@ export function carPhysics(c, dt, gas, brk, st, hand, o = {}) {
   const g = hand && av > 5 ? 1.9 : wet ? 5 : 8.5, keep = Math.exp(-g * dt), lost = Math.abs(c.sl) * (1 - keep); c.sl *= keep; c.v += Math.sign(c.v) * lost * 0.45;
   const S = Math.sin(c.yaw), C = Math.cos(c.yaw); c.pos.x += (S * c.v + C * c.sl) * dt; c.pos.z += (C * c.v - S * c.sl) * dt;
   // walls: front, middle and back
-  let hit = 0; for (const k of [c.len * 0.33, 0, -c.len * 0.33]) { V.set(c.pos.x + S * k, 0, c.pos.z + C * k); const qx = V.x, qz = V.z; if (!collide(V, c.wid * 0.5, 1.4)) continue; const dx = V.x - qx, dz = V.z - qz, d = Math.hypot(dx, dz); if (d < 1e-4) continue; c.pos.x += dx; c.pos.z += dz; const nx = dx / d, nz = dz / d, a = velOf(c), vn = a.x * nx + a.z * nz; if (vn < 0) { hit = Math.max(hit, -vn); setVel(c, a.x - nx * vn * 1.25, a.z - nz * vn * 1.25); c.yw += (k > 0 ? 1 : -1) * (S * nz - C * nx) * vn * -0.03; if (vn < -2.5) damage(c, -vn, qx - nx * c.wid * 0.5, qz - nz * c.wid * 0.5); } }
+  let hit = 0; for (const k of [c.len * 0.33, 0, -c.len * 0.33]) { V.set(c.pos.x + S * k, c.pos.y, c.pos.z + C * k); const qx = V.x, qz = V.z; if (!collide(V, c.wid * 0.5, 1.4)) continue; const dx = V.x - qx, dz = V.z - qz, d = Math.hypot(dx, dz); if (d < 1e-4) continue; c.pos.x += dx; c.pos.z += dz; const nx = dx / d, nz = dz / d, a = velOf(c), vn = a.x * nx + a.z * nz; if (vn < 0) { hit = Math.max(hit, -vn); setVel(c, a.x - nx * vn * 1.25, a.z - nz * vn * 1.25); c.yw += (k > 0 ? 1 : -1) * (S * nz - C * nx) * vn * -0.03; if (vn < -2.5) damage(c, -vn, qx - nx * c.wid * 0.5, qz - nz * c.wid * 0.5); } }
   // tires, suspension and body
   const slide = Math.abs(c.sl), lock = brk > 0.5 && av > 9 || hand && av > 5 || slide > 3.2; c.scr = Math.max(0, (c.scr || 0) - dt); if (lock && c.m.visible) { for (const s of [-1, 1]) skid(c.pos.x - S * c.len * 0.3 + C * s * 0.75, c.pos.z - C * c.len * 0.3 - S * s * 0.75, Math.atan2(S * c.v + C * c.sl, C * c.v - S * c.sl), av * dt); if (c.scr <= 0) { c.scr = 0.45; play.brake(clamp(0.05 + slide * 0.02 + av * 0.003, 0.05, 0.16)); } if (Math.random() < dt * 14) puff(c.pos.x - S * c.len * 0.33, 0.25, c.pos.z - C * c.len * 0.33, 0xd8d8d8, 0.8, 0.9, 0.5); }
   const ar = clamp(-acc * 0.0045 * (c.v < 0 ? 0 : 1), -0.05, 0.075), rr = clamp(w * c.v * 0.0042, -0.085, 0.085), b = c.body || (c.body = { p: 0, r: 0, h: 0, vp: 0, vr: 0, vh: 0 }), sp = (k, v, tg, kk, dd) => { b[v] += ((tg - b[k]) * kk - b[v] * dd) * dt; b[k] += b[v] * dt; }; if (hit > 3) { b.vh += hit * 0.05; b.vp += (Math.random() - 0.5) * hit * 0.06; b.vr += (Math.random() - 0.5) * hit * 0.08; }
   const h = Math.min(dt, 0.033); if (h > 0) { sp('p', 'vp', ar, 90, 9); sp('r', 'vr', rr, 90, 8); sp('h', 'vh', av > 6 ? Math.sin(c.pos.x * 0.9 + c.pos.z * 1.1) * 0.012 : 0, 120, 10); b.p = clamp(b.p, -0.2, 0.2); b.r = clamp(b.r, -0.2, 0.2); b.h = clamp(b.h, -0.05, 0.25); }
-  c.pos.y = 0; c.m.position.set(c.pos.x, Math.abs(b.r) * 0.55 + Math.abs(b.p) * 0.9 + Math.max(0, b.h), c.pos.z); c.m.rotation.set(b.p, c.yaw, b.r + (c.blown ? 0.03 * c.blown : 0));
+  const gy = rideY(c.pos.x, c.pos.z, c.pos.y), slope = gy || c.pos.y ? Math.atan2(rideY(c.pos.x - S * 1.3, c.pos.z - C * 1.3, c.pos.y + 0.3) - rideY(c.pos.x + S * 1.3, c.pos.z + C * 1.3, c.pos.y + 0.3), 2.6) : 0; if (gy < c.pos.y - 0.02) { c.fall = (c.fall || 0) + 14 * dt; c.pos.y = Math.max(gy, c.pos.y - c.fall * dt); } else { c.fall = 0; c.pos.y = gy; } c.slope = lerp(c.slope || 0, clamp(slope, -0.3, 0.3), Math.min(1, dt * 12)); c.m.position.set(c.pos.x, c.pos.y + Math.abs(b.r) * 0.55 + Math.abs(b.p) * 0.9 + Math.max(0, b.h), c.pos.z); c.m.rotation.set(b.p + c.slope, c.yaw, b.r + (c.blown ? 0.03 * c.blown : 0));
   for (const ax of c.axles) ax.rotation.x += hand && av > 3 ? 0 : c.v * dt / c.model.wr;
   c.tail.color.setHex(brk || c.v < 0.2 ? 0xff2412 : 0x7a0806); c.free = true; return hit;
 }

@@ -7,7 +7,7 @@ import { ENV, updateSky, sun, hemi } from './sky.js';
 import { CITY } from './city.js';
 import { MAT } from '../engine/kit.js';
 
-export const EXT = 372;                 // half the width of the photographed square, in meters
+export const EXT = 484;                 // half the width of the photographed square, in meters
 export const PHOTO = { flat: null, tilt: null };
 export function photograph(keep = []) {
   const px = Math.min(2048, renderer.capabilities.maxTextureSize), cv = renderer.domElement, focus = new THREE.Vector3(), hour = ENV.hour, night = ENV.night;

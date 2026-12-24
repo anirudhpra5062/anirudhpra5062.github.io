@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { scene, rng } from '../engine/core.js';
 import { Kit, MAT } from '../engine/kit.js';
+import { buildStadium } from '../stadium/build.js';
+import { buildGrounds, inSite } from '../stadium/grounds.js';
+import { buildLots } from '../parking/lots.js';
 import { storefront, tower, uptown, boards, towerBeacons } from './skyline.js';
 import { addSolid } from '../engine/phys.js';
 import { signTex, COURT, canvasTex } from '../engine/tex.js';
@@ -25,7 +28,7 @@ export function district(x, z) {
   if (z > HALF + 6) return 'beach'; if (x > HALF + 6) return 'bay';
   const [i, j] = blockOf(x, z); const ii = Math.max(0, Math.min(N - 1, i)), jj = Math.max(0, Math.min(N - 1, j)); return D[jj][ii];
 }
-export const districtName = (x, z) => DNAME[district(x, z)] || 'Halden Bay';
+export const districtName = (x, z) => x < -HALF - 8 && z > -HALF - 22 && z < HALF + 6 ? 'Stadium District' : DNAME[district(x, z)] || 'Halden Bay';
 // door/sidewalk point on a block edge: t along the edge 0..1
 export function edgePt(i, j, e, t = 0.5) {
   const x0 = X(i) + 8, z0 = Z(j) + 8;
@@ -55,6 +58,7 @@ loc('arena', 'Halden Arena', 3, 3, 'n', 0.5, 'arena');
 loc('site', 'Harbor Line Construction Site', 4, 3, 'w', 0.5, 'site');
 loc('pier9', 'Pier 9 Warehouse', 5, 3, 's', 0.5, 'warehouse');
 loc('lantern', 'Harbor Logistics (fenced)', 5, 0, 'w', 0.5, 'facility');
+loc('stadium', 'Halden Stadium', 0, 3, 'w', 0.5, 'stadium', { x: -252, z: 0 });
 loc('cinema', 'Starlight Cinema', 3, 2, 'n', 0.3, 'cinema');
 export const STATIONS = [
   loc('st_sub', 'Maple Heights Station', 0, 4, 'e', 0.25, 'station'),
@@ -98,6 +102,8 @@ export function buildCity() {
   uptown(K, { X, B, HALF, lamps, trees, parked: (x, z, ry, q) => parkedCar({ r: q }, x, z, ry) }); boards(K, CITY.group, CITY.lit, X, Z); CITY.beacons = towerBeacons().slice();
   // woods and lone trees on the land around the city, thicker toward the hills
   { const q = rng(515); for (let k = 0; k < 520; k++) { const x = -390 + q() * 600, z = -400 + q() * 615; if (x > -HALF - 14 && z > -HALF - 14) continue; if (x > X(1) - 16 && z > -HALF - 170) continue; const clump = Math.sin(x * 0.031 + 1) * Math.cos(z * 0.027) + Math.sin((x + z) * 0.013); if (clump < 0.1 && q() < 0.86) continue; trees.push([x, z, 1 + q() * 0.9]); } }
+  for (let k = trees.length - 1; k >= 0; k--) if (inSite(trees[k][0], trees[k][1])) trees.splice(k, 1);
+  buildStadium(CITY.group); buildGrounds(CITY.group, { trees, lamps }); buildLots(CITY.group, { trees, lamps, parked: CITY.parked });
   // street lamp instances
   const n = lamps.length, poleG = new THREE.CylinderGeometry(0.09, 0.12, 6, 8), armG = new THREE.BoxGeometry(0.16, 0.12, 1.6), headG = new THREE.BoxGeometry(0.36, 0.16, 0.7);
   const pole = new THREE.InstancedMesh(poleG, new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.5, metalness: 0.6 }), n), arm = new THREE.InstancedMesh(armG, pole.material, n);
@@ -256,14 +262,14 @@ const BLOCKS = {
     scatterTrees(ctx, 10, 3, (x, z) => segs.some(s => x > s[0] - 2 && x < s[2] + 2 && z > s[1] - 2 && z < s[3] + 2));
     CITY.props.push({ kind: 'bench', x: x0 + 28, z: z0 + 28 });
   },
-  arena(ctx) {
-    const { K, x0, z0 } = ctx; lotFloor(ctx, 'pavers', 0xc8c4bc); const cx = x0 + B / 2, cz = z0 + B / 2;
-    const n = 28; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, a2 = (k + 1) / n * Math.PI * 2, R = 23, Rz = 21;
-      const ax = cx + Math.cos(a) * R, az = cz + Math.sin(a) * Rz, bx = cx + Math.cos(a2) * R, bz = cz + Math.sin(a2) * Rz;
-      K.quad('office2', [ax, 0, az], [bx, 0, bz], [bx, 18, bz], [ax, 18, az], [[0, 0], [1, 0], [1, 1.3], [0, 1.3]], 0xffffff);
-      K.quad('paint', [bx, 18, bz], [ax, 18, az], [cx + Math.cos(a) * 15, 6, cz + Math.sin(a) * 13], [cx + Math.cos(a2) * 15, 6, cz + Math.sin(a2) * 13], [[0, 0], [1, 0], [1, 1], [0, 1]], k % 2 ? 0x2a4a8a : 0x24407a);
-      addSolid(Math.min(ax, bx) - 0.6, 0, Math.min(az, bz) - 0.6, Math.max(ax, bx) + 0.6, 18, Math.max(az, bz) + 0.6); }
-    K.geo(new THREE.CircleGeometry(15, 32).rotateX(-Math.PI / 2), cx, 0.06, cz, 0, 'grass', 0xffffff, 1, 1, 13 / 15); sign('HALDEN ARENA', cx, 15, cz - 21.5, Math.PI, 18, 2.4, '#1a1a1a');
+  arena(ctx) { // Halden Arena, the indoor hall: a glass drum under a folded steel crown, with a ring of light
+    const { K, x0, z0 } = ctx; lotFloor(ctx, 'pavers', 0xd8d4cc); const cx = x0 + B / 2, cz = z0 + B / 2, n = 40, P = (a, r, y) => [cx + Math.cos(a) * 23 * r, y, cz + Math.sin(a) * 21 * r];
+    for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, a2 = (k + 1) / n * Math.PI * 2, q = (k2, r0, y0, r1, y1, col, tv = 1) => K.quad(k2, P(a2, r0, y0), P(a, r0, y0), P(a, r1, y1), P(a2, r1, y1), [[0, 0], [1, 0], [1, tv], [0, tv]], col), up = k % 2 ? 2.4 : 0, dn = k % 2 ? 0 : 2.4;
+      q('curtain', 0.94, 0, 0.97, 11, 0xffffff, 1.2); q('lamp', 0.985, 11, 0.985, 11.7, 0x8adcf0); q('steel', 0.97, 11.7, 1.06, 15.7, 0x2a4a7a);
+      K.quad('metal', P(a2, 1.06, 15.7), P(a, 1.06, 15.7), P(a, 0.98, 20 + up), P(a2, 0.98, 20 + dn), [[0, 0], [1, 0], [1, 1], [0, 1]], k % 2 ? 0xf0f4f8 : 0xd0d8e0); K.quad('metal', P(a2, 0.98, 20 + dn), P(a, 0.98, 20 + up), P(a, 0.45, 24.5), P(a2, 0.45, 24.5), [[0, 0], [1, 0], [1, 2], [0, 2]], 0xe4e9ee); K.quad('glass2', P(a2, 0.45, 24.5), P(a, 0.45, 24.5), P(a, 0.01, 26.5), P(a2, 0.01, 26.5), [[0, 0], [1, 0], [1, 1], [0, 1]], 0xffffff);
+      const [ax, , az] = P(a, 1, 0), [bx, , bz] = P(a2, 1, 0); if (k % 4 === 0) { const [fx, , fz] = P(a, 1.12, 0); K.box(fx - 0.25, 0, fz - 0.25, fx + 0.25, 17, fz + 0.25, 'steel', 0xf0f4f8, 'steel', true); } addSolid(Math.min(ax, bx) - 0.6, 0, Math.min(az, bz) - 0.6, Math.max(ax, bx) + 0.6, 21, Math.max(az, bz) + 0.6); }
+    addSolid(cx - 16, 0, cz - 14, cx + 16, 24, cz + 14); K.box(cx - 8, 5, cz - 25, cx + 8, 5.4, cz - 19.5, 'steel', 0xf0f4f8, 'steel', false); for (const s of [-7.6, 7.6]) K.box(cx + s - 0.15, 0, cz - 24.8, cx + s + 0.15, 5, cz - 24.5, 'steel', 0xf0f4f8, 'steel', true); K.box(cx - 5, 0, cz - 20.6, cx + 5, 4.6, cz - 20.2, 'glass', 0xcfe8ff, 'paint', false);
+    for (const [u, v] of [[4, 4], [52, 4], [4, 52], [52, 52]]) { K.box(x0 + u - 2.4, 0, z0 + v - 2.4, x0 + u + 2.4, 0.5, z0 + v + 2.4, 'paint', 0xb8b4aa, 'grass', true, 0x9ac07a); ctx.trees.push([x0 + u, z0 + v, 0.8]); } sign('HALDEN ARENA', cx, 7, cz - 25.05, Math.PI, 15, 2.2, '#1a2a4a'); sign('HOME OF THE HARBORS', cx, 13.4, cz - 22.3, Math.PI, 14, 1.4, '#1a3a7a', '#ffc84a');
   },
   build(ctx) { // construction site: a pit, a steel frame and a tower crane
     const { K, r, x0, z0 } = ctx; lotFloor(ctx, 'dirt'); const cx = x0 + B / 2, cz = z0 + B / 2;

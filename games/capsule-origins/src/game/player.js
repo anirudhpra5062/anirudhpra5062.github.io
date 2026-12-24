@@ -5,7 +5,7 @@ import { OPT } from '../engine/opts.js';
 import * as THREE from 'three';
 import { scene, camera, clamp, lerp, angDiff } from '../engine/core.js';
 import { input, down, pressed } from '../engine/input.js';
-import { collide, groundAt, near } from '../engine/phys.js';
+import { collide, groundAt, near, solidAt } from '../engine/phys.js';
 import { makeCapsule, animCapsule } from './capsule.js';
 import { HALF } from '../world/city.js';
 
@@ -74,7 +74,7 @@ export function hurt(n) { if (DUO.isDown) return; if (P.ward > 0) n *= 0.12; if 
 
 // ---------------------------------------------------------------- camera: orbit behind the player, pulled in by walls
 const camT = new THREE.Vector3(), camP = new THREE.Vector3(), camLook = new THREE.Vector3();
-export const CAM = { shake: 0, override: null, fov: 62, box: null };
+export const CAM = { shake: 0, override: null, fov: 62, box: null, low: null };
 // Indoors the room is small and every wall is close, so the camera gets its own rules: it always looks where you
 // steer it, slides in and out instead of snapping, ducks under door frames and ceilings, and rises over your
 // shoulder when your back is to a wall. CAM.box() gives the room's limits, or null outdoors.
@@ -114,8 +114,8 @@ export function updateCamera(dt, t) {
   camP.set(camT.x + Math.sin(P.camYaw) * Math.cos(P.camPitch) * dist + Math.cos(P.camYaw) * side, camT.y + Math.sin(P.camPitch) * dist, camT.z + Math.cos(P.camYaw) * Math.cos(P.camPitch) * dist - Math.sin(P.camYaw) * side);
   // pull in if a building is in the way
   const steps = 12; let k = 1;
-  for (let i = 1; i <= steps; i++) { const f = i / steps; tmp.lerpVectors(camT, camP, f); for (const s of near(tmp.x, tmp.z, 0.3)) if (!s.see && tmp.x > s.x0 - 0.3 && tmp.x < s.x1 + 0.3 && tmp.z > s.z0 - 0.3 && tmp.z < s.z1 + 0.3 && tmp.y > s.y0 && tmp.y < s.y1 + 0.3) { k = Math.max(0.12, (i - 1) / steps); i = steps + 1; break; } }
-  camP.lerpVectors(camT, camP, k); camP.y = Math.max(camP.y, groundAt(camP.x, camP.z, camP.y + 50) + 0.4);
+  for (let i = 1; i <= steps; i++) { const f = i / steps; tmp.lerpVectors(camT, camP, f); if (solidAt(tmp.x, tmp.y, tmp.z)) { k = Math.max(0.12, (i - 1) / steps); break; } for (const s of near(tmp.x, tmp.z, 0.3)) if (!s.see && tmp.x > s.x0 - 0.3 && tmp.x < s.x1 + 0.3 && tmp.z > s.z0 - 0.3 && tmp.z < s.z1 + 0.3 && tmp.y > s.y0 && tmp.y < s.y1 + 0.3) { k = Math.max(0.12, (i - 1) / steps); i = steps + 1; break; } }
+  camP.lerpVectors(camT, camP, k); camP.y = Math.max(camP.y, groundAt(camP.x, camP.z, camP.y + (CAM.low && CAM.low(camT) ? 0.3 : 50)) + 0.4);
   camera.position.copy(camP);
   if (CAM.shake > 0 && OPT.calm) CAM.shake = Math.min(CAM.shake, 0.04);
   if (CAM.shake > 0) { camera.position.x += (Math.random() - 0.5) * CAM.shake; camera.position.y += (Math.random() - 0.5) * CAM.shake; CAM.shake = Math.max(0, CAM.shake - dt * 2); }

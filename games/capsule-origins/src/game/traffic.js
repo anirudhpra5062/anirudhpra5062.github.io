@@ -14,8 +14,10 @@ import { MODELS, MODEL, buildVehicle } from './vehicles.js';
 import { drive, stepKnock, smokeStep, scrap } from './crash.js';
 
 export const CARS = [];
-export const TRAFFIC = { halted: false, peds: () => [], hour: 8, blocks: [], busStops: [], onAccident: null, onDelivery: null, onArrive: null, active: 0, target: 0, night: 0, wet: 0 };
-const LANE = 2.4, CURB = 3.95, STOP = 8.3, POOL = 96;
+export const TRAFFIC = { halted: false, peds: () => [], hour: 8, blocks: [], busStops: [], onAccident: null, onDelivery: null, onArrive: null, active: 0, target: 0, curbs: [], extra: 0, night: 0, wet: 0 };
+const LANE = 2, TWO = 0.7, CURB = 3.95, STOP = 8.3, POOL = 96;
+// is a car parked at the curb right here? then there is less room to pull over
+const pull = c => { for (const q of TRAFFIC.curbs) if (q.ax === c.axis && q.s === c.s && Math.abs(q.c - X(c.line)) < 1 && c.along > q.a0 - 9 && c.along < q.a1 + 9) return 2.15; return CURB; };
 
 // ---------------------------------------------------------------- signals
 // each junction runs a 28 s cycle: x-road green, yellow, all-red, z-road green, yellow, all-red.
@@ -90,7 +92,7 @@ export function density(h) {
 const SPEED = { super: 17, sports: 16, muscle: 15.5, luxury: 14, ev: 14, economy: 13, hybrid: 13, suv: 13, minivan: 12.5, pickup: 13, taxi: 14, police: 15, delivery: 12, ambulance: 14, utility: 11.5, food: 10.5, bus: 10.5, coach: 12, school: 10, truck: 11, semi: 10.5, garbage: 9, tow: 12, fire: 13, build: 9.5, moto: 15, scooter: 10.5, bike: 6.5 };
 export function makeTraffic(model, axis, line, s, along) {
   const v = buildVehicle(model); scene.add(v.m);
-  const c = Object.assign(v, { pos: new THREE.Vector3(), yaw: yawOf(axis, s), axis, line, s, along, lat: model.two ? LANE + 1.1 : LANE, latT: model.two ? LANE + 1.1 : LANE, v: 0, traffic: true, active: true,
+  const c = Object.assign(v, { pos: new THREE.Vector3(), yaw: yawOf(axis, s), axis, line, s, along, lat: model.two ? LANE + TWO : LANE, latT: model.two ? LANE + TWO : LANE, v: 0, traffic: true, active: true,
     vmax: (SPEED[model.cls] || 12) * (0.88 + Math.random() * 0.22), ni: null, turn: null, honkT: 0, stuckT: 0, hazard: 0, busT: 0, cool: 0, kind: model.cls });
   c.ni = nextJunction(c); const p = lanePt(axis, line, s, along, c.lat); c.pos.set(p.x, 0, p.z); c.m.position.copy(c.pos); c.m.rotation.y = c.yaw;
   CARS.push(c); return c;
@@ -145,7 +147,7 @@ export function dispatch(kind, x, z, onArrive) {
   c.target = { x, z, onArrive }; c.responding = true; c.vmax *= 1.25; c.respondT = 75; c.siren = kind !== 'tow' && Math.random() < 0.45; if (kind === 'tow') c.respondT = 110; return c;
 }
 // a delivery van or anything else can stop at the curb with hazards on for a while
-export function pullOver(c, dur, hazard = true) { c.parkT = dur; c.latT = CURB; c.hazard = hazard ? dur : 0; c.blocker = true; }
+export function pullOver(c, dur, hazard = true) { c.parkT = dur; c.latT = pull(c); c.hazard = hazard ? dur : 0; c.blocker = true; }
 
 // ---------------------------------------------------------------- the update
 const grid = new Map(), GS = 26;
@@ -162,7 +164,7 @@ export function updateTraffic(dt, t) {
   rebuildGrid(); blinkN = 0;
   const focus = P.car ? P.car.pos : TRAFFIC.focus || P.pos;
   // keep the number of cars on the road in step with the hour
-  TRAFFIC.target = Math.round(POOL * density(TRAFFIC.hour)); const movers = CARS.filter(c => c.traffic && c.active);
+  TRAFFIC.target = Math.round(POOL * density(TRAFFIC.hour) + TRAFFIC.extra); const movers = CARS.filter(c => c.traffic && c.active);
   TRAFFIC.active = movers.length;
   if ((spawnT -= dt) <= 0) { spawnT = 0.35;
     const h24 = TRAFFIC.hour % 24, busN = movers.filter(c => c.kind === 'bus').length;
@@ -170,7 +172,7 @@ export function updateTraffic(dt, t) {
     else if (movers.length < TRAFFIC.target) spawnAround(focus);
     else if (movers.length > TRAFFIC.target + 3) { const far = movers.find(c => !c.responding && c.pos.distanceTo(focus) > 150); if (far) removeCar(far); }
     // anything very far away is hidden
-    for (const c of CARS) { const d = Math.abs(c.pos.x - focus.x) + Math.abs(c.pos.z - focus.z); c.m.visible = !c.gone && !TRAFFIC.indoors && (d < (c.parked ? 260 : 380) || !!c.mine); }
+    for (const c of CARS) { const d = Math.abs(c.pos.x - focus.x) + Math.abs(c.pos.z - focus.z); c.m.visible = !c.gone && !c.stored && !TRAFFIC.indoors && (d < (c.parked ? 260 : 380) || !!c.mine); }
     // last resort: a car that has been stuck for a long time where you can't see it goes home; so do old wrecks
     for (const c of movers) if (c.stuckT > 24 && c.pos.distanceTo(focus) > 75) { removeCar(c); break; }
     for (const c of CARS) if (c.wrecked && !c.towed && !c.mine && (c.wreckT = (c.wreckT || 0) + 0.35) > 75 && c.pos.distanceTo(focus) > 50) { removeCar(c); break; } }
@@ -179,7 +181,7 @@ export function updateTraffic(dt, t) {
   for (const c of [...CARS]) {
     if (c.gone) continue;
     if (c.thrown) { stepThrown(c, tdt); continue; }
-    if (c === P.car) { drive(c, dt); continue; }
+    if (c === P.car) { c.auto ? c.auto(dt) : drive(c, dt); continue; }
     if (c.bars && (c.responding && !c.arrived || c.lightsOn || c.kind === 'school' && c.busT > 0)) { c.bars[0].color.setHex(flash ? 0xff1a1a : 0x2a0404); if (c.bars[1]) c.bars[1].color.setHex(!flash ? (c.emergency === 'police' ? 0x2a5aff : 0xff1a1a) : 0x04082a); }
     else if (c.bars) { c.bars[0].color.setHex(0x3a0a0a); if (c.bars[1]) c.bars[1].color.setHex(c.emergency === 'police' ? 0x0a0a3a : 0x3a0a0a); }
     if (c.siren && c.responding && !c.arrived) sirenNear = Math.min(sirenNear, Math.hypot(c.pos.x - focus.x, c.pos.z - focus.z));
@@ -205,7 +207,7 @@ function settle(c) {
 export function rejoin(c) { // find the nearest lane and carry on from exactly where the car stands
   const li = clamp(idx(c.pos.z), 0, N), lj = clamp(idx(c.pos.x), 0, N), ox = Math.abs(c.pos.z - X(li)), oz = Math.abs(c.pos.x - X(lj)), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.axis = ox < 6 && (oz >= 6 || Math.abs(fx) > Math.abs(fz)) ? 'x' : oz < 6 ? 'z' : ox < oz ? 'x' : 'z';
   if (c.axis === 'x') { c.line = li; c.s = fx >= 0 ? 1 : -1; c.along = c.pos.x; c.lat = (c.pos.z - X(li)) * c.s; } else { c.line = lj; c.s = fz >= 0 ? 1 : -1; c.along = c.pos.z; c.lat = (X(lj) - c.pos.x) * c.s; }
-  c.along = clamp(c.along, -HALF + 1, HALF - 1); c.latT = c.model.two ? LANE + 1.1 : LANE; c.turn = c.passing = c.blockBy = null; c.plan = undefined; c.ni = nextJunction(c); c.crashed = false; c.hazard = 0; c.stuckT = 0; c.blocker = false; c.v = 0; c.m.rotation.x = c.m.rotation.z = 0;
+  c.along = clamp(c.along, -HALF + 1, HALF - 1); c.latT = c.model.two ? LANE + TWO : LANE; c.turn = c.passing = c.blockBy = null; c.plan = undefined; c.ni = nextJunction(c); c.crashed = false; c.hazard = 0; c.stuckT = 0; c.blocker = false; c.v = 0; c.m.rotation.x = c.m.rotation.z = 0;
 }
 
 // ---------------------------------------------------------------- where a car is going: the point `d` meters ahead of its center
@@ -217,7 +219,7 @@ const PT = { x: 0, z: 0 };
 function onTurn(T, d) { const u = T.t + d / T.len; if (u > 1) { const h = T.then, p = lanePt(h.axis, h.line, h.s, h.along + h.s * (u - 1) * T.len, h.lat); PT.x = p.x; PT.z = p.z; } else { const i = 1 - u; PT.x = i * i * T.p0.x + 2 * i * u * T.p1.x + u * u * T.p2.x; PT.z = i * i * T.p0.z + 2 * i * u * T.p1.z + u * u * T.p2.z; } return PT; }
 function ahead(c, d, dC) {
   if (c.turn) return onTurn(c.turn, d);
-  if (c.plan && c.plan.dir !== 'straight' && dC < 45 && d > dC - 5) { if (!c.pg || c.pg.ni !== c.ni || c.pg.plan !== c.plan) { const lat = c.model.two ? LANE + 1.1 : LANE; c.pg = Object.assign(turnGeo(c, c.plan, c.ni, lanePt(c.axis, c.line, c.s, X(c.ni) - c.s * 5, lat), lat), { ni: c.ni, plan: c.plan }); } return onTurn(c.pg, Math.max(0, d - (dC - 5))); }
+  if (c.plan && c.plan.dir !== 'straight' && dC < 45 && d > dC - 5) { if (!c.pg || c.pg.ni !== c.ni || c.pg.plan !== c.plan) { const lat = c.model.two ? LANE + TWO : LANE; c.pg = Object.assign(turnGeo(c, c.plan, c.ni, lanePt(c.axis, c.line, c.s, X(c.ni) - c.s * 5, lat), lat), { ni: c.ni, plan: c.plan }); } return onTurn(c.pg, Math.max(0, d - (dC - 5))); }
   const k = clamp(d / 9, 0, 1), lat = c.lat + (c.latT - c.lat) * k, al = c.along + c.s * d; if (c.axis === 'x') { PT.x = al; PT.z = X(c.line) + lat * c.s; } else { PT.x = X(c.line) - lat * c.s; PT.z = al; } return PT;
 }
 const OB = [];   // what this driver can see: x, z, radius, owner, kind
@@ -272,15 +274,15 @@ function step(c, dt, t, focus, night, flash) {
   if (c.stopT > 0 && (c.stopT -= dt) <= 0) c.lastStop = null;
   // parked at the curb (deliveries, a breakdown, an emergency at its scene)
   if (c.parkT > 0) { c.parkT -= dt; v0 = 0; if (c.parkT <= 0) { c.blocker = false; c.latT = LANE; c.hazard = 0; if (c.responding && c.arrived) { c.responding = false; c.vmax /= 1.25; } } }
-  if (c.yieldT > 0) { c.yieldT -= dt; if (!c.turn) { c.latT = CURB; v0 = Math.min(v0, 2); } if (c.yieldT <= 0 && !(c.parkT > 0) && !(c.busT > 0)) c.latT = c.model.two ? LANE + 1.1 : LANE; }
+  if (c.yieldT > 0) { c.yieldT -= dt; if (!c.turn) { c.latT = pull(c); v0 = Math.min(v0, 2); } if (c.yieldT <= 0 && !(c.parkT > 0) && !(c.busT > 0)) c.latT = c.model.two ? LANE + TWO : LANE; }
   // enough room beside it without leaving our half of the road? just steer past it
   if (onRoad && (c.blockBy || lo === P && c.stuckT > 5) && gap < 14 && !c.passing && c.stuckT > 1.5) { const o = c.blockBy || lo, q = o.pos || o, bl = (c.axis === 'x' ? q.z - X(c.line) : X(c.line) - q.x) * c.s, ow = o.wid ? o.wid / 2 * (Math.abs(Math.sin((o.yaw || 0) - c.yaw)) > 0.6 ? 2 : 1) : o.r || 0.7, L = bl - ow - c.wid / 2 - 0.35, R = bl + ow + c.wid / 2 + 0.35, to = L > 0.1 + c.wid / 2 - 0.9 && L < 4 ? L : R < 5.1 - c.wid / 2 && R > 0.4 ? R : null; if (to != null) { c.passing = o; c.passT = 0; c.latT = to; c.revT = gap < 2.5 ? 1.2 : 0; } }
-  if (c.turn && c.stuckT > 8 && lo && (lo === P || c.blockBy) && !(c.bent > 0)) { const h = c.turn.then, q = lo.pos || lo, bl = (h.axis === 'x' ? q.z - X(h.line) : X(h.line) - q.x) * h.s, lat = clamp(bl > 2 ? bl - 2.2 : bl + 2.2, 0.2, 4.1), al = h.along + h.s * 5, p2 = lanePt(h.axis, h.line, h.s, al, lat); c.bent = 12; c.stuckT = 3; c.turn = { p0: { x: c.pos.x, z: c.pos.z }, p1: { x: (c.pos.x + p2.x) / 2 + fx, z: (c.pos.z + p2.z) / 2 + fz }, p2, t: 0, len: Math.max(3, Math.hypot(p2.x - c.pos.x, p2.z - c.pos.z)), then: { ...h, along: al, lat, latT: c.model.two ? LANE + 1.1 : LANE } }; }
+  if (c.turn && c.stuckT > 8 && lo && (lo === P || c.blockBy) && !(c.bent > 0)) { const h = c.turn.then, q = lo.pos || lo, bl = (h.axis === 'x' ? q.z - X(h.line) : X(h.line) - q.x) * h.s, lat = clamp(bl > 2 ? bl - 2.2 : bl + 2.2, 0.2, 4.1), al = h.along + h.s * 5, p2 = lanePt(h.axis, h.line, h.s, al, lat); c.bent = 12; c.stuckT = 3; c.turn = { p0: { x: c.pos.x, z: c.pos.z }, p1: { x: (c.pos.x + p2.x) / 2 + fx, z: (c.pos.z + p2.z) / 2 + fz }, p2, t: 0, len: Math.max(3, Math.hypot(p2.x - c.pos.x, p2.z - c.pos.z)), then: { ...h, along: al, lat, latT: c.model.two ? LANE + TWO : LANE } }; }
   if (c.bent > 0) c.bent -= dt;
   // go around something stopped in the lane when the other lane is clear and the next junction is not too close
   if (onRoad && c.blockBy && gap < 14 && reason === 'block' && !c.passing) { const o = c.blockBy, ox = o.pos ? o.pos.x : o.x, oz = o.pos ? o.pos.z : o.z, od = (ox - c.pos.x) * fx + (oz - c.pos.z) * fz; if ((c.responding || dC > od + 9 || c.stuckT > 12) && clearOther(c, c.stuckT > 10 ? 26 : 48)) { c.passing = o; c.passT = 0; c.latT = -LANE - 0.2; if (gap < 3.5) c.revT = 1.5; } }
   if (c.passing) { const o = c.passing, ox = o.pos ? o.pos.x : o.x, oz = o.pos ? o.pos.z : o.z, f = (ox - c.pos.x) * fx + (oz - c.pos.z) * fz; c.passT += dt; v0 = Math.min(v0, 8);
-    if (c.turn || f < -(half + (o.len || 3) / 2 + 1.5) || c.passT > 22 || Math.hypot(ox - c.pos.x, oz - c.pos.z) > 45) { c.passing = null; c.latT = c.yieldT > 0 ? CURB : c.model.two ? LANE + 1.1 : LANE; c.blockBy = null; } }
+    if (c.turn || f < -(half + (o.len || 3) / 2 + 1.5) || c.passT > 22 || Math.hypot(ox - c.pos.x, oz - c.pos.z) > 45) { c.passing = null; c.latT = c.yieldT > 0 ? pull(c) : c.model.two ? LANE + TWO : LANE; c.blockBy = null; } }
   // emergency vehicles arrive and stop at the scene
   if (c.responding && c.target && !c.arrived) { const d = Math.hypot(c.target.x - c.pos.x, c.target.z - c.pos.z); if (d < 26 && !c.turn && dC > 10) { c.arrived = true; pullOver(c, c.target.stay || 50, false); if (c.target.onArrive) c.target.onArrive(c); if (TRAFFIC.onArrive) TRAFFIC.onArrive(c); } }
 
@@ -322,7 +324,7 @@ function unstick(c, dt, reason, lo, gap, onRoad, dC, m) {
   if (T > 20 && lo && lo.traffic && !c.ghost) { c.ghost = lo; c.ghostT = 5; }
 }
 function uTurn(c) { // a tight arc into the other lane
-  const f = c.s, lat = c.model.two ? LANE + 1.1 : LANE, p0 = { x: c.pos.x, z: c.pos.z }, al = clamp(c.along, -HALF + 3, HALF - 3), p2 = lanePt(c.axis, c.line, -f, al - f * 1.5, lat), p1 = c.axis === 'x' ? { x: al + f * 7, z: X(c.line) } : { x: X(c.line), z: al + f * 7 };
+  const f = c.s, lat = c.model.two ? LANE + TWO : LANE, p0 = { x: c.pos.x, z: c.pos.z }, al = clamp(c.along, -HALF + 3, HALF - 3), p2 = lanePt(c.axis, c.line, -f, al - f * 1.5, lat), p1 = c.axis === 'x' ? { x: al + f * 7, z: X(c.line) } : { x: X(c.line), z: al + f * 7 };
   c.passing = null; c.turn = { p0, p1, p2, t: 0, len: 9, then: { axis: c.axis, line: c.line, s: -f, along: al - f * 1.5, lat, latT: lat } }; c.plan = undefined; c.pg = null; c.v = Math.max(c.v, 0.5);
 }
 function choosePlan(c, ni, not) {
@@ -341,7 +343,7 @@ function choosePlan(c, ni, not) {
 function beginTurn(c) {
   const ni = c.ni, plan = c.plan || { dir: 'straight' }; c.plan = undefined; c.pg = null;
   if (plan.dir === 'straight') { c.ni = ni + c.s; return; }
-  c.passing = null; c.turn = turnGeo(c, plan, ni, { x: c.pos.x, z: c.pos.z }, c.model.two ? LANE + 1.1 : LANE);
+  c.passing = null; c.turn = turnGeo(c, plan, ni, { x: c.pos.x, z: c.pos.z }, c.model.two ? LANE + TWO : LANE);
 }
 // thrown/lifted cars tumble with simple physics
 function stepThrown(c, dt) {

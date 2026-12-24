@@ -62,7 +62,7 @@ const TIMED = [
 // ---------------------------------------------------------------- today's list
 export function todo() {
   const jg = LIFE.jailGoals && LIFE.jailGoals(); if (jg) return jg; const mg = LIFE.missionGoals && LIFE.missionGoals(); if (mg) return mg; if (DUO.guest) return DUO.todo();
-  const sc = s(), d = sc.day, dn = sc.done, L = LIFE.lawGoals ? LIFE.lawGoals() : [];
+  const sc = s(), d = sc.day, dn = sc.done, L = LIFE.lawGoals ? LIFE.lawGoals() : []; if (LIFE.carGoals) L.push(...LIFE.carGoals());
   // until: hour after which a missed task drops off the list
   // until: hour after which a missed task drops off the list; at: the place it happens (for the waypoint)
   const day = (k, t, until, at) => { if (until && sc.hour >= until && !dn[k + d]) return; L.push({ t, done: !!dn[k + d], at }); };
@@ -77,7 +77,7 @@ export function todo() {
     day('sleep', 'Go home and sleep', 0, 'home');
     if (sc.start) L.splice(-1, 0, ...LIFE.pathGoals()); if (d > 1 && LIFE.hoopGoals) L.push(...LIFE.hoopGoals());
   } else {
-    if (LIFE.hoopGoals) L.push(...LIFE.hoopGoals());
+    if (LIFE.hoopGoals) L.push(...LIFE.hoopGoals()); if (LIFE.stadiumGoals) L.push(...LIFE.stadiumGoals()); if (LIFE.favorGoals) L.push(...LIFE.favorGoals());
     for (const g of LIFE.goals ? LIFE.goals() : []) L.push(g); if (sc.start) L.push(...LIFE.pathGoals());
     if (!job() && calendar(d).classes) day('work', calendar(d).examDay ? `Physics ${calendar(d).examDay} at Halden University, Room 204 (9, 10, 11, 13 or 14:00)` : 'Optional: Intro to Physics, Room 204 (9, 10, 11, 13 or 14:00)', 14.4, 'uni');
     if (sc.hour >= 17.5 || sc.hour < 5) day('sleep', 'Sleep at home', 0, LIFE.bedAt());

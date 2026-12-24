@@ -167,7 +167,7 @@ hear('f', m => { if (!DUO.guest || !G() || G().mode !== 'play') return; setClock
 let acts = new Map(), lastState = '';
 function promptsFor() {
   const m = DUO.mate, sp = space(), same = m.space === sp, out = []; acts = new Map(); const add = o => { const k = (o.tag || '') + '|' + String(o.label).slice(0, 40) + '|' + Math.round(o.x / 2) + '|' + Math.round(o.z / 2); if (acts.has(k)) return; acts.set(k, o); out.push([k, r2(o.x), r2(o.z), o.r || 2.4, String(o.label), String(o.sub || ''), o.hold ? r2(o.hold) : 0, o.disabled ? 1 : 0]); };
-  for (const o of EM.interact) { if (o.solo || o.when && !o.when()) continue; const q = { x: o.x, z: o.z }; if (inRoom(q) ? !(same && sp) : !!m.space || Math.hypot(q.x - m.pos.x, q.z - m.pos.z) > 60) continue; add({ tag: o.tag, x: o.x, z: o.z, r: o.r, label: o.label, sub: o.sub, hold: o.hold, raw: o, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
+  for (const o of EM.interact) { if (o.solo || o.when && !o.when() || o.y != null && Math.abs(o.y - m.pos.y) > 4) continue; const q = { x: o.x, z: o.z }; if (inRoom(q) ? !(same && sp) : !!m.space || Math.hypot(q.x - m.pos.x, q.z - m.pos.z) > 60) continue; add({ tag: o.tag, x: o.x, z: o.z, r: o.r, label: o.label, sub: o.sub, hold: o.hold, raw: o, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
   if (SCN.run && same) asMate(() => { for (const o of scenarioCandidates(m.pos.x, m.pos.z, 22)) if (o.x != null) add({ ...o, tag: 'scn', r: 2.6 }); }); return out;
 }
 // for a moment the host's game treats the partner's powers as the ones doing the work

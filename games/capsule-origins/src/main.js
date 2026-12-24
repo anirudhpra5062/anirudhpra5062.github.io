@@ -49,6 +49,10 @@ import { PATH, setupPath, updatePaths, flicker, goals as pathGoals, candidates a
 import { picker, settle, startWith } from './paths/pick.js';
 import { SCN, scenarioCandidates, scenarioDoor, scenarioPower, scenarioWave } from './game/scenarios.js';
 import { DUO } from './coop/link.js';
+import './stadium/missions.js';
+import { PARK, initParking, updateParking, parkingCandidates, placeSaved, saveCar, onExit, onEnter, carGoals, favorGoals } from './parking/life.js';
+import { rideY } from './game/crash.js';
+import { initStadium, updateStadium, stadiumCandidates, STAD, stadiumGoals } from './stadium/life.js';
 import { stepStage } from './saga/stage.js';
 import { insideOut, initInside, updateInside, wireInside, INSIDE } from './inside/index.js';
 import * as COOP from './coop/coop.js';
@@ -61,12 +65,12 @@ window.CO = G;
 
 // ---------------------------------------------------------------- boot
 await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
-buildCity(); initInside(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk(); initPursuits();
-LIFE.getCar = () => G.car; LIFE.leaveCar = exitCar; LIFE.takeCar = (x, z, yaw) => { const c = G.car; c.pos.set(x, 0, z); c.yaw = yaw; c.v = 0; c.m.position.copy(c.pos); c.m.rotation.set(0, yaw, 0); if (P.car !== c) enterCar(c); P.camYaw = yaw + Math.PI; }; LIFE.market = () => CITYLIFE.scenes.filter(q => q.on && (q.name === 'market' || q.name === 'food')).map(q => ({ x: q.x, z: q.z, kind: q.name }));
+buildCity(); initInside(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initStadium(); initParking(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk(); initPursuits();
+LIFE.getCar = () => G.car; LIFE.leaveCar = exitCar; LIFE.takeCar = (x, z, yaw) => { const c = G.car; c.stored = false; c.pos.set(x, 0, z); c.yaw = yaw; c.v = 0; c.m.position.copy(c.pos); c.m.rotation.set(0, yaw, 0); if (P.car !== c) enterCar(c); P.camYaw = yaw + Math.PI; }; LIFE.market = () => CITYLIFE.scenes.filter(q => q.on && (q.name === 'market' || q.name === 'food')).map(q => ({ x: q.x, z: q.z, kind: q.name }));
 LIFE.pathGoals = pathGoals; LIFE.startEvent = startEvent; LIFE.homeNow = homeNow; LIFE.sagaTalk = sagaTalk; LIFE.wearSuit = (a, b) => wearSuit(a, b); LIFE.saveNow = () => { snapshot(); save(); };
 VIEWS.hoops = hoopView; LIFE.birthday = birthday; EV.done = async () => { DUO.settle(); await afterEvent(); save(); };
 PW.onUse = (id, k, pos) => { powerSeen(id, k, pos); scenarioPower(id); }; PW.onHurtCiv = a => { if (a && a.inv || DUO.guest && COOP.C.mission) return; const sc = S.cur, now = performance.now(); if (a && now - (a.hurtSeen || -1e9) < 2500) return; if (a) a.hurtSeen = now; if (EM.cur && EM.cur.x != null && Math.hypot(EM.cur.x - P.pos.x, EM.cur.z - P.pos.z) < 45 || ACTORS.some(q => q.team === 'bad' && !q.hidden && q.state !== 'down' && q.pos.distanceTo(P.pos) < 34)) { if (now - (PW.careT || -1e9) > 12000) { PW.careT = now; toast('Careful! There are bystanders close by.', '', 2500); } return; } if (sc.flags.control && Math.random() < 0.5) return; sc.flags.civHurt = (sc.flags.civHurt || 0) + 1; sc.approval -= 3; play.bad(); toast('You hurt a bystander. People saw.', 'red'); crime('assault', { cd: 6 }); };
-wireInside(); G.INSIDE = INSIDE;
+wireInside(); G.INSIDE = INSIDE; G.STAD = STAD; LIFE.stadiumGoals = stadiumGoals; G.PARK = PARK; LIFE.carGoals = carGoals; LIFE.favorGoals = favorGoals; Object.assign(PARK, { car: () => G.car, exit: exitCar, busy: () => JOB.on || SAGA.M.on, put: placePlayer, indoors: () => INT.inside });
 PW.onWave = (pos, R) => { if (EM.cur && EM.cur.onWave) EM.cur.onWave(pos, R); scenarioWave(pos, R); };
 TRAFFIC.peds = pedsNear; LAW.exitCar = () => exitCar(); initStreetLife();
 JAIL.outfit = on => { dress(P.mesh, on ? { outfit: 'shirt', hoodie: 0xd85a08, pants: 0xd85a08, pack: false } : { outfit: 'hoodie', hoodie: S.cur.hoodie, pack: true }); if (!on) wear(P, false); };
@@ -118,7 +122,7 @@ async function begin(sv, fresh) {
   S.cur = sv; const sc = sv; show(null); G.mode = 'play';
   initPlayer({ hoodie: sc.hoodie, eyes: sc.eyes, pants: 0x2a3a5a });
   CAM.override = null; P.hp = sc.hp || 100;
-  setupPath(fresh); const van = sc.start === 'driver' && LOC.pad && BUILDINGS.pad, fam = van ? familyCar(van.x + van.nx * 4.6, van.z + van.nz * 4.6, Math.atan2(van.nz, -van.nx)) : familyCar(CITY.homeDoor.x + 3.4, CITY.homeDoor.z - 4.8, Math.PI); fam.mine = true; G.car = fam;
+  setupPath(fresh); const van = sc.start === 'driver' && LOC.pad && BUILDINGS.pad, fam = van ? familyCar(van.x + van.nx * 4.6, van.z + van.nz * 4.6, Math.atan2(van.nz, -van.nx)) : familyCar(CITY.homeDoor.x + 3.4, CITY.homeDoor.z - 4.8, Math.PI); fam.mine = true; G.car = fam; if (!fresh) placeSaved(fam);
   if (sc.pos && !fresh) placePlayer(sc.pos.x, sc.pos.z, sc.pos.yaw, sc.pos.y); else placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 2.6, 0);
   ENV.hour = sc.hour; settleCrowd(sc.hour); applyMods(); PW.ready = true; wear(P, false);
   if (sc.flags.eventDone) ENV.aurora = 0.35;
@@ -133,7 +137,7 @@ async function begin(sv, fresh) {
   if (!fresh && sc.flags.eventDone && !sc.flags.awakened) await EV.done();   // quit between the Event and the morning after
   if (fresh) { const op = LIFE.opening(); if (op) await say('You', op[0], [op[1]], 'Day 1'); else await say('You', `Monday morning. Graduation was Saturday. Mom has made a "Day One!" banner and taped it to the fridge. ${sc.path === 'work' ? 'Your first shift at Grindhouse Coffee starts at 8.' : 'Your first week at Halden University starts today.'}`, ['Okay. Adulthood. Let\'s go.'], 'Day 1'); toast('Follow the <b style="color:#ffd84a">yellow arrow</b> at the top of the screen and the light in the sky to reach your next plan. <b>N</b> switches goal, <b>M</b> opens the map.', 'gold', 12000); toast('Press <b>Tab</b> for your phone: today\'s plans, messages, the map.', 'gold', 9000); if (!LOC.pad) toast('Mom is making breakfast. Follow the <b style="color:#ffd84a">gold arrow</b> to the table, or look around: almost everything in the house works. Press <b>E</b>.', 'gold', 12000); }
 }
-function snapshot() { const sc = S.cur; if (!sc) return; const wp = INT.inside && INT.door ? { x: INT.door.x + INT.door.nx, z: INT.door.z + INT.door.nz } : P.car ? P.car.pos : P.pos; sc.pos = { x: wp.x, z: wp.z, y: !P.car && !INT.inside && P.pos.y > 0.6 ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; sc.inHome = INT.inside && INT.door && INT.door.id === 'home' ? [P.pos.x - IO.x, P.pos.z - IO.z] : null; sc.inPad = !!(INT.inside && INT.door && INT.door.id === 'pad'); }
+function snapshot() { const sc = S.cur; if (!sc) return; saveCar(); const wp = INT.inside && INT.door ? { x: INT.door.x + INT.door.nx, z: INT.door.z + INT.door.nz } : P.car ? P.car.pos : P.pos; sc.pos = { x: wp.x, z: wp.z, y: P.car ? P.car.pos.y || null : !INT.inside && P.pos.y > 0.6 ? P.pos.y : null, yaw: P.yaw }; sc.hp = P.hp; sc.inHome = INT.inside && INT.door && INT.door.id === 'home' ? [P.pos.x - IO.x, P.pos.z - IO.z] : null; sc.inPad = !!(INT.inside && INT.door && INT.door.id === 'pad'); }
 
 // ---------------------------------------------------------------- the clock
 const RATE = 1 / 60;   // one game minute per real second
@@ -166,24 +170,24 @@ PH.onSuit = () => { if (S.cur.suitOn) wearSuit(true, true); };
 
 // ---------------------------------------------------------------- interaction
 function interactPrompts(out, px, pz, far) {
-  for (const o of EM.interact) { if (o.when && !o.when()) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r + far) out.push({ d: d - 1, x: o.x, z: o.z, ready: d < o.r, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
+  for (const o of EM.interact) { if (o.when && !o.when() || o.y != null && Math.abs(o.y - P.pos.y) > 4) continue; const d = Math.hypot(o.x - px, o.z - pz); if (d < o.r + far) out.push({ d: d - 1, x: o.x, z: o.z, ready: d < o.r, label: o.label, sub: o.sub, hold: o.hold, act: () => { if (o.once) EM.interact = EM.interact.filter(x => x !== o); o.act(); } }); }
 }
 // far = how much further than the use range to look (for the in-world highlight); ready = close enough to press E
 function candidates(far = 0) {
   const sc = S.cur, out = [], px = P.pos.x, pz = P.pos.z;
   if (DUO.isDown || PATH.busy && !SAGA.M.on) return out; if (!P.car) out.push(...DUO.prompts(px, pz, far)); if (DUO.guest && COOP.C.mission) return out;   // in the middle of a scene there is only the scene
-  if (P.car) { out.push(...lawCandidates(P.car.pos.x, P.car.pos.z, far), ...streetCandidates(P.car.pos.x, P.car.pos.z, far)); if (!far && Math.abs(P.car.v) < 6 && (!JOB.on || JOB.free)) out.push({ d: 0, label: 'Get out', act: exitCar }); return out.sort((a, b) => a.d - b.d); }
+  if (P.car) { out.push(...lawCandidates(P.car.pos.x, P.car.pos.z, far), ...streetCandidates(P.car.pos.x, P.car.pos.z, far), ...parkingCandidates(P.car.pos.x, P.car.pos.z, far)); if (!far && Math.abs(P.car.v) < 6 && (!JOB.on || JOB.free)) out.push({ d: 0, label: 'Get out', act: exitCar }); return out.sort((a, b) => a.d - b.d); }
   if (SAGA.M.on) { interactPrompts(out, px, pz, far); return out.sort((a, b) => a.d - b.d); }   // a story mission: only its own prompts
   if (INT.inside) { out.push(...interiorCandidates(px, pz, far), ...scenarioCandidates(px, pz, far), ...pathCandidates(px, pz, far)); return out.sort((a, b) => a.d - b.d); }
-  for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d >= 2.6 + far || P.pos.y > 4 && id !== 'home') continue; const b = BUILDINGS[id], base = { d, x: L.x, z: L.z, ready: d < 2.6 };
+  for (const id in LOC) { const L = LOC[id], d = Math.hypot(L.x - px, L.z - pz); if (d >= 2.6 + far || P.pos.y > 4 && id !== 'home' || L.kind === 'stadium') continue; const b = BUILDINGS[id], base = { d, x: L.x, z: L.z, ready: d < 2.6 };
     const sd = b && scenarioDoor(b); if (sd) { out.push(Object.assign(base, sd)); continue; }
     if (id === 'home') { out.push(Object.assign(base, LIFE.homeDoor())); continue; }
     if (b) { const o = isOpen(b); out.push(Object.assign(base, o.ok ? { label: L.name, sub: L.kind === 'station' ? 'Go down to the platform' : 'Go in', act: () => enterBuilding(b) } : { label: L.name, sub: o.why, act: () => useLocation(L) })); continue; }
     out.push(Object.assign(base, { label: L.name, sub: 'Go in', act: () => useLocation(L) })); }
-  out.push(...homeCandidates(px, pz, far), ...sagaCandidates(px, pz, far), ...lawCandidates(px, pz, far), ...streetCandidates(px, pz, far), ...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far), ...pathCandidates(px, pz, far), ...insideOut(px, pz, far));
+  out.push(...homeCandidates(px, pz, far), ...sagaCandidates(px, pz, far), ...lawCandidates(px, pz, far), ...streetCandidates(px, pz, far), ...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far), ...pathCandidates(px, pz, far), ...insideOut(px, pz, far), ...stadiumCandidates(px, pz, far));
   for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8 + far) out.push({ d: d - 0.5, x: a.pos.x, z: a.pos.z, y: a.pos.y, h: 3.3, ready: d < 2.8, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
   interactPrompts(out, px, pz, far);
-  const car = nearestCar(px, pz, 3.6 + far, c => c.mine); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: sc.start === 'driver' ? 'Drive van nine' : 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
+  out.push(...parkingCandidates(px, pz, far)); const car = nearestCar(px, pz, 3.6 + far, c => c.mine && !c.stored && Math.abs(c.pos.y - P.pos.y) < 2.2); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, y: car.pos.y, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: sc.start === 'driver' ? 'Drive van nine' : 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
   if (!out.length && !far) { const c = nearestCitizen(px, pz, 2); if (c) out.push({ d: 3, label: 'Say hi', act: () => chat(c) }); }
   return out.sort((a, b) => a.d - b.d);
 }
@@ -197,11 +201,11 @@ async function chat(c) {
   const lines = sc.flags.eventDone ? post2 : pre; if (sc.suitOn && sc.flags.eventDone) { const fan = sc.approval >= 0; return say('Citizen', fan ? pick(['Oh my God. Can I get a selfie?!', 'Thank you. For everything. Seriously.', 'My kid has your poster!', ...(sc.lastRescue ? [`You were at ${sc.lastRescue}! My cousin was inside. You got her out. I… thank you.`, `${sc.rescued || 'So many'} people. That's how many you've pulled out of trouble, the news says.`] : [])]) : pick([...(sc.lastRescue ? [`People got hurt at ${sc.lastRescue}. You were THERE.`] : []), 'Stay away from me!', 'Freak. We were fine before you.', 'Are you going to hurt someone?']), ['…'], 'passer-by'); }
   await say('Citizen', pick(lines), ['…'], 'passer-by');
 }
-function enterCar(c) { if (c.mine && !S.cur.flags.carKeys) { toast('You need the keys. Ask Mom, or grab them from the hook at home.'); return; } P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
+function enterCar(c) { if (c.mine && !S.cur.flags.carKeys) { toast('You need the keys. Ask Mom, or grab them from the hook at home.'); return; } onEnter(c); P.car = c; c.parked = false; P.mesh.visible = false; P.camYaw = c.yaw + Math.PI; play.door(); toast('<b>W/S</b> drive · <b>A/D</b> steer · <b>Space</b> brake · <b>E</b> get out', '', 5000); }
 function exitCar() { const c = P.car; P.car = null; c.v = c.sl = 0; c.free = false; c.parked = true; if (!c.mine) { c.wrecked = true; c.wreckT = 0; } P.mesh.visible = true; 
   // step out on whichever side is clear: driver's door, passenger door, behind, in front
-  const C = Math.cos(c.yaw), D = Math.sin(c.yaw), v = P.pos.clone(), free = [[2.4, 0], [-2.4, 0], [0, -3.6], [0, 3.6], [2, -3.4], [-2, -3.4]].map(([a, b]) => [c.pos.x + C * a + D * b, c.pos.z - D * a + C * b]).find(([x, z]) => { v.set(x, 0, z); return !collide(v, 0.5, 1.85) && !blocked(c.pos.x, 1, c.pos.z, x, 1, z); }) || [c.pos.x, c.pos.z];
-  placePlayer(free[0], free[1], c.yaw); loop('engine', 0); play.door(); }
+  const C = Math.cos(c.yaw), D = Math.sin(c.yaw), v = P.pos.clone(), free = [[2.4, 0], [-2.4, 0], [0, -3.6], [0, 3.6], [2, -3.4], [-2, -3.4]].map(([a, b]) => [c.pos.x + C * a + D * b, c.pos.z - D * a + C * b]).find(([x, z]) => { v.set(x, c.pos.y, z); return !collide(v, 0.5, 1.85) && !blocked(c.pos.x, c.pos.y + 1, c.pos.z, x, c.pos.y + 1, z); }) || [c.pos.x, c.pos.z];
+  placePlayer(free[0], free[1], c.yaw, rideY(free[0], free[1], c.pos.y) || undefined); loop('engine', 0); play.door(); onExit(c); }
 let busy = false;
 async function runAct(c) { if (busy) return; busy = true; try { await c.act(); } catch (e) { console.error(e); } busy = false; }
 function interact(dt) {
@@ -239,7 +243,7 @@ function hud() {
 let mmT = 0;
 onTick((dt, t) => {
   updateAudio(dt);
-  if (G.mode !== 'play') { TRAFFIC.hour = ENV.hour; TRAFFIC.night = ENV.night; updateSky(dt, t, camera.position); updateWeather(dt, t, ENV.hour, 1, camera.position); if (CAM.override) CAM.override(dt, t); updateCrowd(dt, t, ENV.hour, camera.position); updateTraffic(dt, t); updateCityLife(dt, t, ENV.hour, 1, camera.position); return; }
+  if (G.mode !== 'play') { TRAFFIC.hour = ENV.hour; TRAFFIC.night = ENV.night; updateSky(dt, t, camera.position); updateWeather(dt, t, ENV.hour, 1, camera.position); if (CAM.override) CAM.override(dt, t); updateCrowd(dt, t, ENV.hour, camera.position); updateTraffic(dt, t); updateCityLife(dt, t, ENV.hour, 1, camera.position); updateStadium(dt, t); updateParking(dt, t, false); return; }
   if (!S.cur) return;
   // with a friend in the city nothing can stop the world: a menu only stops you
   const sc = S.cur, still = !!(G.paused || UI.open || UI.dlg || PH.open), frozen = still && !DUO.on; UI.still = still && DUO.host;
@@ -267,7 +271,7 @@ onTick((dt, t) => {
     if (P.hp <= 0 && DUO.guest) DUO.wake(); else if (P.hp <= 0 && !ST.fightOn) { if (INT.inside && !SCN.run) P.hp = 15; else knockedOut(); }   // only real danger puts you in the hospital
   } else if (PH.open && (pressed('Tab') || pressed('Escape'))) togglePhone();
   COOP.tick(dt, t); flicker(dt, t); const wp = worldPos(P.pos); updateCrowd(dt, t, sc.hour, wp); PH.player = { x: wp.x, z: wp.z, yaw: P.yaw };
-  { const fp = P.car ? P.car.pos : wp; updateSky(dt, t, P.car ? P.car.pos : P.pos); updateWeather(dt, t, sc.hour, sc.day, fp); if (!frozen) updateCityLife(dt, t, sc.hour, sc.day, fp); } updateCamera(dt, t); postInterior();
+  { const fp = P.car ? P.car.pos : wp; updateSky(dt, t, P.car ? P.car.pos : P.pos); updateWeather(dt, t, sc.hour, sc.day, fp); if (!frozen) updateCityLife(dt, t, sc.hour, sc.day, fp); if (!frozen) { updateStadium(dt, t); updateParking(dt, t, INT.inside); } } updateCamera(dt, t); postInterior();
   updateNav(dt, t, P.car ? P.car.pos : wp, todo(), !UI.cine && EV.t < 0 && !INT.inside); UI.navGoal = NAV.goalText;
   if ((mmT += dt) > 0.1) { mmT = 0; hud(); }
   if ((G.saveT += dt) > 60 && !frozen && EV.t < 0) { G.saveT = 0; snapshot(); save(); }

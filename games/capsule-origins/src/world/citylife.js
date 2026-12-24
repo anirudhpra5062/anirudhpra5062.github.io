@@ -518,7 +518,7 @@ function utilityCrew() {
   return { name: 'utility', roving: true, x: 0, z: 0, when: (h, wd) => wd < 5 && h >= 8.5 && h < 16, build(s) {
     const pole = W.length ? W[(r() * W.length) | 0][0] : null; if (!pole) return false; Object.assign(s, { x: pole.x, z: pole.z }); s.objs = [];
     const isN = Math.abs(Math.cos(pole.yaw)) > 0.5, line = Math.round((pole.z - (Math.cos(pole.yaw) > 0 ? -5.25 : 5.25) - X(0)) / (X(1) - X(0))), roadZ = X(clamp(line, 0, N)); if (!isN) return false;
-    const sgn = pole.z > roadZ ? 1 : -1, lane = roadZ + 2.4 * sgn;
+    const sgn = pole.z > roadZ ? 1 : -1, lane = roadZ + 2 * sgn;
     const v = buildVehicle(MODEL.bucket, { driver: false }); v.m.position.set(pole.x - 2, 0, lane); v.m.rotation.y = sgn > 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(v.m); s.objs.push(v.m);
     s.g = [actor({ hoodie: 0xff7a1a, pants: 0x2a3a5a }, pole.x - 0.6, 8.2, pole.z - sgn * 1.4, hardHat)]; s.g[0].position.set(pole.x - 0.4, 7.0, pole.z - sgn * 1.6);
     const basket = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 1.1), new THREE.MeshStandardMaterial({ color: 0xf4f4f2 })); basket.position.set(pole.x - 0.4, 6.9, pole.z - sgn * 1.6); scene.add(basket); s.objs.push(basket);

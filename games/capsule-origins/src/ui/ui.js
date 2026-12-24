@@ -70,10 +70,10 @@ let tickT = 0;
 export function ticker(text) { clearTimeout(tickT); if (text) tickT = setTimeout(() => ticker(''), 22000); $('ticker').classList.toggle('show', !!text); if (text) $('tickerText').textContent = text; }
 
 // ---------------------------------------------------------------- maps
-export const ICONS = { home: '⌂', court: '●', cafe: '☕', diner: '🍔', gym: '💪', store: '$', mall: '🛍', uni: '🎓', lab: '⚛', bank: '🏦', news: '📺', police: '★', hospital: '✚', arena: '🏟', site: '⚒', pier9: '⚓', lantern: '?', cinema: '🎬', station: 'M' };
+export const ICONS = { home: '⌂', court: '●', cafe: '☕', diner: '🍔', gym: '💪', store: '$', mall: '🛍', uni: '🎓', lab: '⚛', bank: '🏦', news: '📺', police: '★', hospital: '✚', arena: '🏟', site: '⚒', pier9: '⚓', lantern: '?', cinema: '🎬', stadium: '🏈', station: 'M' };
 export function drawCityMap(cv, opt) {
-  const x = cv.getContext('2d'), W = cv.width, H = cv.height, zoom = opt.zoom || 1, ext = 248 / zoom, sc = W / (ext * 2), ez = H / sc / 2, MZ = -24;
-  const lx = 248 - ext, lz = 248 * H / W - ez, cx = zoom > 1 ? Math.max(-lx, Math.min(lx, opt.at.x)) : 0, cz = zoom > 1 ? Math.max(MZ - lz, Math.min(MZ + lz, opt.at.z)) : MZ, tx = v => (v - cx + ext) * sc, tz = v => (v - cz + ez) * sc, u = W / 430;
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, zoom = opt.zoom || 1, ext = 362 / zoom, sc = W / (ext * 2), ez = H / sc / 2, MZ = -24;
+  const lx = 362 - ext, lz = 362 * H / W - ez, MX = -108, cx = zoom > 1 ? Math.max(MX - lx, Math.min(MX + lx, opt.at.x)) : MX, cz = zoom > 1 ? Math.max(MZ - lz, Math.min(MZ + lz, opt.at.z)) : MZ, tx = v => (v - cx + ext) * sc, tz = v => (v - cz + ez) * sc, u = W / 430;
   const ph = PHOTO.tilt; x.imageSmoothingQuality = 'high';
   if (ph) { const k = ph.width / (EXT * 2); x.drawImage(ph, (cx - ext + EXT) * k, (cz - ez + EXT) * k, ext * 2 * k, ez * 2 * k, 0, 0, W, H); } else { x.fillStyle = '#7a8a5a'; x.fillRect(0, 0, W, H); }
   // the street grid, lifted a little out of the photograph so the way through stays easy to read
@@ -88,6 +88,7 @@ export function drawCityMap(cv, opt) {
   for (const id in LOC) { const L = LOC[id]; if (opt.only && !opt.only.includes(id)) continue; const st = L.kind === 'station'; if (st && !opt.stations) continue; pin(tx(L.x), tz(L.z), st ? 6.5 : 8, st ? '#22a457' : '#ffffff', st ? 'M' : ICONS[id] || '•', st ? '#fff' : '#10151d'); }
   for (const m of UI.markers) if (m.on) pin(tx(m.x), tz(m.z), 9 + Math.sin(performance.now() / 200) * 1.5, m.col || '#ff3a44', '!', '#fff');
   if (UI.route) { const line = (c, w) => { x.strokeStyle = c; x.lineWidth = w * u; x.beginPath(); UI.route.forEach((q, i) => i ? x.lineTo(tx(q[0]), tz(q[1])) : x.moveTo(tx(q[0]), tz(q[1]))); x.stroke(); }; line('rgba(8,12,20,.8)', 7); line('#ffd84a', 4); }
+  for (const q of opt.extra || []) pin(tx(q.x), tz(q.z), q.r || 7, q.bg || '#2f6fe0', q.icon, '#fff');
   if (UI.nav) pin(tx(UI.nav.x), tz(UI.nav.z), 11, '#ffd84a', UI.nav.icon || '!');
   if (opt.labels) {
     const near0 = UI.nav ? q => Math.hypot(q.x - UI.nav.x, q.z - UI.nav.z) < 12 ? 0 : 1 : () => 1, order = ['home', 'uni', 'court', 'police', 'hospital', 'news', 'cafe', 'mall', 'gym'], rank = id => near0(LOC[id]) * 50 + (order.indexOf(id) < 0 ? 20 : order.indexOf(id));

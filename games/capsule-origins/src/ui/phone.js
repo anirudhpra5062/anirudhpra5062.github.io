@@ -66,10 +66,10 @@ export const VIEWS = {
     <button id="sSave" class="primary" style="width:100%;margin-top:8px">Save suit</button>
     <div class="dim" style="margin-top:6px">Press <kbd>G</kbd> to change in or out of the suit. Do it where nobody is watching.</div>`;
   },
-  map(s) { return `<div class="dim" style="text-align:center;margin-bottom:6px"><b>Click the map</b> to zoom. <b style="color:#ffd84a">Gold</b>: your goal and the way there (N picks another). <b style="color:#5fe08f">M</b>: subway, walk in to ride. <b style="color:#ff7a80">Red</b>: something is happening.</div><canvas id="phMap" width="1240" height="1620"></canvas>`; },
+  map(s) { return `<div class="dim" style="text-align:center;margin-bottom:6px"><b>Click the map</b> to zoom. <b style="color:#ffd84a">Gold</b>: your goal and the way there (N picks another). <b style="color:#5fe08f">M</b>: subway, walk in to ride. <b>P</b>: parking (zoom in). 🚗: your car. <b style="color:#ff7a80">Red</b>: something is happening.</div><canvas id="phMap" width="1240" height="1620"></canvas>`; },
 };
 export const MOUNT = {
-  map(b, s) { const cv = $('phMap'), z = PH.zoom, m = drawCityMap(cv, { labels: true, stations: true, player: PH.player, zoom: z ? 2.4 : 1, at: z }); cv.classList.toggle('in', !!z); cv.onclick = e => { const q = cv.getBoundingClientRect(); PH.zoom = z ? null : m.at((e.clientX - q.left) / q.width * cv.width, (e.clientY - q.top) / q.height * cv.height); play.click(); MOUNT.map(b, s); }; },
+  map(b, s) { const cv = $('phMap'), z = PH.zoom, m = drawCityMap(cv, { labels: true, stations: true, player: PH.player, extra: PH.pins ? PH.pins(!!z) : [], zoom: z ? 3.2 : 1, at: z }); cv.classList.toggle('in', !!z); cv.onclick = e => { const q = cv.getBoundingClientRect(); PH.zoom = z ? null : m.at((e.clientX - q.left) / q.width * cv.width, (e.clientY - q.top) / q.height * cv.height); play.click(); MOUNT.map(b, s); }; },
   hero(b, s) {
     const u = s.suit, draw = () => drawSuit($('suitPrev'), u);
     b.querySelectorAll('.swatches').forEach(sw => sw.querySelectorAll('i').forEach(i => i.onclick = () => { u[sw.dataset.k] = +i.dataset.c; if (sw.dataset.k === 'accent') u.accentCss = '#' + (+i.dataset.c).toString(16).padStart(6, '0'); sw.querySelectorAll('i').forEach(j => j.classList.toggle('sel', j === i)); draw(); }));

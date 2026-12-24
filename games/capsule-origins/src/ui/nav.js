@@ -13,7 +13,7 @@ export const NAV = { idx: 0, target: null, goalText: null, route: null, dist: 0 
 function resolve(at) {
   if (!at) return null;
   if (typeof at === 'string') { const L = LOC[at]; return L ? { x: (L.nav || L).x, z: (L.nav || L).z, name: L.name || at, icon: ICONS[L.kind] || ICONS[at] || '•' } : null; }
-  return { x: at.x, z: at.z, name: at.name || 'Objective', icon: at.icon || '!' };
+  return { x: at.x, z: at.z, name: at.name || 'Objective', icon: at.icon || '!', park: at.park };
 }
 
 // a route along the road grid: to the nearest street, along it, across, and in to the door
@@ -47,7 +47,7 @@ export function updateNav(dt, t, me, goals, show) {
   const opts = goals.filter(g => !g.done && g.at).map(g => ({ g, p: resolve(g.at) })).filter(o => o.p);
   if (!opts.length || !show) { NAV.target = null; NAV.goalText = null; UI.route = null; UI.nav = null; $('nav').classList.remove('show'); if (beacon) beacon.visible = false; return; }
   if (NAV.idx >= opts.length) NAV.idx = 0;
-  const { g, p } = opts[NAV.idx]; NAV.target = p; NAV.goalText = g.t; NAV.count = opts.length;
+  const { g } = opts[NAV.idx], p = NAV.via && NAV.via(opts[NAV.idx].p, me) || opts[NAV.idx].p; NAV.target = p; NAV.goalText = g.t; NAV.count = opts.length;
   const route = routeTo(me, p), dist = routeLen(route), straight = Math.hypot(p.x - me.x, p.z - me.z);
   UI.route = route; UI.nav = p; NAV.dist = dist;
 

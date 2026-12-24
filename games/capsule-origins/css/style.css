@@ -171,3 +171,6 @@ body.pad #keys{max-width:520px}
 #partyInv{position:fixed;right:18px;top:18px;display:none;z-index:60;padding:12px 16px;border-radius:12px;background:#0d1c2a;border:1px solid #7affd0;color:#e8eef8}#partyInv.show{display:block}#partyInv button{margin-left:10px;padding:5px 12px}
 .pcode{text-align:center;padding:12px;margin:8px 0;border:1px dashed #7affd0;border-radius:12px}.pcode small{display:block;letter-spacing:3px;font-weight:800;color:#7affd0}.pcode b{display:block;font:900 32px Montserrat,sans-serif;letter-spacing:6px;color:#fff}.dbtn{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dbtn button,.pcode button{padding:7px 10px;font-size:13px}
 #party label.tick{flex-direction:row;align-items:center;gap:10px}#party label.tick input{flex:none}
+
+body.seated #prompt{top:auto;bottom:18px;font-size:12px;padding:6px 14px;opacity:.85}
+body.seated #prompt kbd{animation:none}

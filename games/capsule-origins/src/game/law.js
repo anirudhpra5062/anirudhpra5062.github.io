@@ -71,9 +71,11 @@ function begin(st) { if (LAW.state === st) return; const was = LAW.state; LAW.st
 const lineAt = v => clamp(Math.round((v + HALF) / (X(1) - X(0))), 0, N);
 export function roadGoal(p, q) { // the next point to aim for on the way from p to q, along the streets
   if (dist(p, q) < 42 && !blocked(p.x, 1, p.z, q.x, 1, q.z)) return { x: q.x, z: q.z, end: true };
+  // the stadium grounds have two drives of their own, north and south, that meet the first avenue
+  if (p.x < -HALF - 7 || q.x < -HALF - 7) { const w = p.x < -HALF - 7, o = w ? p : q, dz = Math.abs(o.z + 144) < Math.abs(o.z - 144) ? -144 : 144; if (w && q.x < -HALF - 7) { if ((p.z < -139) === (q.z < -139) && (p.z > 139) === (q.z > 139)) return { x: q.x, z: q.z, end: true }; if (p.x > -452) return { x: -462, z: dz }; return { x: -462, z: q.z < -139 ? -144 : q.z > 139 ? 144 : q.z }; } if (w) return Math.abs(p.z - dz) > 5 ? { x: Math.abs(p.x + 233) < 40 ? -233 : p.x, z: dz } : { x: X(0) - 1, z: dz }; if (Math.abs(p.x - X(0)) < 9 && Math.abs(p.z - dz) < 9) return { x: clamp(q.x, -462, -233), z: dz }; q = { x: X(0), z: dz }; if (dist(p, q) < 30) return { x: q.x, z: q.z }; }
   const mi = lineAt(p.x), mj = lineAt(p.z), ti = lineAt(q.x), tj = lineAt(q.z), ox = Math.abs(p.x - X(mi)), oz = Math.abs(p.z - X(mj)), tv = Math.abs(q.x - X(ti)) < Math.abs(q.z - X(tj)), onZ = ox < 7.5, onX = oz < 7.5;
   if (!onZ && !onX) return ox < oz ? { x: X(mi), z: p.z } : { x: p.x, z: X(mj) };
-  const lane = (x, z) => { const dx = x - p.x, dz = z - p.z; return Math.abs(dx) > Math.abs(dz) ? { x, z: z + Math.sign(dx) * 2.4 } : { x: x - Math.sign(dz) * 2.4, z }; };
+  const lane = (x, z) => { const dx = x - p.x, dz = z - p.z; return Math.abs(dx) > Math.abs(dz) ? { x, z: z + Math.sign(dx) * 2 } : { x: x - Math.sign(dz) * 2, z }; };
   if (tv) { if (onZ && mi === ti) return lane(X(ti), q.z); if (onX) return lane(X(ti), X(mj)); return lane(X(mi), X(tj)); }
   if (onX && mj === tj) return lane(q.x, X(tj)); if (onZ) return lane(X(mi), X(tj)); return lane(X(ti), X(mj));
 }
@@ -201,7 +203,7 @@ export function lawCandidates(px, pz, far) {
 export const bill = () => Math.round(18 + Math.min(130, law().dmg || 0) * 0.62 + (law().blown ? 18 : 0));
 export function fixCar() { const c = LIFE.getCar(); if (c) repair(c); const L = law(); L.dmg = 0; L.blown = 0; }
 async function tow() { const c = P.car, L = law(), sc = S.cur; if (!c.mine) { LAW.exitCar(); return; } const b = bill(), pay = Math.min(sc.money, b); sc.money -= pay; L.owed += b - pay; LAW.exitCar(); await fade(true); fixCar(); parkHome(c); await fade(false); toast(`Ace Towing hums the whole way. The car is fixed and back home. $${b}${pay < b ? ` ($${b - pay} on the tab)` : ''}.`, '', 6000); }
-export function parkHome(c) { c.pos.set(LOC.home.x + 3.4, 0, LOC.home.z - 4.8); c.yaw = Math.PI; c.v = c.sl = 0; c.parked = true; c.knocked = false; c.m.position.copy(c.pos); c.m.rotation.set(0, c.yaw, 0); }
+export function parkHome(c) { c.stored = false; if (S.cur && S.cur.car) S.cur.car.held = null; c.pos.set(LOC.home.x + 3.4, 0, LOC.home.z - 4.8); c.yaw = Math.PI; c.v = c.sl = 0; c.parked = true; c.knocked = false; c.m.position.copy(c.pos); c.m.rotation.set(0, c.yaw, 0); }
 
 // ---------------------------------------------------------------- every frame
 let rl = null, spT = 0, offT = 0, seeT = 0, recT = 0;

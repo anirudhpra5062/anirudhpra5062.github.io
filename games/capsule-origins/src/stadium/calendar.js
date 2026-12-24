@@ -1,0 +1,26 @@
+// What is on at the stadium. Worked out from the day alone, so two players always see the same game with the same score.
+import { rng } from '../engine/core.js';
+const FOES = [['Redwood City Axes', 'AXES', 0x8a1a22, 0xf4f4f2], ['Port Merritt Gulls', 'GULLS', 0x2a4ab0, 0xf2c230], ['Summit Ridge Rams', 'RAMS', 0x3a5a2a, 0xf4e8c8], ['Sunfield Comets', 'COMETS', 0xe8a020, 0x2a1a4a], ['Iron Falls Hammers', 'HAMMERS', 0x3a3e44, 0xff8a2a], ['Glass Lake Pike', 'PIKE', 0x4a2a7a, 0xc8f0e8]];
+const CLUBS = [['Merritt Rovers', 'ROVERS', 0xb01e2a, 0xffffff], ['Real Sunfield', 'SUNFLD', 0xf2c230, 0x1a1a1a], ['Summit Athletic', 'SUMMIT', 0x2a7a4a, 0xffffff], ['Lakeside United', 'LAKE', 0x2a5ad8, 0xffffff]];
+const BANDS = ['Paper Lanterns', 'The Second Tide', 'Neon Orchard', 'Mags and the Motors', 'Velvet Static', 'June Bug Parade'];
+const B = ['Halden Bay Breakers', 'BRKRS', 0x0e6a7a, 0xf2ead8], R = ['Bay Rowdies', 'ROWDS', 0xff6a3a, 0x14303a], H = ['Halden University Herons', 'HERONS', 0x7a1f2c, 0xf2ead8];
+const cache = {};
+export function eventsOn(day) {
+  if (cache[day]) return cache[day]; const w = (day - 1) % 7, k = Math.floor((day - 1) / 7), r = rng(day * 7919 + 11), L = [], foe = FOES[(r() * FOES.length) | 0], club = CLUBS[(r() * CLUBS.length) | 0]; const E = (o) => L.push(Object.assign({ id: day + o.kind, day, fill: 0.7, price: 12 }, o));
+  if (day === 3) return cache[day] = [];                                                        // the night the sky breaks belongs to nobody else
+  if (w === 1) E({ kind: 'festival', name: k % 2 ? 'Harborside Food & Music Fair' : 'Halden Bay Community Festival', t0: 11, t1: 17, fill: 0.04, price: 0 });
+  if (w === 2) E({ kind: 'soccer', name: `Rowdies vs. ${club[0]}`, home: R, away: club, t0: 19, t1: 21, fill: 0.72, price: 14 });
+  if (w === 3) { const b = BANDS[(k + 1 + (r() * 2 | 0)) % BANDS.length]; E({ kind: 'concert', name: `${b}: live at the stadium`, band: b, t0: 20, t1: 22.5, fill: 0.9, price: 24 }); }
+  if (w === 4) E({ kind: 'college', name: 'Herons vs. Summit State', home: H, away: ['Summit State', 'SUMMIT', 0x24406a, 0xf2c230], t0: 18.5, t1: 21.5, fill: 0.62, price: 9 });
+  if (w === 5) { if (k % 4 === 3) E({ kind: 'final', name: `COAST CHAMPIONSHIP · Breakers vs. ${foe[0]}`, home: B, away: foe, t0: 17, t1: 20.5, fill: 1, price: 34, fire: 1 }); else if (k % 4 === 0) E({ kind: 'charity', name: 'Sirens vs. Hoses: police and fire charity match', home: ['Halden Bay PD', 'POLICE', 0x12285a, 0xffffff], away: ['Halden Bay Fire', 'FIRE', 0xc81e2a, 0xffe08a], t0: 14, t1: 16, fill: 0.45, price: 5 }); else if (k % 4 === 1) E({ kind: 'grad', name: 'Halden University Commencement', t0: 10.5, t1: 12.5, fill: 0.4, price: 0 }); else E({ kind: 'charity', name: 'All-Stars Soccer for the Children\'s Hospital', home: R, away: ['Bay All-Stars', 'STARS', 0xf2f2f2, 0x6a2a7a], t0: 14, t1: 16, fill: 0.5, price: 6 }); if (k % 4 !== 3) E({ kind: k % 2 ? 'drones' : 'fireworks', name: k % 2 ? 'Drone Light Show' : 'Fireworks over the Bay', t0: 20.5, t1: 21.5, fill: 0.35, price: 0 }); }
+  if (w === 6) E({ kind: 'pro', name: `Breakers vs. ${foe[0]}`, home: B, away: foe, t0: 14, t1: 17, fill: 0.96, price: 22 }); if (w === 6 && k % 2) E({ kind: 'drones', name: 'Victory Drone Show', t0: 20.5, t1: 21.3, fill: 0.3, price: 0 });
+  for (const e of L) if (e.home) e.plays = script(e, r); return cache[day] = L;
+}
+export const isBall = e => !!e && !!e.home, football = e => !!e && ['pro', 'college', 'final'].includes(e.kind), soccer = e => !!e && (e.kind === 'soccer' || e.kind === 'charity');
+// the whole match, decided before kickoff: when each score comes and who gets it
+function script(e, r) { const L = [], len = e.t1 - e.t0; if (['pro', 'college', 'final'].includes(e.kind)) { const n = 6 + (r() * 4 | 0); for (let i = 0; i < n; i++) { const h = r() < 0.56 ? 0 : 1, fg = r() < 0.36; L.push({ u: (i + 0.3 + r() * 0.6) / n * 0.97, h, p: fg ? 3 : 7, t: fg ? 'FIELD GOAL' : 'TOUCHDOWN' }); } if (e.kind === 'final') { const a = tot(L, 1), b = tot(L, 0); if (b <= a) L.push({ u: 0.985, h: 0, p: a - b < 3 ? 3 : 7, t: a - b < 3 ? 'FIELD GOAL' : 'TOUCHDOWN' }); } } else { const n = 2 + (r() * 4 | 0); for (let i = 0; i < n; i++) L.push({ u: (i + 0.25 + r() * 0.6) / n * 0.96, h: r() < 0.58 ? 0 : 1, p: 1, t: 'GOAL' }); } return L; }
+const tot = (L, h) => L.filter(q => q.h === h).reduce((a, q) => a + q.p, 0);
+export function scoreAt(e, u) { let a = 0, b = 0, last = null; for (const q of e.plays || []) if (q.u <= u) { if (q.h) b += q.p; else a += q.p; last = q; } return { a, b, last }; }
+// where things stand right now: { e, phase: 'gates' | 'live' | 'out', u } or null. gates open an hour and a half early
+export function now(day, h) { for (const e of eventsOn(day)) { if (h >= e.t0 - 1.5 && h < e.t0) return { e, phase: 'gates', u: 0, w: (h - e.t0 + 1.5) / 1.5 }; if (h >= e.t0 && h < e.t1) return { e, phase: 'live', u: (h - e.t0) / (e.t1 - e.t0), w: 1 }; if (h >= e.t1 && h < e.t1 + 0.6) return { e, phase: 'out', u: 1, w: 1 - (h - e.t1) / 0.6 }; } return null; }
+export function next(day, h, n = 5) { const L = []; for (let d = day; d < day + 15 && L.length < n; d++) for (const e of eventsOn(d)) if (d > day || e.t1 > h) L.push(e); return L.slice(0, n); }

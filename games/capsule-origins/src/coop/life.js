@@ -19,6 +19,8 @@ import { PH, VIEWS, MOUNT, renderPhone, togglePhone, msg, post, news, journal } 
 import { toast, sub, say, menu, marker, unmark, UI } from '../ui/ui.js';
 import { clean, esc } from './mirror.js';
 import { DUO } from './link.js';
+import { MODEL, buildVehicle } from '../game/vehicles.js';
+import { addSolid, removeSolid } from '../engine/phys.js';
 import { C, ME, saveMe, hear, send, near, tally, open, leave, goTo } from './coop.js';
 import { COMBO, KIND, comboOf } from './duo.js';
 import { linkOf, copy, invite } from './menu.js';
@@ -174,3 +176,14 @@ C.every.push({
   off() { getOut(); stand(); if (race) endRace(); bout = null; for (const o of orbs.values()) scene.remove(...o); orbs.clear(); unmark('dping'); },
 });
 hear('meal', q => { const sc = s(); if (typeof q.k !== 'string' || !/^duoMeal/.test(q.k) || sc.done[q.k]) return; sc.done[q.k.slice(0, 40)] = 1; sc.energy = Math.min(100, sc.energy + 30); P.hp = 100; tally('meals'); toast(clean(q.x), 'gold', 6500); play.good(); });
+
+// your friend's car stays where they parked it, in your city too
+let pcT = 0, pcK = '', theirs = null;
+const pcOff = () => { if (theirs) { scene.remove(theirs.m); removeSolid(theirs.sol); theirs = null; } };
+hear('pcar', q => {
+  pcOff(); const c = q && Array.isArray(q.c) ? q.c : null; if (!c || !MODEL[c[0]] || !DUO.mate) return; const v = buildVehicle(MODEL[c[0]], { color: num(c[1]) & 0xffffff, driver: false }), x = clamp(num(c[2]), -480, 480), y = clamp(num(c[3]), 0, 12), z = clamp(num(c[4]), -480, 480), w = num(c[5]);
+  v.m.position.set(x, y, z); v.m.rotation.y = w; scene.add(v.m); const L = Math.abs(Math.sin(w)) > 0.5, hx = (L ? v.len : v.wid) / 2 - 0.15, hz = (L ? v.wid : v.len) / 2 - 0.15; theirs = { m: v.m, sol: addSolid(x - hx, y, z - hz, x + hx, y + 1.4, z + hz) };
+});
+C.every.push({ off() { pcOff(); pcK = ''; }, tick(dt) {
+  if (theirs) theirs.m.visible = !INT.inside; if (!DUO.on || (pcT -= dt) > 0) return; pcT = 0.7; const k = G().PARK, c = k && s() && s().flags.carKeys ? k.car() : null, o = c && !P.car && !c.stored && !c.gone && c.model ? [c.model.id, c.color && c.color.isColor ? c.color.getHex() : num(c.color), +c.pos.x.toFixed(1), +c.pos.y.toFixed(1), +c.pos.z.toFixed(1), +c.yaw.toFixed(2)] : null, j = JSON.stringify(o); if (j !== pcK) { pcK = j; send({ t: 'pcar', c: o }); }
+} });
