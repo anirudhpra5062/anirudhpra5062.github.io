@@ -237,7 +237,7 @@ function landmarks() {
     crane = { g, trolley, cable, hook, blink, H, a: 0, target: 1, t: 0, drop: 20 }; }
   // rooftops: water tanks, AC units, solar panels, antennas and a few rooftop gardens
   for (const R of CITY.roofs || []) {
-    const w = R.x1 - R.x0, d = R.z1 - R.z0; if (w < 9 || d < 9 || R.base) continue; const q = r(), cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, y = R.h + 0.02;
+    const w = R.x1 - R.x0, d = R.z1 - R.z0; if (w < 9 || d < 9 || R.base) continue; const q = R.dressed ? 0.9 + 0 * r() : r(), cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, y = R.h + 0.02;
     if (q < 0.28) { const g = []; for (let k = 0; k < 2 + (r() * 3 | 0); k++) g.push(bx(1.4, 1.0, 1.0, (r() - 0.5) * (w - 4), 0.5, (r() - 0.5) * (d - 4), 0xb8bcc0), bx(0.9, 0.05, 0.9, 0, 1.02, 0, 0x2a2c30)); place('det', g, cx, cz, 0, y); }
     else if (q < 0.42) { const lx = (r() - 0.5) * (w - 5), lz = (r() - 0.5) * (d - 5); place('det', [cy(1.4, 1.4, 2.6, lx, 3.3, lz, 0x8a6a4a, 12), col(new THREE.ConeGeometry(1.5, 0.8, 12).translate(lx, 5.0, lz), 0x5a4a3a), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => bx(0.15, 2, 0.15, lx + a, 1, lz + b, 0x3a3e44))], cx, cz, 0, y); }
     else if (q < 0.54 && R.h < 50) { const g = []; for (let a = -1; a <= 1; a += 2) g.push(bx(w - 3, 0.6, 1.0, 0, 0.3, a * (d / 2 - 1.8), 0x7a5a3a), bx(w - 3.2, 0.1, 0.9, 0, 0.62, a * (d / 2 - 1.8), 0x3a2a1a));

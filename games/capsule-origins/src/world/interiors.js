@@ -21,7 +21,7 @@ import { setupUni, stepUni, leaveUni, uniCandidates } from '../game/campuslife.j
 import { CLASS } from '../game/lecture.js';
 
 export const IO = { x: -500, z: -560 };          // where insides are built: open land north-west of the city
-export const INT = { drop: a => removeActor(a), inside: false, cur: null, door: null, onEnter: null, onLeave: null, busy: false };
+export const INT = { drop: a => removeActor(a), inside: false, cur: null, door: null, onEnter: null, onLeave: null, busy: false, fits: [], steps: [], cams: [], prompts: [], plan: null, gaps: null, street: null };
 const s = () => S.cur;
 const dow = () => (s().day - 1) % 7;
 
@@ -39,7 +39,7 @@ const dow = () => (s().day - 1) % 7;
 
 // ---------------------------------------------------------------- busy-ness curves: 0..1 by hour and weekday
 const bell = (h, c, w) => Math.exp(-((h - c) * (h - c)) / (2 * w * w));
-const BUSY = {
+export const BUSY = {
   school: (h, d) => d < 5 ? (h >= 8 && h < 15 ? 1 : h >= 7 && h < 17 ? 0.3 : 0) : 0.05,
   work: (h, d) => d < 5 ? (h >= 9 && h < 17 ? 0.9 : h >= 8 && h < 19 ? 0.4 : 0.06) : 0.15,
   meal: (h) => 0.22 + 0.7 * Math.max(bell(h, 12.6, 1.2), bell(h, 19.2, 1.5)),
@@ -53,7 +53,7 @@ const BUSY = {
 // ---------------------------------------------------------------- the building types
 // tpl: 'corr' = a lobby and a corridor with rooms off both sides; 'hall' = one big room with back rooms.
 // size: [width, depth, height]. open: [from, to] hours (to may pass 24) or null for always. wk: weekdays only.
-const LOOK = {
+export const LOOK = {
   civ: () => ({ hoodie: pick([0x8a8e96, 0x3a6a9a, 0xa83a3a, 0x2a6a4a, 0xd8a030, 0x6a4a8a, 0xe8e8e8]), pants: pick([0x2a3a5a, 0x3a3a3a, 0x5a4a3a]) }),
   kid: () => ({ hoodie: pick([0xff8ac8, 0x5ac8ff, 0xffd84a, 0x8aff8a, 0xff6a4a]), pants: 0x3a4a6a }),
   doc: () => ({ outfit: 'coat', coat: 0xf4f6f8, hoodie: 0xd8e8f0, pants: 0x3a4a5a }),
@@ -98,7 +98,7 @@ export const ARCH = {
   museum: { tpl: 'hall', size: [30, 34, 7.5], floor: ['tiles', 0xe8e0d0], back: 6, nb: 3, wall: 0xe0d8c8, open: [10, 18], busy: 'quiet', max: 12, warm: true,
     roles: [['Visitor', LOOK.civ, 0.85], ['Guard', LOOK.cop, 0.15]], lines: ['That meteorite fell in 1911 and nobody knows where from.', 'Don\'t lean on the glass. Please. I\'m begging.', 'The whale skeleton is real. His name is Gerald.'] },
   apartments: { tpl: 'corr', size: [22, 39, 3], floor: ['carpet', 0x8a6a5a], room: 8, wall: 0xe0d4c0, roomFloor: ['wood', 0xb08a68], open: null, busy: 'home', max: 9, warm: true,
-    roles: [['Resident', LOOK.civ, 0.8], ['Kid', LOOK.kid, 0.2]], lines: ['The elevator\'s been broken since March.', 'Mrs. Petrov in 3B feeds every cat in the building.', 'If you\'re selling something, no.'] },
+    roles: [['Resident', LOOK.civ, 0.8], ['Kid', LOOK.kid, 0.2]], lines: ['They finally fixed the elevator. It took nine months and a petition.', 'Mrs. Petrov in 3B feeds every cat in the building.', 'If you\'re selling something, no.'] },
   office: { tpl: 'hall', size: [28, 30, 3.6], floor: ['carpet', 0x7a8088], back: 6, nb: 3, wall: 0xe4e6e8, open: null, busy: 'work', max: 14, cool: true,
     roles: [['Office worker', LOOK.suit, 0.6], ['Office worker', LOOK.civ, 0.4]], lines: ['Is it Friday? It feels like it should be Friday.', 'This meeting could have been an email.', 'Our whole floor watched the hero video on the big screen. Productivity: zero.'] },
   hotel: { tpl: 'hall', size: [24, 24, 6], floor: ['tiles', 0xd8c8a8], back: 6, nb: 2, wall: 0xe8dcc4, open: null, busy: 'always', max: 8, warm: true,
@@ -116,13 +116,13 @@ export const ARCH = {
   courthouse: { tpl: 'hall', size: [24, 28, 6.5], floor: ['wood', 0x9a7a5a], back: 6, nb: 2, wall: 0xe4dcc8, open: [8, 18], wk: true, busy: 'work', max: 11, warm: true,
     roles: [['Lawyer', LOOK.suit, 0.4], ['Visitor', LOOK.civ, 0.45], ['Bailiff', LOOK.cop, 0.15]], lines: ['All rise. Not you. Them.', 'The Registration Act hearing is going to be a circus.', 'Objection! Sorry. Habit.'] },
   cityhall: { tpl: 'hall', size: [26, 24, 7.5], floor: ['tiles', 0xe8e4dc], back: 6, nb: 3, wall: 0xe8e2d6, open: [8, 18], wk: true, busy: 'work', max: 10, warm: true,
-    roles: [['Clerk', LOOK.suit, 0.35], ['Resident', LOOK.civ, 0.65]], lines: ['Form 27-B. Then 27-C. Then you wait.', 'The mayor wants a word with the hero. Everyone wants a word with the hero.', 'Parking permits are on the second floor. There is no second floor.'] },
+    roles: [['Clerk', LOOK.suit, 0.35], ['Resident', LOOK.civ, 0.65]], lines: ['Form 27-B. Then 27-C. Then you wait.', 'The mayor wants a word with the hero. Everyone wants a word with the hero.', 'Parking permits are on the second floor. Take the stairs. The elevator is older than the mayor.'] },
   chapel: { tpl: 'hall', size: [16, 26, 8], floor: ['wood', 0x8a6a4a], back: 0, wall: 0xe8e0d0, open: [7, 21], busy: 'quiet', max: 6, warm: true,
     roles: [['Visitor', LOOK.civ, 0.85], ['Caretaker', LOOK.suit, 0.15]], lines: ['It\'s quiet here. People need quiet lately.', 'We\'ve had more visitors since the Event than in ten years.'] },
   garage: { tpl: 'hall', size: [32, 36, 3.2], floor: ['conc', 0x8a8a88], back: 0, wall: 0x9a9a96, open: null, busy: 'work', max: 3,
     roles: [['Driver', LOOK.civ, 1]], lines: ['Level 2 is full. Level 2 is always full.', 'Twelve dollars an hour. To PARK.'] },
 };
-const NAMES = {
+export const NAMES = {
   office: ['Meridian Tower', 'Harbor Point Offices', 'Castellan Building', 'Northgate Plaza', 'Bayline Center', 'Atlas House', 'Pemberton Tower', 'Quayside Exchange'],
   hotel: ['The Halden Grand', 'Bayview Hotel', 'Hotel Marlowe'],
   apartments: ['Seaview Apartments', 'The Linden', 'Market Lofts', 'Hollis Court', 'Juniper House', 'Eastgate Flats', 'Calloway Building', 'Pine Row Apartments'],
@@ -133,15 +133,15 @@ const NAMES = {
   chapel: ['St. Brigid\'s Chapel'], school: ['Halden High School'], uni: ['Whitcomb Hall', 'Fairley Lecture Hall'], lab: ['Okoye Science Center'], hospital: ['Halden General · West Wing'],
 };
 // what each district's buildings are; uniq ones are placed once in the city, rest repeat
-const PLAN = {
+export const PLAN = {
   down: { uniq: ['courthouse', 'cityhall', 'museum', 'library', 'firestation', 'garage'], rest: ['office', 'hotel', 'apartments', 'office', 'apartments', 'office', 'hotel'] },
   market: { uniq: ['chapel'], rest: ['restaurant', 'grocery', 'apartments', 'restaurant', 'cafe', 'apartments', 'restaurant', 'grocery'] },
   uni: { uniq: ['school', 'lab'], rest: ['uni', 'apartments'] },
   hosp: { uniq: [], rest: ['hospital'] }, ind: { uniq: [], rest: ['factory', 'warehouse'] },
 };
 // the named places in the city that also get an inside
-const LOCARCH = { cafe: 'cafe', diner: 'diner', gym: 'gym', store: 'store', mall: 'mall', uni: 'uni', lab: 'lab', bank: 'bank', news: 'office', police: 'police', hospital: 'hospital', cinema: 'cinema', home: 'house', station: 'station' };
-const LOCMAIN = { cafe: 'Order at the counter', diner: 'Grab a booth', gym: 'Front desk', store: 'Counter', mall: 'Browse the shops', uni: 'Room 204 · Intro to Physics', news: 'Reception', hospital: 'Triage desk', cinema: 'Box office', station: 'Board the train' };
+export const LOCARCH = { cafe: 'cafe', diner: 'diner', gym: 'gym', store: 'store', mall: 'mall', uni: 'uni', lab: 'lab', bank: 'bank', news: 'office', police: 'police', hospital: 'hospital', cinema: 'cinema', home: 'house', station: 'station' };
+export const LOCMAIN = { cafe: 'Order at the counter', diner: 'Grab a booth', gym: 'Front desk', store: 'Counter', mall: 'Browse the shops', uni: 'Room 204 · Intro to Physics', news: 'Reception', hospital: 'Triage desk', cinema: 'Box office', station: 'Board the train' };
 
 // ---------------------------------------------------------------- doors on the city's buildings
 export const BUILDINGS = {};
@@ -160,7 +160,7 @@ export function initInteriors() {
     const e = gaps[0][0], nx = e === 'w' ? -1 : e === 'e' ? 1 : 0, nz = e === 'n' ? -1 : e === 's' ? 1 : 0;
     const fx = nx ? (nx < 0 ? r.x0 : r.x1) : cx, fz = nz ? (nz < 0 ? r.z0 : r.z1) : cz, x = fx + nx * 1.3, z = fz + nz * 1.3;
     if (Object.values(LOC).some(L => Math.hypot(L.x - x, L.z - z) < 9) || Object.values(BUILDINGS).some(b => Math.hypot(b.x - x, b.z - z) < 10)) continue;
-    (cand[d] || (cand[d] = [])).push({ x, z, nx, nz, fx, fz, w: nx ? r.z1 - r.z0 : r.x1 - r.x0 });
+    (cand[d] || (cand[d] = [])).push({ x, z, nx, nz, fx, fz, roof: r, w: nx ? r.z1 - r.z0 : r.x1 - r.x0 });
   }
   const used = {};
   for (const d in cand) {
@@ -170,18 +170,16 @@ export function initInteriors() {
     const kinds = list.map(() => null); uq.forEach((u, k) => { if (k < slots.length) kinds[slots[k]] = u; });
     list.forEach((c, k) => {
       const arch = kinds[k] || pl.rest[k % pl.rest.length], pool = NAMES[arch] || [arch], n = used[arch] = (used[arch] || 0) + 1, name = pool[(n - 1) % pool.length] + (n > pool.length ? ' ' + (2 + ((n - 1 - pool.length) % 7)) : '');
-      const id = 'b' + Math.round(c.x) + '_' + Math.round(c.z); BUILDINGS[id] = { id, name, arch, x: c.x, z: c.z, nx: c.nx, nz: c.nz, seed: hash(id), generic: true };
+      const id = 'b' + Math.round(c.x) + '_' + Math.round(c.z); BUILDINGS[id] = { id, name, arch, x: c.x, z: c.z, nx: c.nx, nz: c.nz, seed: hash(id), generic: true, roof: c.roof, fx: c.fx, fz: c.fz };
       doorFront(c, name, arch);
     });
   }
-  CITY.doors = Object.values(BUILDINGS);
+  CITY.doors = Object.values(BUILDINGS); if (INT.street) INT.street();
 }
-function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-const SIGNBG = { office: '#2a3446', hotel: '#5a1a2a', apartments: '#3a3a3a', restaurant: '#7a2a1a', grocery: '#2a7a3a', cafe: '#6a3a1a', factory: '#4a4a44', warehouse: '#4a4a44', courthouse: '#2a2a1a', cityhall: '#1a2a4a', museum: '#1a1a1a', library: '#3a2a1a', firestation: '#a8141e', garage: '#1a4a8a', chapel: '#4a3a2a', school: '#1a3a7a', uni: '#5a1a1a', lab: '#e8ecee', hospital: '#ffffff' };
+export function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+export const SIGNBG = { office: '#2a3446', hotel: '#5a1a2a', apartments: '#3a3a3a', restaurant: '#7a2a1a', grocery: '#2a7a3a', cafe: '#6a3a1a', factory: '#4a4a44', warehouse: '#4a4a44', courthouse: '#2a2a1a', cityhall: '#1a2a4a', museum: '#1a1a1a', library: '#3a2a1a', firestation: '#a8141e', garage: '#1a4a8a', chapel: '#4a3a2a', school: '#1a3a7a', uni: '#5a1a1a', lab: '#e8ecee', hospital: '#ffffff' };
 function doorFront(c, name, arch) {
   const ry = Math.atan2(c.nx, c.nz), g = new THREE.Group(); g.position.set(c.fx + c.nx * 0.06, 0, c.fz + c.nz * 0.06); g.rotation.y = ry;
-  const dm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.7), new THREE.MeshStandardMaterial({ color: 0x1a2028, roughness: 0.25, metalness: 0.5, emissive: 0xffd8a0, emissiveIntensity: 0 })); dm.position.y = 1.35; g.add(dm); CITY.lit.push(dm.material);
-  const fr = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.18, 0.2), new THREE.MeshStandardMaterial({ color: 0x8a8e96, metalness: 0.6, roughness: 0.4 })); fr.position.set(0, 2.78, 0.05); g.add(fr);
   const bg = SIGNBG[arch] || '#333', fg = arch === 'lab' ? '#1a2a4a' : arch === 'hospital' ? '#c81e2a' : '#fff', w = Math.min(9, Math.max(4.5, name.length * 0.38));
   const t = signTex(name.toUpperCase(), bg, fg, 512, Math.round(512 * 0.9 / w)), sm = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.9), new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3, roughness: 0.6 }));
   sm.position.set(0, 3.5, 0.02); g.add(sm); CITY.lit.push(sm.material); CITY.group.add(g);
@@ -189,6 +187,7 @@ function doorFront(c, name, arch) {
 
 // ---------------------------------------------------------------- opening hours, closures
 export function isOpen(b) {
+  if (INT.after === b.id && INT.inside) return { ok: true };
   const A = ARCH[b.arch], h = s().hour, d = dow(), st = bstate(b);
   if (st.closed && st.closed > s().day) return { ok: false, why: st.why || 'Closed for repairs' };
   if (A.wk && d >= 5) return { ok: false, why: 'Closed on weekends' };
@@ -212,28 +211,36 @@ function mkR(K, solids, group) {
   };
 }
 export const CYL = new THREE.CylinderGeometry(1, 1, 1, 18), SPH = new THREE.IcosahedronGeometry(1, 1), CONE = new THREE.ConeGeometry(1, 1, 12);
-export function wallX(R, x, z0, z1, H, gaps, col, mat = 'paint') { const t = 0.13; let z = z0; for (const [a, b] of gaps) { if (a > z) R.box(x - t, 0, z, x + t, H, a, mat, col); if (H > 2.6) R.box(x - t, 2.5, a, x + t, H, b, mat, col, undefined, false); z = b; } if (z1 > z) R.box(x - t, 0, z, x + t, H, z1, mat, col); }
-export function wallZ(R, z, x0, x1, H, gaps, col, mat = 'paint') { const t = 0.13; let x = x0; for (const [a, b] of gaps) { if (a > x) R.box(x, 0, z - t, a, H, z + t, mat, col); if (H > 2.6) R.box(a, 2.5, z - t, b, H, z + t, mat, col, undefined, false); x = b; } if (x1 > x) R.box(x, 0, z - t, x1, H, z + t, mat, col); }
+const DADO = { apartments: [0x3a6a5a, 0x8a4a3a, 0x3a5a8a, 0x7a5a8a, 0xb08a3a], hotel: [0x5a1a2a, 0x1a3a4a, 0x2a4a3a], nhouse: [0x7a9a8a, 0xc89a6a, 0x8a9ab8, 0xb87a7a, 0x9a8a5a], hospital: [0x3a9aa8], cityhall: [0x5a4a34], courthouse: [0x5a3a24], library: [0x5a4028], police: [0x2a3a5a], terminal: [0x2a4a8a], bank: [0x2a4a3a], office: [0x3a4a5a, 0x5a4a3a, 0x3a5a5a] };
+let BAND = null;   // a painted dado along every wall of an upper floor
+const bandX = (R, x, a, b) => { if (!BAND || b - a < 0.3) return; R.box(x - 0.142, 0.1, a, x + 0.142, 1.05, b, 'paint', BAND[0], undefined, false); R.box(x - 0.16, 1.05, a, x + 0.16, 1.1, b, 'wood', BAND[1], undefined, false); }, bandZ = (R, z, a, b) => { if (!BAND || b - a < 0.3) return; R.box(a, 0.1, z - 0.142, b, 1.05, z + 0.142, 'paint', BAND[0], undefined, false); R.box(a, 1.05, z - 0.16, b, 1.1, z + 0.16, 'wood', BAND[1], undefined, false); };
+export function wallX(R, x, z0, z1, H, gaps, col, mat = 'paint') { const t = 0.13; let z = z0; for (const [a, b] of gaps) { if (a > z) { R.box(x - t, 0, z, x + t, H, a, mat, col); bandX(R, x, z, a); } if (H > 2.6) R.box(x - t, 2.5, a, x + t, H, b, mat, col, undefined, false); z = b; } if (z1 > z) { R.box(x - t, 0, z, x + t, H, z1, mat, col); bandX(R, x, z, z1); } }
+export function wallZ(R, z, x0, x1, H, gaps, col, mat = 'paint') { const t = 0.13; let x = x0; for (const [a, b] of gaps) { if (a > x) { R.box(x, 0, z - t, a, H, z + t, mat, col); bandZ(R, z, x, a); } if (H > 2.6) R.box(a, 2.5, z - t, b, H, z + t, mat, col, undefined, false); x = b; } if (x1 > x) { R.box(x, 0, z - t, x1, H, z + t, mat, col); bandZ(R, z, x, x1); } }
 
 function build(b, opt) {
-  const A = ARCH[b.arch], r = rng(b.seed), group = new THREE.Group(), solids = [], K = new Kit(group), R = mkR(K, solids, group);
+  const A = INT.plan && INT.plan(b, opt || {}) || ARCH[b.arch], fl = (opt && opt.floor) || 0, r = rng(b.seed + fl * 7919), group = new THREE.Group(), solids = [], K = new Kit(group), R = mkR(K, solids, group);
   const W = A.size[0], Dp = A.size[1], H = A.size[2];
-  const night = s().hour < 6.5 || s().hour > 19.5, C = { W, D: Dp, H, rooms: [], hall: [], windows: [], seats: [], stand: [], stations: [], anim: [], main: null, util: null, back: null, b, A, night };
+  const night = s().hour < 6.5 || s().hour > 19.5, C = { W, D: Dp, H, rooms: [], hall: [], windows: [], seats: [], stand: [], stations: [], anim: [], main: null, util: null, back: null, b, A, night, r, fl, opt: opt || {}, jobs: [], group, solids };
+  BAND = A.band || (DADO[b.arch] ? [DADO[b.arch][(b.seed >>> 4) % DADO[b.arch].length], 0x3a2a20] : null);
   if (A.shell) A.shell(R, C, K); else {
   // shell: floor, ceiling, four walls, light panels
   R.flat(-W / 2, 0, W / 2, Dp, 0.02, A.floor[0], A.floor[1]);
   R.box(-W / 2 - 0.3, H, -0.3, W / 2 + 0.3, H + 0.25, Dp + 0.3, 'paint', A.ceil ?? 0xf0f0ee, undefined, false);
-  wallZ(R, -0.13, -W / 2, W / 2, H, [], A.wall); wallZ(R, Dp + 0.13, -W / 2, W / 2, H, [], A.wall); wallX(R, -W / 2 - 0.13, 0, Dp, H, [], A.wall); wallX(R, W / 2 + 0.13, 0, Dp, H, [], A.wall);
-  R.box(-W / 2, 0, 0.02, W / 2, 0.12, 0.12, 'paint', 0x3a3a3a, undefined, false); R.box(-W / 2, 0, Dp - 0.12, W / 2, 0.12, Dp - 0.02, 'paint', 0x3a3a3a, undefined, false);
-  // the way out: a glass door with a glowing EXIT sign over it
-  R.box(-1.4, 0, 0, 1.4, 2.7, 0.08, 'gloss', 0x2a3a4a, undefined, false); R.box(-1.5, 2.7, 0, 1.5, 2.85, 0.1, 'steel', 0x8a8e96, undefined, false);
-  { const t = signTex('EXIT', '#0a5a2a', '#fff', 256, 96), m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.userData.own = true; R.add(m, 0, 3.05, 0.14); }
-  if (A.tpl === 'corr') corrT(R, A, C); else hallT(R, A, C);
+  { const G = INT.gaps ? INT.gaps(C) : []; wallZ(R, -0.13, -W / 2, W / 2, H, G, A.wall); let x = -W / 2; for (const [a, b2] of [...G, [W / 2, W / 2]]) { R.box(x, 0, 0.02, a, 0.12, 0.12, 'paint', 0x3a3a3a, undefined, false); x = b2; } } wallZ(R, Dp + 0.13, -W / 2, W / 2, H, [], A.wall); wallX(R, -W / 2 - 0.13, 0, Dp, H, [], A.wall); wallX(R, W / 2 + 0.13, 0, Dp, H, [], A.wall);
+  R.box(-W / 2, 0, Dp - 0.12, W / 2, 0.12, Dp - 0.02, 'paint', 0x3a3a3a, undefined, false);
+  // the way out: a frame with a glowing EXIT sign over it. The leaves are hung by inside/doors.js
+  if (!C.fl) { R.box(-1.75, 2.62, 0, 1.75, 2.8, 0.14, 'steel', 0x8a8e96, undefined, false); for (const sx of [-1.75, 1.63]) R.box(sx, 0, 0, sx + 0.12, 2.62, 0.14, 'steel', 0x8a8e96, undefined, false); R.box(-1.63, 0.02, 0.005, 1.63, 2.62, 0.03, 'glow', night ? 0x141c30 : 0xdcecff, undefined, false);
+    const t = signTex('EXIT', '#0a5a2a', '#fff', 256, 96), m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.userData.own = true; m.userData.exit = true; R.add(m, 0, 3.02 > H - 0.1 ? 2.95 : 3.02, 0.17); }
+  if (A.layout) A.layout(R, A, C); else if (A.tpl === 'corr') corrT(R, A, C); else hallT(R, A, C);
   }
+  BAND = null;
   // ceiling light panels
   if (!A.dark && !A.shell) for (let z = 3; z < Dp - 1; z += 6) for (const x of W > 20 ? [-W / 4, W / 4] : [0]) R.box(x - 1.2, H - 0.06, z - 0.3, x + 1.2, H - 0.01, z + 0.3, 'glow', A.warm ? 0xfff0d8 : 0xf4f8ff, undefined, false);
-  C.opt = opt || {}; if (A.furnish) A.furnish(F(R, C), R, C); else if (!A.shell) (FURN[b.arch] || (() => {}))(R, C, r, H);
-  if (!C.opt.scenario && LIFE.lawStations) for (const q of LIFE.lawStations(b.arch)) F(R, C).station(...q);
+  if (A.furnish) A.furnish(F(R, C), R, C); else if (!A.shell) (FURN[b.arch] || (() => {}))(R, C, r, H);
+  if (!C.opt.scenario && !C.fl && LIFE.lawStations) for (const q of LIFE.lawStations(b.arch)) F(R, C).station(...q);
+  for (const f of INT.fits) f(R, C, r);
+  // whatever got furnished, you can always walk through a doorway
+  if (!C.opt.scenario) for (const rm of C.rooms) { const X = IO.x + rm.door.x, Z = IO.z + rm.door.z, ax = rm.ax === 'x', a = ax ? 1.35 : 0.7, c = ax ? 0.7 : 1.35; for (let k = solids.length; k--;) { const q = solids[k]; if (!q || q.y0 > 1.7 || q.y1 > 2.25 || q.x1 < X - a || q.x0 > X + a || q.z1 < Z - c || q.z0 > Z + c || (C.doors || []).some(d => d.sol === q)) continue; removeSolid(q); solids.splice(k, 1); } }
   // windows to the outside on the side walls: daylight or city night
   for (const w of C.windows) { const wc = night ? 0x1a2238 : 0xcfe2ff; if (w.nx) R.box(w.x + w.nx * 0.36, 1.1, w.z - 1.2, w.x + w.nx * 0.42, 2.5, w.z + 1.2, 'glow', wc, undefined, false); else R.box(w.x - 1.2, 1.1, w.z + w.nz * 0.36, w.x + 1.2, 2.5, w.z + w.nz * 0.42, 'glow', wc, undefined, false); }
   K.finish(); for (const m of C.later || []) group.add(m); scene.add(group);
@@ -241,10 +248,10 @@ function build(b, opt) {
   const lc = A.warm ? 0xffe2c0 : A.cool ? 0xe8f2ff : 0xfff0dd;
   lights.forEach((l, k) => { const z = Dp * (k + 0.5) / 4, x = W > 20 ? (k % 2 ? W / 4 : -W / 4) : 0; l.position.set(IO.x + x, H - 0.5, IO.z + z); l.color.set(lc); l.distance = Math.max(18, W * 1.1); });
   C.lights = lights; C.group = group; C.solids = solids; C.power = 1; C.smoke = 0; C.flick = 0;
-  if (!A.shell) C.exit = { x: 0, z: 1.4 };
+  if (!A.shell) C.exit = C.fl ? { x: 0, z: -900 } : { x: 0, z: 1.4 };
   return C;
 }
-function corrT(R, A, C) {
+export function corrT(R, A, C) {
   const { W, D: Dp, H } = C, lob = 7, rl = A.room || 8, n = Math.max(1, Math.floor((Dp - lob - 3) / rl)), zE = lob + n * rl;
   for (const sd of [-1, 1]) {
     wallX(R, sd * 2, lob, zE, H, Array.from({ length: n }, (_, k) => [lob + k * rl + 1, lob + k * rl + 2.8]), A.wall2 ?? A.wall);
@@ -258,7 +265,7 @@ function corrT(R, A, C) {
   C.util = { x: W / 2 - 1.3, z: Dp - 1.3 }; C.back = { x: 0, z: (zE + Dp) / 2 }; C.corr = { zE, lob };
   for (let z = lob + 1; z < zE; z += 3) C.stand.push({ x: (Math.random() - 0.5) * 1.6, z });
 }
-function hallT(R, A, C) {
+export function hallT(R, A, C) {
   const { W, D: Dp, H } = C, bd = A.back || 0, nb = A.nb || 2, zb = Dp - bd;
   if (bd) { const gaps = []; for (let k = 0; k < nb; k++) { const xa = -W / 2 + k * W / nb, xb = xa + W / nb, cx = (xa + xb) / 2; gaps.push([cx - 0.95, cx + 0.95]); C.rooms.push({ side: 0, rect: [xa, zb, xb, Dp], door: { x: cx, z: zb }, ax: 'z', in: { x: cx, z: zb + bd / 2 } }); if (k) wallX(R, xa, zb, Dp, H, [], A.wall); } wallZ(R, zb, -W / 2, W / 2, H, gaps, A.wall); }
   for (const f of [0.3, 0.68]) for (const sd of [-1, 1]) C.windows.push({ x: sd * (W / 2 - 0.5), z: zb * f, nx: sd, nz: 0 });
@@ -268,7 +275,7 @@ function hallT(R, A, C) {
 
 // ---------------------------------------------------------------- furniture
 const PRODUCT = [0xd83a2a, 0x2a8ad8, 0xf0c020, 0x3aa83a, 0xe8e8e8, 0xd87a2a, 0x8a3ad8, 0x1a1a1a];
-function F(R, C) {
+export function F(R, C) {
   const h = {
     desk: (x, z, w = 1.3, d = 0.65, col = 0x8a6a4a, mat = 'wood') => R.box(x - w / 2, 0, z - d / 2, x + w / 2, 0.75, z + d / 2, mat, col),
     chair: (x, z, yaw = 0, col = 0x2a2e34, seat = true) => { R.box(x - 0.23, 0, z - 0.23, x + 0.23, 0.46, z + 0.23, 'paint', col, undefined, false); const fx = Math.sin(yaw), fz = Math.cos(yaw), hx = Math.abs(fz) * 0.23 + Math.abs(fx) * 0.03, hz = Math.abs(fx) * 0.23 + Math.abs(fz) * 0.03; R.box(x - fx * 0.21 - hx, 0.46, z - fz * 0.21 - hz, x - fx * 0.21 + hx, 1.0, z - fz * 0.21 + hz, 'paint', col, undefined, false); if (seat) C.seats.push({ x: x + fx * 0.05, z: z + fz * 0.05, yaw }); },
@@ -287,7 +294,7 @@ function F(R, C) {
   return h;
 }
 // each type's furnishing. R: geometry, C: layout and the lists it fills, r: this building's random numbers
-const FURN = {
+export const FURN = {
   school: (R, C, r) => furnishSchool(R, C, F(R, C)),
   uni: (R, C, r) => furnishUni(R, C, F(R, C)),
   hospital(R, C, r) {
@@ -329,7 +336,7 @@ const FURN = {
     f.sign(C.b.name.toUpperCase(), 0, 2.45, C.zb - 0.15, Math.PI, 4, 0.5, '#2a1a12', '#e8d8b8');
     for (const [x, z] of [[-W / 4, 3], [W / 4, 3], [-W / 4, 6.2], [W / 4, 6.2]]) { f.table(x, z, 0.5, 0x6a4a3a, 'wood'); f.chair(x, z - 0.8, 0, 0x2a2a2a); f.chair(x, z + 0.8, Math.PI, 0x2a2a2a); }
     for (let k = 0; k < 3; k++) f.chair(W / 2 - 0.8, 2.5 + k * 1.4, -Math.PI / 2, 0x6a4a3a); f.plant(-W / 2 + 0.7, 1, 0.8);
-    C.rooms[0].tag = 'Kitchen'; f.counter(-W / 2 + 0.5, C.zb + 1, W / 2 - 0.5, C.zb + 1.7, 0xb8bcc0, 0xd8dce0);
+    C.rooms[0].tag = 'Kitchen'; f.counter(-W / 2 + 0.5, C.zb + 2.2, W / 2 - 0.5, C.zb + 2.9, 0xb8bcc0, 0xd8dce0);
     C.stand.push({ x: 0, z: zc + 1.6 });
     if (C.b.generic) f.station(0, zc - 0.8, 'Buy a pastry ($3)', '+10 energy', () => { const sc = s(); if (sc.money < 3) return toast('Not enough money.'); sc.money -= 3; sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 10)); play.cash(); toast('Still warm. +10 energy'); }); else C.main = { x: 0, z: zc - 0.8 };
   },
@@ -337,7 +344,7 @@ const FURN = {
     const f = F(R, C), { W } = C, zc = C.zb - 2.5;
     f.counter(-W / 2 + 4, zc, W / 2 - 1, zc + 0.8, 0xc81e2a, 0xe8e8e8); for (let x = -W / 2 + 4.6; x < W / 2 - 1.2; x += 1.1) { R.geo(CYL, x, 0.38, zc - 0.5, 0, 'gloss', 0xc81e2a, 0.22, 0.76, 0.22); C.seats.push({ x, z: zc - 0.55, yaw: 0 }); }
     for (let z = 2.5; z < zc - 2; z += 2.6) for (const sd of [-1, 1]) { const x = sd * (W / 2 - 1.3); R.box(x - 0.55, 0, z - 0.4, x + 0.55, 0.75, z + 0.4, 'gloss', 0xe8e8e8); for (const dz of [-0.85, 0.85]) { R.box(x - 0.7, 0, z + dz - 0.25, x + 0.7, 0.5, z + dz + 0.25, 'paint', 0xa8141e, undefined, false); R.box(x - 0.7, 0.5, z + dz + (dz > 0 ? 0.15 : -0.25), x + 0.7, 1.1, z + dz + (dz > 0 ? 0.25 : -0.15), 'paint', 0xa8141e, undefined, false); C.seats.push({ x, z: z + dz, yaw: dz > 0 ? Math.PI : 0 }); } }
-    f.sign('LUCKY\'S · PIE OF THE DAY: CHERRY', 0, 2.5, C.zb - 0.15, Math.PI, 5, 0.5, '#c81e2a'); C.rooms[0].tag = 'Kitchen'; R.box(-2, 0, C.zb + 1, 2, 0.95, C.zb + 2, 'steel', 0xb8bcc0);
+    f.sign('LUCKY\'S · PIE OF THE DAY: CHERRY', 0, 2.5, C.zb - 0.15, Math.PI, 5, 0.5, '#c81e2a'); C.rooms[0].tag = 'Kitchen'; R.box(-2, 0, C.zb + 2.1, 2, 0.95, C.zb + 3, 'steel', 0xb8bcc0);
     C.main = { x: 0, z: zc - 1.4 };
   },
   restaurant(R, C, r) {
@@ -409,7 +416,6 @@ const FURN = {
   apartments(R, C, r) {
     const f = F(R, C), { W } = C;
     for (let i = 0; i < 8; i++) R.box(-W / 2 + 0.3, 1, 1.2 + i * 0.5, -W / 2 + 0.5, 1.4, 1.6 + i * 0.5, 'steel', 0xc8a860, undefined, false);
-    R.box(W / 2 - 3, 0, C.corr.lob - 0.2, W / 2 - 1, 2.4, C.corr.lob - 0.05, 'steel', 0xa8acb4, undefined, false); f.sign('OUT OF ORDER', W / 2 - 2, 1.5, C.corr.lob - 0.25, Math.PI, 1.2, 0.3, '#fff', '#c81e2a');
     C.rooms.forEach((rm, k) => { const [x0, z0, x1, z1] = rm.rect, far = rm.side < 0 ? x0 + 0.6 : x1 - 0.6, near = rm.side < 0 ? x1 - 1 : x0 + 1;
       R.box(far - 0.4, 0, z0 + 1, far + 0.4, 0.8, z0 + 3.2, 'paint', pick([0x5a6a8a, 0x8a5a4a, 0x4a6a4a])); C.seats.push({ x: far - Math.sign(far) * 0.1, z: z0 + 2.1, yaw: -Math.sign(far) * Math.PI / 2 }); f.glow(rm.side < 0 ? x1 - 0.4 : x0 + 0.3, 0.9, z0 + 1.4, rm.side < 0 ? x1 - 0.3 : x0 + 0.4, 1.7, z0 + 2.8, 0x3a5a8a);
       f.bed(far, z1 - 2, true, pick([0xe8e8f0, 0xd8c8b8, 0xa8c8e8])); f.counter(near - 0.4, z1 - 1.2, near + 0.4, z1 - 0.2, 0xe8e8e8, 0x8a8a8a); f.rug(far - 1.6 * Math.sign(far) - 0.8, z0 + 1, far - 1.6 * Math.sign(far) + 0.8, z0 + 3.2, pick([0xa83a3a, 0x3a5a8a, 0xd8a03a]));
@@ -418,18 +424,18 @@ const FURN = {
   },
   office(R, C, r) {
     const f = F(R, C), { W } = C;
-    f.counter(-3, 2.6, 3, 3.5, 0x2a2e34, 0xe8e8e8); f.sign(C.b.loc ? 'HB7 · HALDEN BAY 7 NEWS' : C.b.name.toUpperCase(), 0, 2.9, C.zb - 0.15, Math.PI, 6, 0.6, C.b.loc ? '#a8141e' : '#2a3446');
-    for (let x = -W / 2 + 3; x < W / 2 - 2; x += 3.4) for (let z = 6; z < C.zb - 2; z += 3.4) { R.box(x - 1.5, 0, z - 0.04, x + 1.5, 1.3, z + 0.04, 'paint', 0x8a9098); R.box(x - 0.04, 0, z - 1.5, x + 0.04, 1.3, z + 1.5, 'paint', 0x8a9098); for (const [dx, dz] of [[-0.8, -0.8], [0.8, 0.8]]) { f.desk(x + dx, z + dz, 1.1, 0.6, 0xe8e8e8, 'paint'); f.glow(x + dx - 0.25, 0.76, z + dz - 0.05, x + dx + 0.25, 1.1, z + dz, 0x8ad8ff); f.chair(x + dx, z + dz - 0.7 * Math.sign(dz) * -1, dz > 0 ? Math.PI : 0, 0x2a2a2a); } }
+    const tw = !C.b.loc && FURN.lobby; if (!tw) f.counter(-3, 2.6, 3, 3.5, 0x2a2e34, 0xe8e8e8); f.sign(C.b.loc ? 'HB7 · HALDEN BAY 7 NEWS' : C.b.name.toUpperCase(), 0, 2.9, C.zb - 0.15, Math.PI, 6, 0.6, C.b.loc ? '#a8141e' : '#2a3446');
+    if (!C.b.loc && FURN.lobby) FURN.lobby(f, R, C); else for (let x = -W / 2 + 4.4; x < W / 2 - 2; x += 4.8) for (let z = 7.4; z < C.zb - 2.5; z += 4.8) { R.box(x - 1.5, 0, z - 0.04, x + 1.5, 1.3, z + 0.04, 'paint', 0x8a9098); R.box(x - 0.04, 0, z - 1.5, x + 0.04, 1.3, z + 1.5, 'paint', 0x8a9098); for (const [dx, dz] of [[-0.8, -0.8], [0.8, 0.8]]) { f.desk(x + dx, z + dz, 1.1, 0.6, 0xe8e8e8, 'paint'); f.glow(x + dx - 0.25, 0.76, z + dz - 0.05, x + dx + 0.25, 1.1, z + dz, 0x8ad8ff); f.chair(x + dx, z + dz - 0.7 * Math.sign(dz) * -1, dz > 0 ? Math.PI : 0, 0x2a2a2a); } }
     C.rooms.forEach((rm, k) => { f.table(rm.in.x, rm.in.z, 1.1, 0xe8e8e8); for (let a = 0; a < 6; a++) f.chair(rm.in.x + Math.sin(a) * 1.6, rm.in.z + Math.cos(a) * 1.6, a + Math.PI, 0x2a2a2a); f.glow(rm.in.x - 1.4, 1.1, C.D - 0.2, rm.in.x + 1.4, 2.3, C.D - 0.15, 0x2a3a4a); rm.tag = 'Meeting room ' + String.fromCharCode(65 + k); });
     f.plant(-W / 2 + 0.8, 1.2, 1.2); f.plant(W / 2 - 0.8, 1.2, 1.2); R.geo(CYL, W / 2 - 1, 0.6, 5, 0, 'paint', 0x9ad0ff, 0.2, 1.2, 0.2);
-    if (C.b.generic) f.station(3.6, 3.2, 'Ask about temp work', 'Typing, inboxes, and meetings about meetings', () => LIFE.pursue('office', { casual: C.b.name !== 'Meridian Tower', name: 'Temp work · ' + C.b.name })); else C.main = { x: 0, z: 4.2 };
+    if (C.b.generic) f.station(tw ? -4.6 : 3.6, tw ? 4.6 : 3.2, 'Ask about temp work', 'Typing, inboxes, and meetings about meetings', () => LIFE.pursue('office', { casual: C.b.name !== 'Meridian Tower', name: 'Temp work · ' + C.b.name })); else C.main = { x: 0, z: 4.2 };
   },
   hotel(R, C, r) {
     const f = F(R, C), { W, H } = C;
     f.counter(-4, C.zb - 4, 4, C.zb - 3, 0x5a1a2a, 0xe8dcc0); f.sign(C.b.name.toUpperCase(), 0, 3.6, C.zb - 0.15, Math.PI, 6, 0.7, '#5a1a2a', '#e8d8a0');
     for (const sd of [-1, 1]) { R.box(sd * (W / 2 - 4) - 1.2, 0, 5, sd * (W / 2 - 4) + 1.2, 0.5, 6, 'paint', 0x6a4a3a); C.seats.push({ x: sd * (W / 2 - 4), z: 5.5, yaw: 0 }); R.box(sd * (W / 2 - 4) - 1.2, 0, 8, sd * (W / 2 - 4) + 1.2, 0.5, 9, 'paint', 0x6a4a3a); C.seats.push({ x: sd * (W / 2 - 4), z: 8.5, yaw: Math.PI }); f.table(sd * (W / 2 - 4), 7, 0.5, 0x3a2a1a, 'wood'); f.plant(sd * (W / 2 - 1), 2, 1.3); }
     R.geo(SPH, 0, H - 1.3, 8, 0, 'glow', 0xfff0c8, 1.2, 0.6, 1.2); f.rug(-5, 3, 5, 11, 0x7a1a2a);
-    for (const rm of C.rooms) { R.box(rm.in.x - 1, 0, C.D - 0.25, rm.in.x + 1, 2.6, C.D - 0.15, 'steel', 0xc8b890, undefined, false); rm.tag = 'Elevator lobby'; }
+    for (const rm of C.rooms) { R.box(rm.in.x - 2.4, 0, C.D - 1.2, rm.in.x + 2.4, 1.9, C.D - 0.5, 'wood', 0x5a3a2a); for (let k = 0; k < 5; k++) R.box(rm.in.x - 2.2 + k * 0.9, 1.9, C.D - 1.1, rm.in.x - 1.7 + k * 0.9, 2.3, C.D - 0.7, 'paint', pick([0x3a2a6a, 0x7a3a1a, 0x2a4a3a]), undefined, false); rm.tag = 'Luggage room'; }
     f.station(3, C.zb - 5.2, 'Bell desk', 'Work the lobby · bags, cars, secrets', () => LIFE.pursue('hotel', { casual: C.b.name !== 'The Halden Grand', name: 'Bell desk · ' + C.b.name })); f.station(0, C.zb - 5.2, 'Book a room to rest ($35)', '+50 energy · 2 hours', async () => { const sc = s(); if (sc.money < 35) return toast('Not enough money ($35).'); sc.money -= 35; play.cash(); await LIFE.advance(2, 'The pillows are criminally soft.'); sc.energy = Math.max(sc.energy, Math.min(100, sc.energy + 50)); toast('+50 energy'); });
   },
   gym(R, C, r) {
@@ -464,7 +470,7 @@ const FURN = {
   warehouse(R, C, r) {
     const f = F(R, C), { W, D: Dp, H } = C;
     for (let x = -W / 2 + 3; x < W / 2 - 3; x += 5) { for (const sd of [-0.9, 0.9]) for (let z = 6; z < Dp - 3; z += 3) R.box(x + sd - 0.05, 0, z - 0.05, x + sd + 0.05, 6, z + 0.05, 'steel', 0x1a5aa8); R.solid(x - 1, 0, 6, x + 1, 6, Dp - 3); for (const y of [0.1, 2, 4]) { R.box(x - 1, y, 6, x + 1, y + 0.12, Dp - 3, 'steel', 0xe87a1a, undefined, false); for (let z = 6.3; z < Dp - 3.5; z += 1.4) if (Math.random() < 0.8) R.box(x - 0.8, y + 0.12, z, x + 0.8, y + 0.12 + 1.1 + Math.random() * 0.5, z + 1.2, 'paint', pick([0x9a7a4a, 0xa8865a, 0x6a8a9a, 0x8a6a3a]), undefined, false); } }
-    R.box(W / 2 - 4, 0, 2, W / 2 - 2, 1.6, 4, 'paint', 0xe8c020); R.box(W / 2 - 4.1, 1.6, 2, W / 2 - 1.9, 2.8, 2.2, 'steel', 0x2a2a2a, undefined, false); R.flat(-W / 2, 4.8, W / 2, 5.1, 0.03, 'paint', 0xffd84a);
+    R.box(W / 2 - 9.4, 0, 2, W / 2 - 7.4, 1.6, 4, 'paint', 0xe8c020); R.box(W / 2 - 9.5, 1.6, 2, W / 2 - 7.3, 2.8, 2.2, 'steel', 0x2a2a2a, undefined, false); R.flat(-W / 2, 4.8, W / 2, 5.1, 0.03, 'paint', 0xffd84a);
     f.glow(-W / 2 + 2, 0.1, Dp - 0.2, -W / 2 + 7, 4, Dp - 0.15, 0x4a4a4a); C.windows = [];
     f.station(-W / 2 + 2.5, 2.5, 'Pick up a day shift', 'Load, drive, weld', () => LIFE.pursue('docks', { casual: !LIFE.isBase('docks', C.b), name: 'Day shift · ' + C.b.name }));
   },
@@ -514,7 +520,7 @@ const FURN = {
 };
 
 // ---------------------------------------------------------------- people inside
-function populate(C) {
+export function populate(C) {
   const A = C.A, h = s().hour, busy = BUSY[A.busy] ? BUSY[A.busy](h, dow()) : 0.5, n = Math.round(A.max * busy * (C.quiet ? 0.3 : 1));
   const seats = [...C.seats].sort(() => Math.random() - 0.5), stand = [...C.stand, ...C.hall].sort(() => Math.random() - 0.5);
   C.npcs = [];
@@ -527,30 +533,37 @@ function populate(C) {
     if (sit) { a.anim = 'sit'; if (p.y) a.pos.y = p.y; } else { a.wander = Math.random() < 0.5; a.nextT = 3 + Math.random() * 6; }
     C.npcs.push(a);
   }
-  if (!C.opt.scenario && LIFE.cast) LIFE.cast(C, INT.door);
+  if (!C.opt.scenario && !C.fl && LIFE.cast) LIFE.cast(C, INT.door);
 }
 function npcStep(C, dt) {
-  for (const a of C.npcs) { if (!a.wander || a.panic) continue; a.nextT -= dt; if (a.nextT <= 0) { a.nextT = 5 + Math.random() * 9; const p = pick([...C.hall, ...C.stand]); if (p) a.goal = { x: IO.x + p.x + (Math.random() - 0.5) * 2, z: IO.z + p.z + (Math.random() - 0.5) * 2, r: 0.6 }; } }
+  for (const a of C.npcs) { if (!a.wander || a.panic || a.leaving) continue; a.nextT -= dt; if (a.nextT <= 0) { a.nextT = 5 + Math.random() * 9; const p = pick([...C.hall, ...C.stand]); if (p) a.goal = { x: IO.x + p.x + (Math.random() - 0.5) * 2, z: IO.z + p.z + (Math.random() - 0.5) * 2, r: 0.6 }; } }
 }
 
 // ---------------------------------------------------------------- going in and out
 export async function enterBuilding(b, opt = {}) {
   if (INT.busy) return; INT.busy = true;
   try {
-    await fade(true);
-    if (INT.inside) teardown(); const C = build(b, opt); INT.cur = C; INT.door = b; INT.inside = true; C.opt = opt; C.quiet = !!opt.quiet;
+    if (INT.arriving && !INT.inside) await INT.arriving(b, opt); await fade(true);
+    if (INT.inside) teardown(); const C = build(b, opt); INT.cur = C; INT.door = b; INT.inside = true; C.quiet = !!opt.quiet;
     if (C.A.setup) C.A.setup(C); else if (!opt.empty && b.arch === 'uni' && b.loc && !opt.scenario) setupUni(C); else if (!opt.empty) populate(C); else C.npcs = [];
     if (opt.onBuilt) await opt.onBuilt(C);
     placePlayer(IO.x + (opt.at ? opt.at[0] : 0), IO.z + (opt.at ? opt.at[1] : C.A.shell ? 2.2 : 4.6), opt.at ? opt.at[2] || 0 : 0); P.camPitch = 0.28; P.dist = Math.min(P.dist, 4.2);
     if (INT.onEnter) await INT.onEnter(C, b, opt); for (const f of INT.enters || []) await f(C, b, opt);
     loop('city', 0.02);
     await fade(false);
-    if (!opt.silent) toast(`<b>${b.name}</b>${C.rooms.length ? ' · ' + pl(C.rooms.length, 'room', 'rooms') : ''}`, '', 2600);
+    if (!opt.silent) toast(`<b>${b.name}</b>${C.A.title ? ' · ' + C.A.title : C.rooms.length ? ' · ' + pl(C.rooms.length, 'room', 'rooms') : ''}`, '', 2600);
   } finally { INT.busy = false; }
+}
+// another floor of the same building (or the next building along), built while nobody can see: no fade of its own
+export function swapFloor(b, opt = {}, keep = []) {
+  const old = INT.cur; if (old) { old.npcs = old.npcs.filter(a => !keep.includes(a)); teardown(); }
+  const C = build(b, opt); INT.cur = C; INT.door = b; INT.inside = true; C.quiet = !!opt.quiet;
+  if (C.A.setup) C.A.setup(C); else if (b.arch === 'uni' && b.loc && !C.fl) setupUni(C); else populate(C);
+  C.npcs.push(...keep); for (const f of INT.enters || []) f(C, b, opt); loop('city', 0.02); return C;
 }
 export async function exitBuilding() {
   if (!INT.inside || INT.busy) return; if (INT.beforeExit && !(await INT.beforeExit())) return; INT.busy = true;
-  try { await fade(true); const b = INT.door; teardown(); placePlayer(b.x + b.nx * 0.8, b.z + b.nz * 0.8, Math.atan2(b.nx, b.nz)); await fade(false); }
+  try { if (INT.leaving) INT.leaving(INT.cur); await fade(true); const b = INT.door; teardown(); placePlayer(b.x + b.nx * 0.8, b.z + b.nz * 0.8, Math.atan2(b.nx, b.nz)); await fade(false); }
   finally { INT.busy = false; }
 }
 // carried out: no door, no questions (knocked out, passed out)
@@ -572,18 +585,19 @@ export function interiorCandidates(px, pz, far = 0) {
   const C = INT.cur, out = []; if (!C) return out; if (CLASS.seat && C.living) return far ? [] : uniCandidates(C, px, pz, far);
   const L = (x, z) => Math.hypot(IO.x + x - px, IO.z + z - pz);
   const ex = C.opt.noExit ? 99 : L(C.exit.x, C.exit.z); if (ex < 2.6 + Math.min(far, 0.5)) out.push({ d: ex, x: IO.x + C.exit.x, z: IO.z + C.exit.z, ready: ex < 2.6, label: 'Leave ' + INT.door.name, sub: 'Back out to the street', act: () => exitBuilding() });
-  const b = INT.door;
-  if (b.loc && !C.opt.scenario && !['bank', 'police', 'home', 'pad'].includes(b.loc.kind)) {
+  const b = INT.door; for (const f of INT.prompts) f(out, C, px, pz, far);
+  if (b.loc && !C.fl && !C.opt.scenario && !['bank', 'police', 'home', 'pad'].includes(b.loc.kind)) {
     const m = C.main || { x: 2.5, z: 3.5 }, d = L(m.x, m.z); if (d < 2.4 + far) out.push({ d: d - 0.3, x: IO.x + m.x, z: IO.z + m.z, ready: d < 2.4, label: LOCMAIN[b.loc.kind] || b.name, sub: b.name, act: () => m.act ? m.act() : useLocation(b.loc) });
   }
-  if (!C.opt.scenario) for (const st of C.stations) { if (st.when && !st.when()) continue; const d = L(st.x, st.z); if (d < 2.4 + far) out.push({ d: d - 0.2, x: IO.x + st.x, z: IO.z + st.z, ready: d < 2.4, label: st.label, sub: st.sub || '', act: st.act }); }
+  const roomAt = (x, z) => { for (const m of C.rooms) if (x > m.rect[0] && x < m.rect[2] && z > m.rect[1] && z < m.rect[3]) return m; return null; }, mine = roomAt(P.pos.x - IO.x, P.pos.z - IO.z);   // nothing is offered through a wall
+  if (!C.opt.scenario) for (const st of C.stations) { if (st.when && !st.when()) continue; if (st.rm === undefined) st.rm = roomAt(st.x, st.z); if (C.jobs.length && st.rm !== mine && st.r) continue; const d = L(st.x, st.z), sr = st.r || 2.4; if (d < sr + far) out.push({ d: d - (st.r ? 0 : 0.2), x: IO.x + st.x, z: IO.z + st.z, h: st.h, ready: d < sr, label: st.label, sub: st.sub || '', act: st.act }); }
   if (C.living) { out.push(...uniCandidates(C, px, pz, far)); return out; }
   if (!far) for (const a of C.npcs) { const d = Math.hypot(a.pos.x - px, a.pos.z - pz); if (d < 2.1) out.push({ d: d + 0.4, label: a.named ? 'Talk to ' + a.named : 'Talk to the ' + a.role.toLowerCase(), sub: a.named ? a.role : '', act: () => a.named ? a.talk() : npcTalk(a) }); }
   return out;
 }
 async function npcTalk(a) {
-  const sc = s(), A = ARCH[INT.door.arch], st = bstate(INT.door); a.face = P.pos.clone(); setTimeout(() => { a.face = null; }, 4000);
-  let line = pick(A.lines);
+  const sc = s(), A = INT.cur.A, st = bstate(INT.door); a.face = P.pos.clone(); setTimeout(() => { a.face = null; }, 4000);
+  let line = a.line ? Array.isArray(a.line) ? pick(a.line) : a.line : pick(A.lines); if (INT.say) line = INT.say(a, line) || line;
   if (st.savedBy && Math.random() < 0.6) line = pick([`You know someone saved everybody in here, right? ${st.savedBy === 'hero' ? 'A masked one.' : 'Nobody knows who.'} I was ${pick(['on the third floor', 'right by the door', 'in the back'])}.`, 'We reopened faster than anyone expected. People pitched in after what happened.', 'I still smell the smoke sometimes. But we\'re open. We\'re here.']);
   if (sc.suitOn && sc.flags.eventDone) line = sc.approval >= 0 ? pick(['Wait, are you…? Oh my God. Thank you for everything.', 'My kid is NOT going to believe this.', 'Can I… shake your hand? Is that weird?']) : pick(['Please don\'t start anything in here.', 'People get hurt when your kind shows up.', 'Security! …No? Okay. Just… stay over there.']);
   await say(a.role, line, ['…'], INT.door.name);
@@ -593,7 +607,7 @@ async function npcTalk(a) {
 export function updateInterior(dt, t) {
   const C = INT.cur; if (!C) return;
   if (Math.hypot(P.pos.x - IO.x, P.pos.z - IO.z - C.D / 2) > 160) { teardown(); return; }   // the game moved us (sleep, hospital, subway): drop the inside quietly
-  const top = C.A.shell && P.pos.z - IO.z > 16 ? 9.5 : C.H - 1.95; P.pos.y = Math.min(P.pos.y, top); if (P.flying && P.pos.y >= top - 0.05) P.vel.y = Math.min(0, P.vel.y);
+  C.t = (C.t || 0) + dt; const top = C.A.shell && P.pos.z - IO.z > 16 ? 9.5 : C.H - 1.95; P.pos.y = Math.min(P.pos.y, top); if (P.flying && P.pos.y >= top - 0.05) P.vel.y = Math.min(0, P.vel.y);
   // the lights: power, flicker, smoke
   C.flick = Math.max(0, C.flick - dt);
   const pw = C.power, fl = pw < 1 ? (Math.random() < 0.08 ? 0.2 : 1) : 1, base = (C.A.dark ? 0.6 : 1.5) * (0.12 + 0.88 * pw) * fl * (0.1 + 0.9 * (C.dim ?? 1));
@@ -601,7 +615,8 @@ export function updateInterior(dt, t) {
   amb.intensity = (C.A.dark ? 0.18 : 0.42) * (0.25 + 0.75 * pw) * (0.3 + 0.7 * (C.dim ?? 1)); ENV.lightK = 0.55 * (0.4 + 0.6 * pw) * (0.35 + 0.65 * (C.dim ?? 1));
   // a yard is outside: real daylight, real fog, and only a little lamp light leaking out
   if (C.A.shell) { const out = P.pos.z - IO.z > 16 ? 1 : 0; C.out = (C.out ?? out) + (out - (C.out ?? out)) * Math.min(1, dt * 4); amb.intensity = lerp(amb.intensity * (0.75 + 0.45 * ENV.night), 0.02, C.out); ENV.lightK = lerp(0.85, 1, C.out); const wm = ENV.night * (1 - C.out); amb.color.setRGB(1, 0.957 - 0.12 * wm, 0.91 - 0.3 * wm); amb.intensity *= 1 - 0.5 * wm; for (const l of lights) { l.color.setRGB(1, 0.94 - 0.13 * wm, 0.867 - 0.34 * wm); l.intensity *= lerp(0.55 + 0.05 * ENV.night, 0.55 * ENV.night, C.out); } }
-  for (const f of C.anim) f(t);
+  for (const f of C.anim) f(t, dt);
+  for (const f of INT.steps) f(C, dt, t);
   ENV.roofed = true; if (C.living) stepUni(C, dt, t); else if (C.A.step) C.A.step(C, dt, t); else npcStep(C, dt);
 }
 // after the sky has set the fog, and after the camera has moved
@@ -609,6 +624,7 @@ export function postInterior() {
   const C = INT.cur; if (!C) return;
   if (C.A.shell) { const out = P.pos.z - IO.z > 16, z = camera.position.z - IO.z; camera.position.z = IO.z + (out ? clamp(z, 16.4, 31.7) : clamp(z, 0.25, 15.7)); camera.position.x = clamp(camera.position.x, IO.x - 12.7, IO.x + 12.7); if (!out) camera.position.y = Math.min(camera.position.y, C.H - 0.2); return; }
   const sm = C.smoke; scene.fog.color.setRGB(0.16 + 0.1 * (1 - sm), 0.16 + 0.1 * (1 - sm), 0.17 + 0.1 * (1 - sm)); scene.fog.near = lerp(30, 1.5, sm); scene.fog.far = lerp(140, 16, sm);
+  for (const f of INT.cams) if (f(C)) return;
   camera.position.y = Math.min(camera.position.y, C.H - 0.25);
   camera.position.x = clamp(camera.position.x, IO.x - C.W / 2 + 0.25, IO.x + C.W / 2 - 0.25); camera.position.z = clamp(camera.position.z, IO.z + 0.25, IO.z + C.D - 0.25);
 }
@@ -617,7 +633,7 @@ export function worldPos(p) { return INT.inside && INT.door ? { x: INT.door.x, y
 export const local = (x, z) => ({ x: IO.x + x, z: IO.z + z });
 export function buildingNear(x, z, r) { let best = null, bd = r; for (const b of CITY.doors || []) { const d = Math.hypot(b.x - x, b.z - z); if (d < bd) { bd = d; best = b; } } return best; }
 export function doorCandidates(px, pz, far = 0, extra) {
-  const out = [];
+  const out = []; if (P.pos.y > 4) return out;
   for (const b of CITY.doors || []) { if (!b.generic) continue; const d = Math.hypot(b.x - px, b.z - pz); if (d > 2.6 + far) continue;
     const ex = extra && extra(b); if (ex) { out.push(Object.assign({ d, x: b.x, z: b.z, ready: d < 2.6 }, ex)); continue; }
     const o = isOpen(b); out.push({ d, x: b.x, z: b.z, ready: d < 2.6, label: b.name, sub: o.ok ? 'Go in' : o.why, disabled: !o.ok, act: () => enterBuilding(b) }); }

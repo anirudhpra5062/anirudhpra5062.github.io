@@ -70,7 +70,9 @@ export function storefront(K, x0, z0, x1, z1) {
   for (let k = 0; k <= 5; k++) { const a = x0 + (x1 - x0) * k / 5, b = z0 + (z1 - z0) * k / 5; for (const z of [z0, z1]) K.box(a - 0.4, 0, z - 0.2, a + 0.4, 4.6, z + 0.2, 'paint', 0xc4bcac, 'paint', false); for (const x of [x0, x1]) K.box(x - 0.2, 0, b - 0.4, x + 0.2, 4.6, b + 0.4, 'paint', 0xc4bcac, 'paint', false); }
   K.box(x0 - 0.6, 4.6, z0 - 0.6, x1 + 0.6, 5, z1 + 0.6, 'steel', 0x9aa4ae, 'steel', false); K.box(x0 - 0.5, 4.5, z0 - 0.5, x1 + 0.5, 4.6, z1 + 0.5, 'lamp', 0xffe2a8, 'lamp', false);
 }
-function raise(K, [kind, H, fac], cx, cz, w, base, r) { SHAPE[kind](K, cx, cz, w, base, H, fac, r); TOWERS.push({ x: cx, z: cz, h: H, w }); }
+// the flat part of a tower's roof you can stand on: [x0, z0, x1, z1, y], or nothing for a spire
+function topOf(kind, cx, cz, w, y, H) { const a = w / 2, q = (x, z, hw, hd, h) => [x - hw, z - hd, x + hw, z + hd, h]; return kind === 'slab' ? q(cx, cz, a, w * 0.41, H) : kind === 'steps' ? q(cx - a * 0.3, cz + a * 0.05, w * 0.275, w * 0.31, H) : kind === 'round' ? q(cx, cz, a * 0.62, a * 0.62, H) : kind === 'twins' ? q(cx - w * 0.29, cz, w * 0.2, w * 0.43, H) : null; }
+function raise(K, [kind, H, fac], cx, cz, w, base, r) { SHAPE[kind](K, cx, cz, w, base, H, fac, r); TOWERS.push({ x: cx, z: cz, h: H, w, kind, base, top: topOf(kind, cx, cz, w, base, H) }); }
 
 // ---------------------------------------------------------------- Uptown: streets and towers north of the playable grid
 export function uptown(K, o) {

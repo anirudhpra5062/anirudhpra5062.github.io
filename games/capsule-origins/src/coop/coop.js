@@ -70,7 +70,7 @@ function takeCard(c) {
   const key = JSON.stringify(look) + m.name + m.suit; if (key !== m.key) { m.key = key; if (!m.mesh) { m.mesh = makeCapsule(look); scene.add(m.mesh); } else dress(m.mesh, look); if (m.tag) { m.mesh.remove(m.tag); m.tag.material.map.dispose(); m.tag.material.dispose(); } m.tag = nameTag(m.masked && m.suit ? m.suit : m.name, '#7affd0'); m.mesh.add(m.tag); }
 }
 const newMate = () => ({ pos: new THREE.Vector3(0, 0, -4000), to: new THREE.Vector3(0, 0, -4000), vel: new THREE.Vector3(), yaw: 0, tyaw: 0, name: 'Friend', powers: {}, origin: 'cosmic', hp: 100, en: 100, down: false, space: '', anim: '', speed: 0, seen: 0, mate: true, state: 'idle', mesh: null, out: { x: 0, z: 0 } });
-const space = () => INT.inside && INT.door ? INT.door.id : '';
+const space = () => INT.inside && INT.door ? INT.door.id + (INT.cur && INT.cur.fl ? '@' + INT.cur.fl : '') : '', bOf = sp => BUILDINGS[String(sp || '').split('@')[0]], flOf = sp => +(String(sp || '').split('@')[1] || 0);
 DUO.here = () => { const m = DUO.mate; return DUO.on && !!m && !m.down && m.space === space() && performance.now() - m.seen < 4000 && m.pos.distanceTo(P.car ? P.car.pos : P.pos) < 140; };
 export const near = (r = 14) => { const m = DUO.mate; return DUO.on && !!m && m.space === space() && m.pos.distanceTo(P.car ? P.car.pos : P.pos) < r; };
 
@@ -80,7 +80,7 @@ function pose() {
 }
 const G = () => C.main.G;
 function takePose(q) {
-  const m = DUO.mate; if (!m || !Array.isArray(q)) return; m.seen = performance.now(); const sp = String(q[8] || '').slice(0, 24), jump = sp !== m.space || Math.hypot(num(q[0]) - m.pos.x, num(q[2]) - m.pos.z) > 25; m.space = sp; m.to.set(num(q[0]), num(q[1]), num(q[2])); m.tyaw = num(q[3]); m.speed = num(q[4]); m.anim = String(q[5]).slice(0, 10); m.hp = clamp(num(q[6]), 0, 100); m.en = clamp(num(q[7]), 0, 100); const f = q[9] | 0; m.down = !!(f & 1); m.ward = !!(f & 2); m.run = !!(f & 4); m.away = !!(f & 8); m.ride = !!(f & 16); m.holdE = !!(f & 32); m.hoop = !!(f & 128);
+  const m = DUO.mate; if (!m || !Array.isArray(q)) return; m.seen = performance.now(); const sp = String(q[8] || '').slice(0, 30), jump = sp !== m.space || Math.hypot(num(q[0]) - m.pos.x, num(q[2]) - m.pos.z) > 25; m.space = sp; m.to.set(num(q[0]), num(q[1]), num(q[2])); m.tyaw = num(q[3]); m.speed = num(q[4]); m.anim = String(q[5]).slice(0, 10); m.hp = clamp(num(q[6]), 0, 100); m.en = clamp(num(q[7]), 0, 100); const f = q[9] | 0; m.down = !!(f & 1); m.ward = !!(f & 2); m.run = !!(f & 4); m.away = !!(f & 8); m.ride = !!(f & 16); m.holdE = !!(f & 32); m.hoop = !!(f & 128);
   if (jump) { m.pos.copy(m.to); m.yaw = m.tyaw; } const x = Array.isArray(q[10]) ? q[10] : null, inCar = x && typeof x[0] === 'string';
   if (inCar) { const k = x[0] + num(x[1]); if (m.carKey !== k) { dropCar(m); m.carKey = k; const v = buildVehicle(MODEL[x[0]] || MODEL.brisa_terra, { color: num(x[1]) & 0xffffff, driver: true }); m.car = v.m; scene.add(m.car); } } else dropCar(m); m.out = x && !inCar ? { x: num(x[0]), z: num(x[1]) } : { x: m.to.x, z: m.to.z };
 }
@@ -217,9 +217,9 @@ let waking = false; async function wake() { if (waking) return; waking = true; P
 export function beside(quiet) { const m = DUO.mate; if (!m) return; const o = m.space ? m.out : m.pos; if (m.space === space()) placePlayer(m.pos.x + 1.3, m.pos.z + 0.9, m.yaw); else { if (INT.inside) evict(); placePlayer(o.x + 1.4, o.z + 1, m.yaw); } if (!quiet) play.whoosh(); }
 let going = false; export async function goTo() {
   const m = DUO.mate; if (going || !m || INT.busy || UI.dlg || UI.open || UI.cine || P.hoop || LAW.jail || C.down || EV.t >= 0 || G().busy() ) return; if (LAW.state !== 'clear') return toast('Not with the police behind you.', 'red', 2500); if (near(12)) return toast(`${m.name} is right there.`, '', 2000); going = true;
-  try { if (P.car) C.main.exitCar(); const b = m.space && BUILDINGS[m.space]; if (b && m.space !== space() && m.space !== 'pad') await follow(b); else { await fade(true); beside(); await fade(false); } } finally { going = false; }
+  try { if (P.car) C.main.exitCar(); const b = m.space && bOf(m.space); if (b && m.space !== space() && m.space !== 'pad') await follow(b); else { await fade(true); beside(); await fade(false); } } finally { going = false; }
 }
-async function follow(b) { if (b.id === 'home') { if (INT.inside) evict(); await LIFE.enterHome({ at: [1.4, 5, 0], wake: 1, visit: 1 }); const m = DUO.mate; if (m && m.space === 'home') placePlayer(m.pos.x + 1, m.pos.z + 0.8, m.yaw); return; } const run = DUO.guest && C.run && C.run.b === b.id; if (INT.inside) evict(); await enterBuilding(b, run ? { scenario: { visit: 1 }, empty: true, silent: true } : { silent: true }); const m = DUO.mate; if (m && m.space === b.id) placePlayer(m.pos.x + 1.2, m.pos.z - 0.6, 0); }
+async function follow(b) { if (b.id === 'home') { if (INT.inside) evict(); await LIFE.enterHome({ at: [1.4, 5, 0], wake: 1, visit: 1 }); const m = DUO.mate; if (m && m.space === 'home') placePlayer(m.pos.x + 1, m.pos.z + 0.8, m.yaw); return; } const run = DUO.guest && C.run && C.run.b === b.id; if (INT.inside) evict(); await enterBuilding(b, run ? { scenario: { visit: 1 }, empty: true, silent: true } : { silent: true, floor: flOf(DUO.mate && DUO.mate.space), stairs: flOf(DUO.mate && DUO.mate.space) !== 0 }); const m = DUO.mate; if (m && m.space === space()) placePlayer(m.pos.x + 1.2, m.pos.z - 0.6, 0); }
 DUO.door = b => DUO.guest && C.run && C.run.b === b.id ? { label: `Go in with ${DUO.mate.name}`, sub: 'They\'re inside. So is the emergency', act: () => follow(b) } : null;
 // a story mission brings both of you
 DUO.mission = (id, on) => { C.mission = on ? id : null; if (DUO.on && DUO.host) { send({ t: 'mission', id, on: !!on }); lastState = ''; if (on) tally('missions'); } };
@@ -266,7 +266,7 @@ DUO.todo = () => [...C.goals, ...(s().flags.eventDone ? [] : LIFE.pathGoals ? LI
 
 // ================================================================ on screen
 export function hud() { const el = $('duo'); if (!el) return; const m = DUO.mate; document.body.classList.toggle('duo', DUO.on); if (!DUO.on || !m) { const t = { opening: 'Opening your world…', waiting: `Waiting for a friend · <b>${C.code}</b>`, lost: 'Reconnecting…' }[C.state] || ''; el.classList.toggle('show', !!t); if (el._h !== t) el.innerHTML = el._h = t; for (const f of C.every) if (f.panel) f.panel(); return; }
-  const far = m.pos.distanceTo(P.car ? P.car.pos : P.pos), sec = performance.now() - m.seen, st = sec > 3500 ? 'one moment…' : m.down ? 'DOWN' : m.space !== space() ? m.space ? 'inside ' + ((BUILDINGS[m.space] || {}).name || 'a building') : 'outside' : m.away ? 'busy' : far > 12 ? Math.round(far) + ' m' : 'with you', c = ORIGINS[m.origin].css;
+  const far = m.pos.distanceTo(P.car ? P.car.pos : P.pos), sec = performance.now() - m.seen, st = sec > 3500 ? 'one moment…' : m.down ? 'DOWN' : m.space !== space() ? m.space ? 'inside ' + ((bOf(m.space) || {}).name || 'a building') : 'outside' : m.away ? 'busy' : far > 12 ? Math.round(far) + ' m' : 'with you', c = ORIGINS[m.origin].css;
   const h = `<b style="color:${m.awake ? c : '#dfe6f4'}">${m.masked && m.suit ? m.suit : m.name}</b><small class="${m.down ? 'red' : ''}">${st}</small><div class="bar"><div style="width:${Math.round(m.hp)}%"></div></div>${m.awake ? `<div class="bar e"><div style="width:${Math.round(m.en / 4) * 4}%;background:${c}"></div></div>` : ''}${C.down ? `<small class="red">You're down · ${Math.ceil(C.down.t)}</small>` : ''}`; if (el._h !== h) { el.innerHTML = h; el._h = h; } el.classList.add('show'); }
 
 // ================================================================ every frame, whatever else is on screen

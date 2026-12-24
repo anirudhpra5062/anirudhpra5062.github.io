@@ -215,6 +215,7 @@ const BLOCKS = {
       if (r() < 0.6) parkedCar(ctx, hx + 8.3, side === 'n' ? z0 + 3 : z0 + B - 3, Math.PI / 2 * (side === 'n' ? 1 : -1) + Math.PI / 2);
       K.box(hx - 0.1, 0, z0 + 26, hx + 13.4, 1.4, z0 + 26.12, 'paint', 0xd8d0c0, 'paint', true);
       if (r() < 0.8) ctx.trees.push([hx + 2, side === 'n' ? z0 + 3 : z0 + B - 3, 0.7 + r() * 0.4]);
+      if (!isHome) (CITY.houses || (CITY.houses = [])).push({ x: hx + 4.9, z: fz, nz: out, i, j });
       if (isHome) { CITY.homeDoor = { x: hx + 4.9, z: fz - 1 }; LOC.home.x = hx + 4.9; LOC.home.z = fz - 1.2; sign('42', hx + 6.5, 2.4, fz - 0.15, Math.PI, 0.7, 0.35, '#fff', '#222', false); }
     }
     scatterTrees(ctx, 4, 4, (x, z) => Math.abs(z - (z0 + 26)) > 6);
