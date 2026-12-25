@@ -8,6 +8,7 @@ import { UI } from '../ui/ui.js';
 import { DUO } from '../coop/link.js';
 
 export const ACTORS = [];
+export const HIT = { k: '' };   // what kind of blow is landing right now: a power's id, 'fist', 'ally', 'arena'
 export function spawnActor(o) {
   const mesh = makeCapsule(o.look || {}); scene.add(mesh);
   const a = Object.assign({ mesh, pos: new THREE.Vector3(o.x, 0, o.z), vel: new THREE.Vector3(), yaw: o.yaw || 0, goal: null, speed: 3.5, state: 'idle', hp: o.hp || 100, maxHp: o.hp || 100, team: 'civ', anim: null, t: 0, stun: 0 }, o);
@@ -43,7 +44,7 @@ export function updateActors(dt, t, player) {
 export function hitActor(a, dmg, from, force = 6) {
   if (a.state === 'down' || a.invuln) return false;
   if (a.net) { DUO.hit(a, dmg, from, force); a.hp = Math.max(1, a.hp - dmg); return true; }   // theirs to keep: the host decides what it does
-  if (DUO.landed(a, dmg)) return false; a.hp -= dmg; a.stun = Math.max(a.stun, 0.5); const dx = a.pos.x - from.x, dz = a.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
+  if (DUO.landed(a, dmg)) return false; if (a.guardF) { const k = a.guardF(dmg, HIT.k, from); if (!(k > 0)) { a.stun = Math.min(a.stun, 0.1); return false; } force *= Math.min(1, k / dmg); dmg = k; } a.hp -= dmg; a.stun = Math.max(a.stun, 0.5); const dx = a.pos.x - from.x, dz = a.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
   a.vel.x = dx / d * force; a.vel.z = dz / d * force; a.vel.y = Math.min(8, force * 0.5); a.knock = true;
   if (a.hp <= 0) { a.state = 'down'; a.goal = null; if (a.onDown) a.onDown(a); }
   return true;

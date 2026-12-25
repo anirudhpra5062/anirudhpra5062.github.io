@@ -7,7 +7,7 @@ import { input, down, pressed, lock } from '../engine/input.js';
 import { play } from '../engine/audio.js';
 import { S, ORIGINS, POWERS, PEOPLE, SAVE_KEY, newSave, think, hood, rel, flag } from '../game/state.js';
 import { P, CAM, hurt, placePlayer } from '../game/player.js';
-import { ACTORS, hitActor } from '../game/actors.js';
+import { ACTORS, hitActor, HIT } from '../game/actors.js';
 import { makeCapsule, animCapsule, dress, nameTag } from '../game/capsule.js';
 import { buildVehicle, MODEL } from '../game/vehicles.js';
 import { PW, tier, use, applyMods, remoteFx } from '../game/powers.js';
@@ -42,7 +42,7 @@ export const ME = (() => { const m = store.get(ME_KEY, null) || { id: newCode(12
 export const saveMe = () => store.set(ME_KEY, ME);
 
 // ================================================================ which parts of a save belong to the world, and which to a person
-const WORLD = ['rel', 'done', 'news', 'feed', 'approval', 'op', 'hood', 'saga', 'chapter', 'story', 'ending', 'agents', 'emerg', 'bld', 'rescued', 'lastRescue', 'duo'];
+const WORLD = ['rel', 'done', 'news', 'feed', 'approval', 'op', 'hood', 'saga', 'riv', 'chapter', 'story', 'ending', 'agents', 'emerg', 'bld', 'rescued', 'lastRescue', 'duo'];
 const MINE = ['awakened', 'carKeys', 'civHurt', 'control', 'fireTrained', 'fixedOrigin', 'momSatUp', 'revealed_viral', 'revealed_chosen', 'deescalate', 'rescuer10'];
 const HERO = ['seed', 'name', 'hoodie', 'eyes', 'origin', 'start', 'path', 'life', 'powers', 'stats', 'suit', 'money', 'energy', 'hp', 'heat', 'idRisk', 'revealed', 'publicName', 'journal', 'choices', 'deeds', 'home', 'plus', 'carry', 'past'];
 const NOT = new Set([...WORLD, 'day', 'hour', 'flags', 'pos', 'inHome', 'inPad', 'msgs', 'playT', 'v', 'suitOn', 'law']);
@@ -174,15 +174,17 @@ function promptsFor() {
 export function asMate(f) { const sc = s(), m = DUO.mate, was = sc.powers, en = PW.energy; sc.powers = m.powers; DUO.acting = true; try { return f(); } finally { sc.powers = was; PW.energy = en; DUO.acting = false; } }
 function state() {
   const g = todo().filter(i => !i.done).slice(0, 4).map(i => { const a = typeof i.at === 'string' ? LOC[i.at] : i.at; return [String(i.t).slice(0, 160), a && a.x != null ? r2(a.x) : null, a && a.x != null ? r2(a.z) : null, a && a.name || '']; }), run = SCN.run && !SCN.run.over ? SCN.run : null;
-  const o = { t: 'u', p: promptsFor(), g, k: UI.markers.filter(m => m.on && !/^duo/.test(m.id)).slice(0, 12).map(m => [String(m.id), r2(m.x), r2(m.z), m.col || '#ffc84a']), b: DUO.bar || null, m: C.mission, em: EM.cur ? { t: EM.cur.title, x: r2(EM.cur.x), z: r2(EM.cur.z), b: EM.cur.building ? EM.cur.building.id : '' } : null, r: run && run.go ? { b: INT.door.id, s: r2(run.C.smoke), pw: r2(run.C.power), h: $('scen').innerText.split('\n').filter(Boolean).slice(0, 14), sol: run.solids.map(q => [q.x0, q.y0, q.z0, q.x1, q.y1, q.z1].map(r2)) } : null, wx: WEATHER.state, home: space() };
+  const o = { t: 'u', p: promptsFor(), g, k: UI.markers.filter(m => m.on && !/^duo/.test(m.id)).slice(0, 12).map(m => [String(m.id), r2(m.x), r2(m.z), m.col || '#ffc84a']), b: DUO.bar || null, m: C.mission, em: EM.cur ? { t: EM.cur.title, x: r2(EM.cur.x), z: r2(EM.cur.z), b: EM.cur.building ? EM.cur.building.id : '' } : null, r: run && run.go ? { b: INT.door.id, s: r2(run.C.smoke), pw: r2(run.C.power), h: $('scen').innerText.split('\n').filter(Boolean).slice(0, 14), sol: run.solids.map(q => [q.x0, q.y0, q.z0, q.x1, q.y1, q.z1].map(r2)) } : null, wx: WEATHER.state, home: space(), ar: M.arena ? { y: M.y, x: r2(M.arena.x), z: r2(M.arena.z), s: (M.arena.solids || []).map(q => [q.x0, q.y0, q.z0, q.x1, q.y1, q.z1].map(r2)) } : null };
   const j = JSON.stringify(o); if (j === lastState) return; lastState = j; send(o);
 }
 let solids = [], solKey = '';
+// a fight somewhere high up: the partner's game needs the same floor to stand on
+let arS = [], arK = '', homeT = 0; function arena(a) { if (!a && C.ar) homeT = 0.9; const k = a ? JSON.stringify(a) : ''; if (k === arK) return; arK = k; arS.forEach(removeSolid); arS = []; C.ar = a ? { y: num(a.y), x: num(a.x), z: num(a.z) } : null; DUO.y = C.ar ? C.ar.y : 0; if (a) for (const q of (Array.isArray(a.s) ? a.s : []).slice(0, 80)) if (Array.isArray(q) && q.length === 6) arS.push(addSolid(...q.map(num))); }
 hear('u', m => {
   if (!DUO.guest) return; C.prompts = (Array.isArray(m.p) ? m.p : []).slice(0, 60).map(q => ({ k: String(q[0]).slice(0, 120), x: num(q[1]), z: num(q[2]), r: clamp(num(q[3]), 0.5, 8), label: clean(q[4]), sub: clean(q[5]), hold: num(q[6]) ? clamp(num(q[6]) * LIFE.perk.hold(), 0.3, 12) : 0, disabled: !!q[7] }));
   C.goals = (Array.isArray(m.g) ? m.g : []).slice(0, 5).map(q => ({ t: clean(q[0]), at: q[1] == null ? null : { x: num(q[1]), z: num(q[2]), name: clean(q[3]) || 'Here' } }));
   const ks = (Array.isArray(m.k) ? m.k : []).slice(0, 12).map(q => 'h_' + String(q[0]).replace(/\W/g, '')); for (const o of C.marks) if (!ks.includes(o)) unmark(o); (Array.isArray(m.k) ? m.k : []).slice(0, 12).forEach((q, i) => marker(ks[i], num(q[1]), num(q[2]), /^#[0-9a-f]{6}$/i.test(q[3]) ? q[3] : '#ffc84a')); C.marks = ks;
-  const b = m.b; DUO.setTop(b ? clean(b[0]) : '', b ? clean(b[1]) : '', b && b[2] != null ? num(b[2]) : null, b && b[3]); C.mission = m.m || null; C.em = m.em || null; C.run = m.r || null; if (typeof m.wx === 'string' && m.wx !== WEATHER.state) WEATHER.forced = WEATHER.state = ['clear', 'cloudy', 'overcast', 'drizzle', 'rain', 'storm', 'fog'].includes(m.wx) ? m.wx : 'clear';
+  const b = m.b; DUO.setTop(b ? clean(b[0]) : '', b ? clean(b[1]) : '', b && b[2] != null ? num(b[2]) : null, b && b[3]); C.mission = m.m || null; C.em = m.em || null; C.run = m.r || null; arena(m.ar); if (typeof m.wx === 'string' && m.wx !== WEATHER.state) WEATHER.forced = WEATHER.state = ['clear', 'cloudy', 'overcast', 'drizzle', 'rain', 'storm', 'fog'].includes(m.wx) ? m.wx : 'clear';
   const r = m.r, on = r && space() === r.b, key = on ? JSON.stringify(r.sol) : ''; if (key !== solKey) { solKey = key; for (const q of solids) removeSolid(q); solids = on && Array.isArray(r.sol) ? r.sol.slice(0, 80).map(q => addSolid(...q.slice(0, 6).map(num))).filter(Boolean) : []; } if (on && INT.cur) { INT.cur.smoke = clamp(num(r.s), 0, 1); INT.cur.power = clamp(num(r.pw), 0, 1); }
   const el = $('scen'); if (on) { const h = `<h3>${clean((r.h || [])[0])}</h3>` + (r.h || []).slice(1, 14).map(q => `<div>${clean(q)}</div>`).join(''); if (el._h !== h) { el.innerHTML = h; el._h = h; } } el.classList.toggle('show', !!on); document.body.classList.toggle('scen', !!on);
 });
@@ -193,7 +195,7 @@ hear('act', m => { if (!DUO.host) return; promptsFor(); const o = acts.get(m.k);
 
 // ---- hits, powers and harm travel to whoever they belong to
 DUO.hit = (a, dmg, from, force) => { send({ t: 'hit', id: a.net, d: r2(dmg), x: r2(from.x), z: r2(from.z), f: r2(force), pw: performance.now() - (PW.lastAt || 0) < 400 ? PW.last : '' }); };
-hear('hit', m => { if (!DUO.host) return; const a = MI.whose(num(m.id)); if (!a || a.hidden) return; DUO.byMate = true; hitActor(a, clamp(num(m.d), 0, 160), { x: num(m.x), z: num(m.z) }, clamp(num(m.f), 0, 40)); DUO.byMate = false; if (m.pw === 'shock' && !a.invuln) a.stun = Math.max(a.stun, 1.8); });
+hear('hit', m => { if (!DUO.host) return; const a = MI.whose(num(m.id)); if (!a || a.hidden) return; DUO.byMate = true; HIT.k = typeof m.pw === 'string' && m.pw ? m.pw : 'fist'; hitActor(a, clamp(num(m.d), 0, 160), { x: num(m.x), z: num(m.z) }, clamp(num(m.f), 0, 40)); DUO.byMate = false; HIT.k = ''; if (m.pw === 'shock' && !a.invuln) a.stun = Math.max(a.stun, 1.8); });
 let grabT = 0; DUO.grab = a => { if (performance.now() < grabT) return; grabT = performance.now() + 70; send({ t: 'grab', id: a.net, p: a.pos.toArray().map(r2) }); };
 hear('grab', m => { if (!DUO.host) return; const a = MI.whose(num(m.id)); if (!a || a.invuln || a.boss || a.state === 'down' || !Array.isArray(m.p)) return; const [x, y, z] = m.p.map(num); if (Math.hypot(x - a.pos.x, z - a.pos.z) > 12) return; a.pos.set(x, clamp(y, 0, 60), z); a.vel.set(0, 0, 0); a.stun = Math.max(a.stun, 0.4); });
 DUO.harm = (n, k) => send({ t: 'hurt', n: r2(n), k: k ? 1 : 0 });
@@ -214,7 +216,7 @@ function stepDown(dt) { const d = C.down; if (!d) return; d.t -= dt; P.locked = 
 let waking = false; async function wake() { if (waking) return; waking = true; P.hp = 1; await fade(true); P.hp = 65; if (INT.inside && DUO.mate && DUO.mate.space !== space()) evict(); beside(true); await fade(false); toast('You come round. It isn\'t over.', 'red', 3500); waking = false; } DUO.wake = wake;
 
 // ================================================================ getting to each other
-export function beside(quiet) { const m = DUO.mate; if (!m) return; const o = m.space ? m.out : m.pos; if (m.space === space()) placePlayer(m.pos.x + 1.3, m.pos.z + 0.9, m.yaw); else { if (INT.inside) evict(); placePlayer(o.x + 1.4, o.z + 1, m.yaw); } if (!quiet) play.whoosh(); }
+export function beside(quiet) { const m = DUO.mate; if (!m) return; const o = m.space ? m.out : m.pos; if (m.space === space()) placePlayer(m.pos.x + 1.3, m.pos.z + 0.9, m.yaw, C.ar && C.ar.y ? C.ar.y + 0.3 : null); else { if (INT.inside) evict(); placePlayer(o.x + 1.4, o.z + 1, m.yaw); } if (!quiet) play.whoosh(); }
 let going = false; export async function goTo() {
   const m = DUO.mate; if (going || !m || INT.busy || UI.dlg || UI.open || UI.cine || P.hoop || LAW.jail || C.down || EV.t >= 0 || G().busy() ) return; if (LAW.state !== 'clear') return toast('Not with the police behind you.', 'red', 2500); if (near(12)) return toast(`${m.name} is right there.`, '', 2000); going = true;
   try { if (P.car) C.main.exitCar(); const b = m.space && bOf(m.space); if (b && m.space !== space() && m.space !== 'pad') await follow(b); else { await fade(true); beside(); await fade(false); } } finally { going = false; }
@@ -276,7 +278,7 @@ export function tick(dt, t) {
   if ((tp -= dt) < 0) { tp = 0.07 * slow; send({ t: 'p', p: pose() }); }
   if ((tc -= dt) < 0) { tc = 0.6; const c = cardOf(), j = JSON.stringify(c); if (j !== cardKey) { cardKey = j; send({ t: 'card', c }); } }
   if (DUO.host) { if ((tf -= dt) < 0) { tf = 0.085 * slow; frame(); } if ((ts -= dt) < 0) { ts = 0.25 * slow; state(); } if ((tw -= dt) < 0) { tw = 1.6; pushWorld(); } filmTick(dt); }
-  else { MI.stepPeople(dt); MI.stepThings(dt, t); called(dt); eventDue(); if ((tk -= dt) < 0) { tk = 20; keepHero(); } if ((app -= dt) < 0) { app = 2; if (lastApproval != null && Math.abs(sc.approval - lastApproval) > 0.01) { send({ t: 'did', f: 'ok', a: ['', r2(sc.approval - lastApproval)] }); lastApproval = sc.approval; } } if (C.mission && !UI.dlg && !going && m0() ) { going = true; (async () => { try { await fade(true); beside(true); await fade(false); } finally { going = false; } })(); }
+  else { if (homeT > 0 && (homeT -= dt) <= 0 && DUO.mate && !going) { const m = DUO.mate; if (m.space !== space() || m.pos.distanceTo(P.pos) > 24) { going = true; (async () => { try { await fade(true); beside(true); await fade(false); } finally { going = false; } })(); } } if (C.ar && C.ar.y && P.pos.y < C.ar.y - 5) { placePlayer(C.ar.x, C.ar.z, P.yaw, C.ar.y + 0.4); P.hp = Math.max(1, P.hp - 12); } MI.stepPeople(dt); MI.stepThings(dt, t); called(dt); eventDue(); if ((tk -= dt) < 0) { tk = 20; keepHero(); } if ((app -= dt) < 0) { app = 2; if (lastApproval != null && Math.abs(sc.approval - lastApproval) > 0.01) { send({ t: 'did', f: 'ok', a: ['', r2(sc.approval - lastApproval)] }); lastApproval = sc.approval; } } if (C.mission && !UI.dlg && !going && m0() ) { going = true; (async () => { try { await fade(true); beside(true); await fade(false); } finally { going = false; } })(); }
     if (C.run && space() === C.run.b) { if (pressed('KeyF')) send({ t: 'fist' }); if (sc.powers.tk && (down('KeyQ') || down('Mouse2'))) DUO.power('tk', 1, P.pos); if (!P.onGround) fall += dt; else { if (fall > 0.5 && sc.powers.leap) DUO.power('leap', 1, P.pos); fall = 0; } } }
   stepDown(dt); if ((th -= dt) < 0) { th = 0.2; hud(); const m = DUO.mate; if (m) { const o = m.space ? m.out : m.pos; if (m.space !== space() || m.pos.distanceTo(P.car ? P.car.pos : P.pos) > 9) marker('duo', o.x, o.z, m.down ? '#ff5a4a' : '#7affd0'); else unmark('duo'); } }
   if (!UI.dlg && !UI.open && !PH.open && !UI.cine && !look && pressed('KeyJ')) goTo(); else if (look && look.o.length < 2 && pressed('KeyJ')) goTo();

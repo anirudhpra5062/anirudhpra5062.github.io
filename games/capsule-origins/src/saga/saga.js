@@ -21,6 +21,7 @@ import { BEATS, CALLBACKS, order, look, side } from './beats.js';
 import { updateStreets } from './streets.js';
 import { FINALES, pickFinale } from './finales.js';
 import { pickEnding, epilogue, summary, record, gallery, ENDINGS } from './endings.js';
+import * as RI from '../rivals/rivals.js';
 import { sg, team, word, lives, op, hoodsLow } from './world.js';
 
 const s = () => S.cur; let wait = 10, cbT = 5, walker = null, orbs = [], busy = false;
@@ -32,8 +33,8 @@ const title = B => typeof B.t === 'function' ? B.t() : B.t;
 
 // ---------------------------------------------------------------- goals for the list, the arrow and the map
 export function goals() {
-  if (!s().saga || !live6()) return s().story >= 6 ? [{ t: 'The city is yours to live in.' }] : []; const g = setup(), out = [];
-  if (g.finale && !g.act) out.push({ t: FINALES[g.finale].name, at: { ...finaleAt(), name: FINALES[g.finale].name } });
+  if (!s().saga || !live6()) return s().story >= 6 ? [{ t: 'The city is yours to live in.' }] : []; const g = setup(), out = []; out.push(...RI.goals());
+  if (out.length) return out; if (g.finale && !g.act) out.push({ t: FINALES[g.finale].name, at: { ...finaleAt(), name: FINALES[g.finale].name } });
   else { const id = cur(); if (id && g.told === id) { const B = BEATS[id]; if (B.multi) for (const o of B.multi()) out.push({ t: o.t, at: { x: o.at.x, z: o.at.z, name: PEOPLE[o.id].name } }); else { const a = startAt(B); out.push({ t: title(B), at: { x: a.x, z: a.z, name: title(B) } }); } } }
   if (g.sig.length && g.sig.length < 5) { const q = SIG.findIndex((_, i) => !g.sig.includes(i)); out.push({ t: `Something is humming near ${SIG[q].n} (${g.sig.length}/5)`, at: { ...SIG[q].at(), name: 'The hum' } }); } return out;
 }
@@ -54,8 +55,8 @@ async function hear(i) { const g = sg(); await new Promise(r => openPanel(`<h2>T
 export function candidates(px, pz, far = 0) {
   const out = []; if (!s().saga || M.on || busy || INT.inside || P.car) return out; setup(); const add = (a, r, label, sub2, act, o) => { const d = Math.hypot(a.x - px, a.z - pz); if (d < r + far) out.push({ d: d - 1.5, x: a.x, z: a.z, ready: d < r, label, sub: sub2, act, ...o }); };
   if (EM.cur && has('deescalate') && ['robbery', 'mugging'].includes(EM.cur.kind)) { const a = EM.cur.actors.find(q => q.team === 'bad' && q.state !== 'down' && !q.hidden && dist(q.pos, P.pos) < 4.5); if (a) out.push({ d: -4, x: a.pos.x, z: a.pos.z, ready: true, label: 'Talk them down', sub: 'Hold E', hold: 1.8, act: () => { if (Math.random() < 0.7) { a.state = 'down'; a.goal = null; track('talkedDown', 0.34); toast(pick(['"…I don\'t even like doing this." They sit down.', '"You\'re the first person who asked." They put it on the ground.', 'Four seconds. They take the way out.']), 'gold', 3500); } else { toast('"Shut UP!" Not this one.', 'red', 2200); a.stun = 0.5; } } }); }
-  if (!live6()) return out; const g = sg(), hot = LAW.state !== 'clear', x = { disabled: hot };
-  if (g.finale && !g.act) add(finaleAt(), 3, hot ? 'Lose the police first' : FINALES[g.finale].name, hot ? '' : 'The last night. You can\'t come back from this one the same', () => { last(); }, x);
+  const g = sg(), hot = LAW.state !== 'clear', x = { disabled: hot }; RI.candidates(add, hot); if (!live6()) return out;
+  if (g.finale && !g.act && !RI.DBG.RV().told) add(finaleAt(), 3, hot ? 'Lose the police first' : FINALES[g.finale].name, hot ? '' : 'The last night. You can\'t come back from this one the same', () => { last(); }, x);
   else { const id = cur(); if (id && g.told === id) { const B = BEATS[id]; if (B.multi) for (const o of B.multi()) add(o.at, 2.6, hot ? 'Lose the police first' : o.t, hot ? '' : 'Going to one means not going to the others', () => { begin(id, o.id); }, x); else add(startAt(B), 3, hot ? 'Lose the police first' : title(B), hot ? '' : 'Story', () => { begin(id); }, x); } }
   SIG.forEach((q, i) => { if (!g.sig.includes(i)) add(q.at(), 2.4, 'Listen', 'Something is humming', () => hear(i)); }); return out;
 }
@@ -66,15 +67,18 @@ async function begin(id, arg) {
 }
 function chapterCard(id) { const next = cur(); if (id === 'sable') toast('<b>CHAPTER 3</b><br>' + { gov: 'The badge', free: 'Answering to nobody', double: 'Both sides of the desk', quiet: 'Trying to go home' }[sg().route], 'gold', 7000); }
 
+RI.setup({ sigs: SIG, run: async (k, fn) => { if (busy || M.on) return; busy = true; try { await dressed(); P.hp = 100; for (const q of Object.keys(LIFE.people)) { LIFE.people[q].busy = true; LIFE.people[q].hidden = true; } await mission(k, fn); wait = 12; } finally { busy = false; } } });
+
 // ---------------------------------------------------------------- every frame
 export function updateSaga(dt, t) {
   const sc = s(); if (!sc || !sc.saga) return; updateStreets(dt); if (M.on) { stepStage(dt, t); signals(dt, t); return; } if (busy || !sc.flags.awakened || LAW.jail) return; const g = setup();
   if (sc.carry && !sc.powers[sc.carry]) { grant(sc.carry, true); if (sc.past && sc.past.suit) { sc.suit = { ...sc.past.suit }; } flag('suitUnlocked'); setTimeout(() => toast(`Your body remembers something it never learned: <b>${POWERS[sc.carry].name}</b>. ${POWERS[sc.carry].desc}`, 'gold', 10000), 3500); }
-  people(dt); signals(dt, t); if (sc.story < 3 || INT.inside || UI.cine) return; comeback(dt); if (!live6()) return;
+  people(dt); signals(dt, t); RI.tick(dt, t); if (sc.story < 3 || INT.inside || UI.cine) return; comeback(dt); if (!live6()) return;
   if (!EM.cur) EM.nextT -= dt * 0.15 * hoodsLow();   // streets you lost keep having trouble
   if (EM.cur || LAW.state !== 'clear') return; if (wait > 0) { wait -= dt; return; }
-  if (g.finale) { if (!g.act && g.toldF !== g.finale) { g.toldF = g.finale; const F = FINALES[g.finale], m = F.msg(); msg(m[0], m[1]); toast(`<b>${m[0]}</b><br>${m[1]}`, 'red', 14000); journal('This is the last night of something. I can feel it.'); } return; }
-  const id = cur(); if (!id) { g.finale = pickFinale(); toast('<b>CHAPTER 4</b><br>The city you made', 'gold', 7000); wait = 9; return; }
+  RI.expire(); if (RI.DBG.RV().told) return;
+  if (g.finale) { if (!g.act && g.finale !== 'rival' && RI.before()) return; if (!g.act && g.toldF !== g.finale) { g.toldF = g.finale; const F = FINALES[g.finale], m = F.msg(); msg(m[0], m[1]); toast(`<b>${m[0]}</b><br>${m[1]}`, 'red', 14000); journal('This is the last night of something. I can feel it.'); } return; }
+  const id = cur(); if (g.told !== id || !id) { if (RI.due(!id)) return; } if (!id) { g.finale = pickFinale(); toast('<b>CHAPTER 4</b><br>The city you made', 'gold', 7000); wait = 9; return; }
   if (g.told !== id) { g.told = id; g.due = sc.day + (BEATS[id].days || 2); const m = BEATS[id].msg(); msg(m[0], m[1]); toast(`<b>${m[0]}</b><br>${m[1]}`, 'gold', 11000); play.ping(); }
   else if (BEATS[id].miss && sc.day > g.due) { BEATS[id].miss(); track('missed'); g.done[id] = 'miss'; g.told = null; wait = 8; toast('You didn\'t go. It happened without you.', 'red', 6000); chapterCard(id); }
 }

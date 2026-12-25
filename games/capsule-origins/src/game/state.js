@@ -61,7 +61,7 @@ export function newSave(opts) {
     rel, flags: opts.start && ORIGINS[opts.origin] ? { fixedOrigin: true } : {}, done: {}, powers: {}, heat: 0, idRisk: 0, approval: 0, revealed: false, publicName: null,
     suit: { made: false, name: '', suit1: 0x1a2a6a, suit2: 0x111111, mask: 0x111111, accent: 0xffc84a, accentCss: '#ffc84a', emblem: '★', cape: false }, suitOn: false,
     news: [], feed: [], msgs: [], journal: [], choices: [], chapter: 1, story: 0, pos: null, emerg: { done: 0, failed: 0 }, agents: 0, ending: null, playT: 0,
-    deeds: {}, op: { police: 0, gov: 0, science: 0, press: 0, under: 0, powered: 0 }, hood: {}, saga: {}, home: newHome(), plus: opts.plus || 0, carry: opts.carry || null, past: opts.past || null,
+    deeds: {}, op: { police: 0, gov: 0, science: 0, press: 0, under: 0, powered: 0 }, hood: {}, saga: {}, riv: {}, home: newHome(), plus: opts.plus || 0, carry: opts.carry || null, past: opts.past || null,
   };
 }
 export const S = { cur: null };

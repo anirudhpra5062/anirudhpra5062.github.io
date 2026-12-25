@@ -37,9 +37,9 @@ export function updatePlayer(dt, t) {
     P.vel.lerp(tmp, Math.min(1, dt * 3));
     if (pressed('KeyX')) { P.flying = false; }
   } else {
-    const base = P.run ? 7.2 : 4.2, sp = base * (P.runK || 1) * (P.run ? M.speed : 1), acc = P.onGround ? 14 : 4;
+    const base = P.run ? 7.2 : 4.2, sp = base * (P.runK || 1) * (P.slowK || 1) * (P.run ? M.speed : 1), acc = P.onGround ? 14 : 4;
     P.vel.x = lerp(P.vel.x, mv.x * sp, Math.min(1, dt * acc)); P.vel.z = lerp(P.vel.z, mv.z * sp, Math.min(1, dt * acc));
-    P.vel.y -= 22 * dt;
+    P.vel.y -= 22 * (P.grav || 1) * dt;
     if (P.onGround && pressed('Space') && !P.locked && !M.leapCharge) { P.vel.y = 7 * M.jump * (P.jumpK || 1); P.onGround = false; P.jumpT = t; }
     if (M.leapCharge && P.onGround && !P.locked) { if (down('Space')) P.chargeT = Math.min(1, P.chargeT + dt * 0.9); else if (P.chargeT > 0) { P.vel.y = 7 + P.chargeT * M.leapCharge; P.vel.x *= 1 + P.chargeT; P.vel.z *= 1 + P.chargeT; P.onGround = false; P.chargeT = 0; P.leapt = true; } }
     // floaty jumps, glide, hover: hold Space while falling

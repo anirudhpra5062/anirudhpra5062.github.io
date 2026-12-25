@@ -174,3 +174,6 @@ body.pad #keys{max-width:520px}
 
 body.seated #prompt{top:auto;bottom:18px;font-size:12px;padding:6px 14px;opacity:.85}
 body.seated #prompt kbd{animation:none}
+
+.riv{display:flex;gap:10px;background:#141a2a;border-radius:12px;padding:10px 12px;margin-bottom:9px;border-left:4px solid var(--hue)}.riv>i{flex:none;width:26px;height:40px;border-radius:13px;margin-top:3px;background:linear-gradient(180deg,var(--hue),#1c2436);box-shadow:0 0 14px -3px var(--hue)}.riv b{color:#fff;font-size:15px}.riv small{display:block;color:#8a96b4;font-size:12px}.riv p{margin:5px 0;font-size:13px;line-height:1.45}.riv .tipz{color:#ffd88a}.riv .tagz{display:inline-block;margin-top:2px;font-size:11.5px;font-weight:700;color:var(--hue);filter:brightness(1.35)}
+.riv p b{font-size:inherit;color:inherit;font-weight:800}
