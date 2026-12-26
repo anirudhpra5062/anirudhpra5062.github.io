@@ -23,7 +23,7 @@ const GAMES = [
   {
     title: "Capsule Royale",
     description:
-      "A 3D battle royale with 99 cute pill-shaped fighters, buildings to loot, hazards and a shrinking safe zone. Play Solo or Duos, and party up with friends with voice chat.",
+      "A 3D battle royale for 99 pill-shaped champions in the kingdom of Dragonspire, back when it still stood. Loot buildings and vaults, watch the sky for the dragon, and outlast the storm. Solo or Duos, with voice chat for your party.",
     tags: ["3D", "Battle Royale", "Solo & Duos", "Party + Voice"],
     thumbnail: "images/capsule-royale.jpg?v=3",
     folder: "capsule-royale",
@@ -31,7 +31,7 @@ const GAMES = [
   {
     title: "Capsule Undead",
     description:
-      "An epic 3D co-op zombie survival game for 1 to 4 players. Hold the last castle courtyard, rebuild it with Kingdom Points, push out chapter by chapter as the kingdom burns, beat five raid bosses for wonder weapons, and climb Dragon's Peak to escape.",
+      "The night Dragonspire fell. A co-op survival game for 1 to 4 players: hold the last castle, rebuild it between nights, stop the cult's rituals, beat five raid bosses, and climb Dragon's Peak to say goodbye to an old friend.",
     tags: ["3D", "Survival", "Co-op 1-4", "Party + Voice"],
     thumbnail: "images/capsule-undead.jpg?v=2",
     folder: "capsule-undead",
@@ -39,7 +39,7 @@ const GAMES = [
   {
     title: "Capsule Catastrophe",
     description:
-      "A 3D co-op escape for 1 to 8 players. A tsunami is about to hit a luxury coastal resort: restore power, solve your way up through the flooding hotel, call the coastguard and get everyone onto the rescue helicopter before the building falls.",
+      "A tsunami is about to hit a luxury resort built on very old stone. Solve your way through the flooding hotel, find the four people left behind, and get out by helicopter, boat, zip line, gantry or storm drain. 1 to 8 players, 15 endings, never the same night twice.",
     tags: ["3D", "Co-op 1-8", "Escape Puzzle", "Party + Voice"],
     thumbnail: "images/capsule-catastrophe.jpg",
     folder: "capsule-catastrophe",
@@ -47,8 +47,8 @@ const GAMES = [
   {
     title: "Capsule: Origins",
     description:
-      "A 3D open-world superhero origin story. Live an ordinary life in Halden Bay as an 18-year-old capsule, until the sky breaks open. Every new life secretly rolls a different origin, with its own powers, allies and villain. Powers grow by use, witnesses film you, and your choices shape the city.",
-    tags: ["3D", "Open World", "Superhero RPG", "Single-player"],
+      "An open-world superhero origin story. Live an ordinary life in Halden Bay until the sky breaks open. Every life rolls a different origin, every neighborhood makes up its own mind about you, and the villains get on with their plans whether you show up or not.",
+    tags: ["3D", "Open World", "Superhero RPG", "Solo or 2 players"],
     thumbnail: "images/capsule-origins.jpg",
     folder: "capsule-origins",
     featured: true,

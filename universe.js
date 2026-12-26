@@ -84,6 +84,14 @@ window.UNI = (() => {
   U.add = (g, k, n) => { const s = load(); st(s, g)[k] = (st(s, g)[k] || 0) + (n == null ? 1 : n); save(s); };
   U.best = (g, k, v) => { const s = load(); if (v > (st(s, g)[k] || 0)) { st(s, g)[k] = v; save(s); } };
 
+  // ---- games played before the journal existed still count (called by universe.html; quiet, no pop-ups)
+  U.sync = () => {
+    const s = load(), J = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }, now = Date.now(), feat = (id, ok) => { if (ok && !s.feats[id]) s.feats[id] = now; }, page = (id, ok) => { if (ok && !s.pages[id]) s.pages[id] = now; };
+    const r = J('cr3-career'), u = J('cundead-career'), k = J('cundead-kingdom'), o = J('capsule-origins-lives-v1');
+    feat('royaleWin', r.wins > 0); page('r6', r.wins > 0); feat('undead10', u.best >= 10); feat('undeadWin', u.esc > 0); page('u1', u.best >= 5); page('u2', u.best >= 10); page('u3', u.best >= 15); page('u6', u.esc > 0); page('o1', o.runs > 0); page('o2', o.runs > 0); feat('originsEvent', o.runs > 0); void k;
+    save(s); return s;
+  };
+
   // ---- the wardrobe: built from plain shapes so it fits a capsule in any of the games
   // o: { r: body radius, h: body height, id: what to wear (default: the player's choice) }; origin at the feet, facing +z
   U.wear = (THREE, g, o) => {

@@ -79,7 +79,7 @@
     if (!A) return; A.sayT = 4; DOM.say.innerHTML = `<b>${who}</b> “${t}”`; DOM.say.classList.add('on');
     if (o) { if (A.bub) A.bub.parent && A.bub.parent.remove(A.bub); const b = text(t.length > 28 ? t.slice(0, 27) + '…' : t, '#fff4d8', 7); b.position.set(0, 3.4, 0); o.add(b); A.bub = b; A.bubT = 3.5; }
   }
-  const sayH = (who, list) => { if (isH()) em('say', who, pick(LINES[list] || [list])); };
+  const sayH = (who, list) => { if (isH() && !document.body.classList.contains('sgcine')) em('say', who, pick(LINES[list] || [list])); };
   function speaker(who) { if (who === 'king' && A.king && A.king.alive) return A.king.o; if (who === 'cap') { const s = A.squad.find(q => q.o.visible && q.hp > 0); return s && s.o; } return null; }
   const WHO = { king: '👑 King Aldric', cap: '🛡 Captain Harrow', sol: '⚔ A soldier', mer: '🧳 The Wanderer' };
 

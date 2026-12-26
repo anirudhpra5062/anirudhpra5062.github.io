@@ -7,7 +7,7 @@
   <title>Capsule Games</title>
   <meta name="description" content="Free browser games made by Ani. No downloads, just click and play." />
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <header class="site-header">
@@ -19,6 +19,7 @@
       <nav class="nav">
         <a href="#play">Play</a>
         <a href="#games">More games</a>
+        <a href="universe.html">Universe</a>
       </nav>
     </div>
   </header>
@@ -37,6 +38,17 @@
       </div>
     </section>
 
+    <!-- One story across all four games. Filled in by main.js from universe.js -->
+    <section id="universe" class="wrap">
+      <a class="uni-strip" href="universe.html">
+        <span class="uni-text">
+          <strong>Four games, one world</strong>
+          <span>The kingdom in Royale falls in Undead, floods in Catastrophe and turns up under the city in Origins. Find the pages hidden in each game, and wear what you win in all of them.</span>
+        </span>
+        <span class="uni-count" id="uni-count">24 pages to find</span>
+      </a>
+    </section>
+
   </main>
 
   <footer class="site-footer">
@@ -49,7 +61,8 @@
     </div>
   </footer>
 
-  <script src="games.js?v=6"></script>
-  <script src="main.js?v=3"></script>
+  <script src="games.js?v=7"></script>
+  <script src="universe.js?v=2"></script>
+  <script src="main.js?v=4"></script>
 </body>
 </html>

@@ -66,6 +66,13 @@
   // Hide the "More games" heading if there is nothing else to show.
   if (!grid.children.length) document.getElementById("more").hidden = true;
 
+  // How far along the shared lore journal is.
+  const count = document.getElementById("uni-count");
+  if (count && window.UNI) {
+    const n = Object.keys(UNI.sync().pages).length, all = UNI.PAGES.length;
+    if (n) count.textContent = n === all ? "Journal complete" : n + " of " + all + " pages found";
+  }
+
   const year = document.getElementById("year");
   if (year) year.textContent = new Date().getFullYear();
 })();

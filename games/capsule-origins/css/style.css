@@ -179,3 +179,7 @@ body.seated #prompt kbd{animation:none}
 .riv p b{font-size:inherit;color:inherit;font-weight:800}
 
 .hoods{display:grid;gap:4px;margin:6px 0 8px}.hoods div{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.05);font-size:14px}
+
+/* the title art already carries the logo: on a wide screen the menu sits under it instead of over it */
+@media (min-width:1000px) and (min-height:620px) and (min-aspect-ratio:3/2){#menu{align-items:flex-start}#menu .card{margin-top:27vh;max-height:69vh}#menu .card h1,#menu .card .tag{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}}
+body:has(#dlg.show) #prompt{opacity:0}

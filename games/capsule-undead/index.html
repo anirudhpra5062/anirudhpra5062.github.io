@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Capsule Undead: The Eternal Kingdom</title>
-<meta name="claude:search" content="A 3D third-person battle royale prototype where 99 pill-shaped characters with tiny faces fight on one big island. It opens on a party lobby with a code to invite friends. Islands have mountains, rivers with bridges, waterfalls, a volcano, houses, towers and ruins to loot, plus hazards like lava, thorns, spike traps and geysers. Players gather materials to build cover walls, pick upgrades from gold boxes and stay inside a moving safe zone.">
+<meta name="claude:search" content="A 3D third-person battle royale where 99 pill-shaped characters with tiny faces fight on one big island. It opens on a party lobby with a code to invite friends. Islands have mountains, rivers with bridges, waterfalls, a volcano, houses, towers and ruins to loot, plus hazards like lava, thorns, spike traps and geysers. Players gather materials to build cover walls, pick upgrades from gold boxes and stay inside a moving safe zone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -246,9 +246,11 @@ kbd{font:800 13px Nunito;background:#203a2e;border:1px solid #3d6a55;border-bott
 
 /* Zombie Survival */
 #zhud{position:absolute;inset:0;pointer-events:none;font-family:Fredoka,Nunito,sans-serif}
-#zround{position:absolute;left:22px;top:16px;color:#c8202a;text-shadow:0 0 18px rgba(200,20,40,.7),0 2px 0 #1a0408}
-#zround b{display:block;font:900 64px/1 Fredoka,Nunito,sans-serif;letter-spacing:1px}#zround span{font:800 12px Nunito;letter-spacing:4px;color:#e8a0a8}
+#zround{position:absolute;left:22px;top:48px;color:#c8202a;text-shadow:0 0 18px rgba(200,20,40,.7),0 2px 0 #1a0408}
+#zround b{display:block;font:900 46px/1 Fredoka,Nunito,sans-serif;letter-spacing:1px}#zround span{font:800 12px Nunito;letter-spacing:4px;color:#e8a0a8}
 #zround i{display:block;font:700 13px Nunito;font-style:normal;color:#e0d0d8;margin-top:4px;text-shadow:0 1px 3px #000}
+body.sgcine #wr{opacity:0;transition:opacity .4s}
+#season{margin-top:14px}#season h4{margin:0 0 7px}#season button{font:700 12.5px Nunito,sans-serif;color:#d8ccd4;background:#1c1224;border:1.5px solid #3c2a48;border-radius:9px;padding:6px 10px;margin:0 5px 6px 0;cursor:pointer}#season button:hover:not(:disabled){border-color:#8a6aa8}#season button.on{color:#fff4e4;border-color:#c8323a;background:#331018}#season button:disabled{color:#8f8296;cursor:default}
 #zround.pop b{animation:zpop 1.6s}#zround.blood b{color:#ff2a2a}
 @keyframes zpop{0%{transform:scale(2.2);opacity:0;filter:blur(6px)}30%{transform:scale(1);opacity:1;filter:none}60%{color:#fff}100%{}}
 #zright{position:absolute;right:22px;bottom:150px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -447,10 +449,10 @@ body.cine #hud{opacity:0}#hud{transition:opacity .8s}
 <script src="zombies.js?v=8"></script>
 <script src="siege.js?v=7"></script>
 <script src="guide.js?v=1"></script>
-<script src="intro.js?v=5"></script>
-<script src="war.js?v=3"></script>
+<script src="intro.js?v=6"></script>
+<script src="war.js?v=4"></script>
 <script src="outro.js?v=1"></script>
-<script src="../../universe.js?v=1"></script>
+<script src="../../universe.js?v=2"></script>
 <script src="reign.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -1032,6 +1034,7 @@ function startMatch(g){
  ZM.stop();buildWorld(MAP_SEED+(g.map=='winter'?77:ZMG?313:0),g.map=='winter'?'winter':ZMG?'zombie':'island');
  U=[];peerSlot.clear();lastSeq.clear();let bi=0;
  for(let s=0;s<(ZMG?Math.min(4,ro.length):NP);s++){const h=s<ro.length;const u=mkUnit(s,h?String(ro[s][1]||'Pill').slice(0,14):BN[bi++%BN.length],Math.floor(s/mode),h);if(h&&ro[s][0])peerSlot.set(ro[s][0],s);u.skin=h?skinOk(ro[s][2]):botSkin(s,num(g.seed,1));u.mesh=pillMesh(u.pi,u.skin);u.mesh.visible=false;U.push(u)}
+ if(window.UNI&&U[ms]&&U[ms].mesh)UNI.wear(THREE,U[ms].mesh.userData.body,{r:.55,h:2});
  me=U[ms];me.local=true;me.name=SET.name||'You';$('myname').textContent=me.name;
  P=[];FX=[];feed=[];feedSeen.clear();pings=[];myShots=[];botShots=[];myTk=[];myMk=[];myMt=[];mySd=[];myWl=[];hostTk=[];hostMk=[];hostMt=[];hostSd=[];hostFd=[];hostWl=[];myDeath=null;ended=false;spectate=null;myPing=null;mouse.down=false;
  gameT=-12;landPick=null;$('bigmap').hidden=true;$('draft').innerHTML='';$('draft').dataset.k='';

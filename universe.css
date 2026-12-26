@@ -1,0 +1,38 @@
+/* The Capsule Universe page. Colours, buttons and cards come from style.css. */
+.profile { display: grid; grid-template-columns: 320px 1fr; gap: 2rem; align-items: center; margin-top: 2rem; background: var(--surface); border: 3px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.stage { height: 340px; background: linear-gradient(#8fd3f5, #d9c8ff); border-right: 3px solid var(--border); }
+.stage canvas { width: 100%; height: 100%; display: block; }
+.who { padding: 1.5rem 2rem 1.5rem 0; }
+.who h1 { margin: 0; font-size: clamp(1.9rem, 4.4vw, 2.9rem); line-height: 1.08; font-weight: 900; text-wrap: balance; }
+.who p { margin: 0.5rem 0 0; font-weight: 700; color: var(--muted); max-width: 56ch; }
+.bar { height: 18px; margin-top: 1.1rem; border: 3px solid var(--border); border-radius: 999px; background: var(--bg); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.who .next { color: var(--text); }
+.who .keep { font-size: 0.92rem; }
+.lead { margin: -0.4rem 0 1.2rem; font-weight: 700; color: var(--muted); max-width: 65ch; }
+
+.career { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.2rem; }
+.career article { background: var(--surface); border: 3px solid var(--border); border-radius: var(--radius); padding: 1rem 1.2rem 1.1rem; }
+.career h3 { margin: 0 0 0.5rem; font-size: 1.12rem; font-weight: 900; }
+.career h3 a { text-decoration: none; } .career h3 a:hover { text-decoration: underline; }
+.career dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; font-weight: 700; }
+.career dt { color: var(--muted); } .career dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 900; }
+
+.wear { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.9rem; }
+.wear button { font: inherit; text-align: left; color: var(--text); background: var(--surface); border: 3px solid var(--border); border-radius: 18px; padding: 0.8rem 1rem 0.9rem; cursor: pointer; display: grid; gap: 0.15rem; align-content: start; transition: transform 0.12s ease; }
+.wear button:not(:disabled):hover { transform: translateY(-2px); }
+.wear b { font-weight: 900; font-size: 1.05rem; } .wear span { font-weight: 700; color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
+.wear button[aria-pressed="true"] { background: var(--green); } .wear button[aria-pressed="true"] span { color: var(--green-ink); }
+.wear button:disabled { cursor: default; background: transparent; border-style: dashed; border-color: var(--muted); }
+.wear button:focus-visible { outline: 3px dashed var(--accent-2); outline-offset: 3px; }
+
+.age { margin-bottom: 2.2rem; }
+.age h3 { margin: 0 0 0.8rem; font-size: 1.4rem; font-weight: 900; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; }
+.age h3 small { font-size: 1rem; font-weight: 700; color: var(--muted); }
+.pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.9rem; }
+.pages li { border: 3px solid var(--border); border-radius: 18px; padding: 0.95rem 1.15rem 1.05rem; background: var(--surface); }
+.pages h4 { margin: 0 0 0.3rem; font-size: 1.08rem; font-weight: 900; } .pages p { margin: 0; font-weight: 600; }
+.pages li.lost { background: transparent; border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.pages li.lost h4 { font-weight: 800; }
+
+@media (max-width: 760px) { .profile { grid-template-columns: 1fr; gap: 0; } .stage { height: 270px; border-right: 0; border-bottom: 3px solid var(--border); } .who { padding: 1.2rem 1.25rem 1.4rem; } }

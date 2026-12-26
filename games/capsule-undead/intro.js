@@ -45,7 +45,7 @@
     D = { el, fade: el.querySelector('.fade'), flash: el.querySelector('.flash'), cap: el.querySelector('.cap'), ttl: el.querySelector('.ttl'), ttl2: el.querySelector('.ttl2') };
     return D;
   }
-  const CAPS = [[1.5, 10, 'For five hundred years, the Eternal Kingdom knew only peace.'], [13.6, 19.4, 'Its markets were full. Its bells rang for weddings, never for war.'],
+  const CAPS = [[1.5, 10, 'For five hundred years, Dragonspire knew only peace.'], [13.6, 19.4, 'Its markets were full. Its bells rang for weddings, never for war.'],
     [21, 27.2, 'Then, one autumn night, the sky turned black.'], [30, 35.6, 'A rift to the underworld tore open above Dragon\'s Peak.'],
     [37, 41.6, 'Wherever the green fire fell, the dead rose.'], [62.6, 67.6, 'The king gave his last order: fall back to the castle.'],
     [68.6, 72.6, 'And from the storm came the oldest of them all.']];
