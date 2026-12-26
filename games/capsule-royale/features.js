@@ -144,7 +144,7 @@ const FEAT = (() => {
     // the treasure vault: somewhere inside the second circle, opens at 150s
     { const z = zoneAt(150), sp = freeSpot(r, z.next.x, z.next.z, z.next.r * .7, 9); VAULT = { x: sp.x, z: sp.z, y: sp.y, open: 150, poi: nearPoi(sp.x, sp.z), crates: [] }; buildVault(VAULT); }
     // 1 to 3 random events, then maybe a boss
-    const pool = ['dragon', 'gates', 'fog', 'meteor', 'caravan', 'portal'], n = 1 + (r() * 3 | 0), times = [];
+    const pool = MID === 'winter' ? ['gates', 'meteor', 'caravan', 'portal'] : ['gates', 'fog', 'meteor', 'caravan', 'portal'], n = 1 + (r() * 2 | 0), times = [];
     for (let k = 0; k < n; k++) {
       const kind = pool.splice(r() * pool.length | 0, 1)[0]; let t = 0; for (let q = 0; q < 30; q++) { t = 80 + r() * 240; if (times.every(o => Math.abs(o - t) > 45)) break; } times.push(t);
       const z = zoneAt(t + 20), sp = freeSpot(r, z.next.x, z.next.z, Math.max(30, z.next.r * .75), 8); const e = { k: kind, t, x: sp.x, z: sp.z, y: sp.y, r, st: 0 };
@@ -154,13 +154,14 @@ const FEAT = (() => {
     FIN = { k: ['fireworks', 'lightning', 'dragon'][r() * 3 | 0], on: 0, n: 0 };
     VEH = (MID === 'winter' ? ['sleigh', 'balloon', 'airship'] : ['dragon', 'airship', 'castle', 'balloon'])[r() * (MID === 'winter' ? 3 : 4) | 0];
     if (planeObj) { scene.remove(planeObj); planeObj = null; }
+    SAGA.setup(seed, MID, { crate: addCrate, spot: freeSpot, sprite, auth });
     // instanced meshes for the coloured crates, and glows and beams for the good ones
     const mats = crateMats(); IM = {}; SPR = [];
     for (const k of 'ureolm'.replace('o', '')) { const n2 = CR.filter(c => c.rar === k).length; if (!n2) continue; const im = new THREE.InstancedMesh(boxG, mats[k], n2); im.frustumCulled = false; GRP.add(im); IM[k] = im; }
     for (const c of CR) {
       if (c.rar !== 'e' && c.rar !== 'l' && c.rar !== 'm') continue; const col = CRC[c.rar][0];
       const o = sprite(col, c.rar === 'e' ? 2.6 : 4.2); GRP.add(o); const sp = { c, o };
-      if (c.rar !== 'e') { sp.b = beam(col, c.rar === 'm' ? 140 : 70, c.rar === 'm' ? .9 : .45, c.rar === 'm' ? .35 : .22); GRP.add(sp.b); }
+      if (c.rar !== 'e' && !c.ug) { sp.b = beam(col, c.rar === 'm' ? 140 : 70, c.rar === 'm' ? .9 : .45, c.rar === 'm' ? .35 : .22); GRP.add(sp.b); }
       SPR.push(sp);
     }
     living(r);
@@ -344,7 +345,7 @@ const FEAT = (() => {
   F.recv = function (w) { if (BOSS && BOSS.alive && w && typeof w.bh === 'number') { BOSS.hp = Math.min(BOSS.hp, w.bh); if (BOSS.hp <= 0) bossDie(BOSS); } };
   // bots shoot the boss when nobody else is around
   F.botShootBoss = function (u) {
-    const b = BOSS; if (!b || !b.alive || u.hp < 50) return false; const d = H(b.x - u.x, b.z - u.z); if (d > 40) return false;
+    if (SAGA.botShoot(u)) return true; const b = BOSS; if (!b || !b.alive || u.hp < 50) return false; const d = H(b.x - u.x, b.z - u.z); if (d > 40) return false;
     u.yaw = Math.atan2(b.x - u.x, b.z - u.z) + rr(-.05, .05);
     if (u.cd <= 0 && u.st.stun <= 0) { u.cd = stats(u).cd; const mx = u.x + Math.sin(u.yaw) * .6, my = u.y + 1.3, mz = u.z + Math.cos(u.yaw) * .6, dy = (b.y + (b.kind === 'dragon' ? 0 : 7) - my) / Math.max(1, d), r = fire(u, { x: Math.sin(u.yaw), y: dy, z: Math.cos(u.yaw) }, mx, my, mz);
       if (PARTY) for (const s of r.shots) { botShots.push([++botSeq, u.slot, rnd1(s[0]), rnd1(s[1]), rnd1(s[2]), Math.round(s[3] * 1000), Math.round(s[4] * 1000), Math.round(s[5] * 1000), rnd1(r.dmg), r.m, rnd1(r.life), 0]); botShots = botShots.slice(-10); } }
@@ -376,6 +377,7 @@ const FEAT = (() => {
     // big prizes: an open vault, the boss, event loot
     const prize = []; if (VAULT && gameT > VAULT.open) for (const c of VAULT.crates) if (!c.t) prize.push(c);
     for (const e of EV) for (const c of e.crates || []) if (!c.t && !c.hide && !(c.lock > gameT)) prize.push(c);
+    for (const c of CR) if (c.ev && !c.ug && !c.t && !c.hide && !(c.lock > gameT) && H(c.x - u.x, c.z - u.z) < 120) prize.push(c);
     if (BOSS && BOSS.dead) for (const c of BOSS.crates) if (!c.t) prize.push(c);
     if (M.crate && !M.crate.t) prize.push(M.crate); for (const c of M.drops) if (!c.t && !c.hide) prize.push(c);
     for (const c of prize) { const d = H(c.x - u.x, c.z - u.z); if (d < 220 * a.agg + 40) { a.gx = c.x; a.gz = c.z; a.mode = 'prize'; return true; } }
@@ -547,12 +549,13 @@ const FEAT = (() => {
       if (me && me.alive && me.spawned && !me.air) { if (S.lx != null) { const d = H(me.x - S.lx, me.z - S.lz); if (d < 20) S.dist += d; } S.lx = me.x; S.lz = me.z; }
       liveAch(dt);
     }
-    livingTick(dt, t); kcTick(dt);
+    SAGA.tick(dt); livingTick(dt, t); kcTick(dt);
     if (shake > 0) { shake -= dt; const s = shake * .4; cam.position.x += (Math.random() - .5) * s; cam.position.y += (Math.random() - .5) * s; }
     if (flash > 0) flash -= dt; $('flash').style.opacity = Math.max(0, flash * 3);
     // the mythic carrier's red beam
     if (M.carrier && M.carrier.alive) { if (!M.beam) { M.beam = beam(0xff3b4f, 90, .6, .3); GRP.add(M.beam); } M.beam.visible = true; M.beam.position.set(M.carrier.x, M.carrier.y, M.carrier.z); } else if (M.beam) M.beam.visible = false;
   };
+  F.shake = v => { shake = Math.max(shake, v); }; F.fogBusy = () => !!fogSaved;
   F.render = function (dt, t, bob) { if (GRP) F.drawCrates(t, bob); };
 
   // markers on the minimap and the big map
@@ -610,6 +613,7 @@ const FEAT = (() => {
   const achQ = []; let achBusy = false;
   function achToast(a) { achQ.push(a); if (achBusy) return; const next = () => { const x = achQ.shift(); if (!x) { achBusy = false; return; } achBusy = true; const el = $('ach'); el.innerHTML = `<i>${x.icon}</i><div><small>Achievement unlocked</small><b>${esc(x.n)}</b><span>${esc(x.d)}</span></div>`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); sfx('kill', .4); setTimeout(next, 3200); }; next(); }
   F.endMatch = function (win, place) {
+    if (me && S.done !== curGo && typeof UNI !== 'undefined') { UNI.add('royale', 'matches', 1); UNI.add('royale', 'pops', me.kills); UNI.best('royale', 'best pops', me.kills); if (win) { UNI.add('royale', 'wins', 1); UNI.feat('royaleWin'); UNI.page('r6'); } } SAGA.endStory();
     if (!me || S.done === curGo) return; S.done = curGo; const c = load(), surv = Math.max(0, (me.alive ? gameT : deadAt));
     c.matches++; if (win) c.wins++; c.kills += me.kills; c.shots += me.shotsN || 0; c.hits += me.hitsN || 0; c.dmg += Math.round(me.dmgOut || 0); c.dist += Math.round(S.dist); c.time += Math.round(surv);
     c.chests += S.chests; c.leg += S.leg; c.myth += S.myth; c.boss += S.boss; c.picks += S.picks; c.maxKills = Math.max(c.maxKills, me.kills); if (place <= 10) c.top10++; c.best = c.best ? Math.min(c.best, place) : place;
