@@ -16,6 +16,7 @@ import { MEDIA, reveal, heroName } from './media.js';
 import { UI, say, talk, menu, toast, fade, marker, unmark, openPanel, closePanel, cine, cineText, ticker, flashScreen } from '../ui/ui.js';
 import { msg, news, post, journal } from '../ui/phone.js';
 
+import { secretLine } from '../living/secrets.js';
 const s = () => S.cur, O = () => ORIGINS[s().origin];
 export const ST = { allyA: null, villain: null, fightOn: false };
 
@@ -74,7 +75,7 @@ export async function afterEvent() {
   else await say('mom', 'Okay. Okay. I\'m on shift — the hospital is chaos. Stay inside today if you can.'); }
   const o = sc.origin, first = O().powers[0];
   const text = { cosmic: 'You trip on the porch step — and don\'t fall. You hang there, an inch above the concrete, for one long, silent second. Then you drop.', relic: 'Your phone slides across the porch railing into your open hand. You didn\'t touch it.', quantum: 'A bird takes off from the fence and the world goes thick, like syrup. You watch its wings beat once. Twice. Then everything snaps back.', nano: 'You touch the door handle and a blue spark cracks between your fingers. The porch light bursts. Your fingertips are buzzing.', echo: 'You reach for the door. You are already on the other side of it. Behind you, through the glass, there is an afterimage of you, still reaching.' }[o];
-  await say('You', woke || text, ['…What was that?'], 'the morning after');
+  await say('You', secretLine() || woke || text, ['…What was that?'], 'the morning after');
   if (DUO.remembers()) { DUO.awake(); LIFE.goals = goals; LIFE.saveNow(); return; }   // a hero from another story, waking in this one
   grant(first); flag('awakened'); sc.story = 1; EM.nextT = 150;
   journal('Something is happening to me. I need to figure out what — somewhere nobody can see.');

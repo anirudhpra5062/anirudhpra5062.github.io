@@ -132,7 +132,7 @@ function footAI(a, dt) {
 }
 
 // ---------------------------------------------------------------- roadblocks, spike strips, the helicopter
-function roadblock(spike) {
+export function roadblock(spike) {
   if (!P.car || Math.abs(P.car.v) < 8) return; const p = P.car.pos, sx = Math.sin(P.car.yaw), sz = Math.cos(P.car.yaw), ax = Math.abs(sx) > Math.abs(sz) ? 'x' : 'z', s = Math.sign(ax === 'x' ? sx : sz), line = X(lineAt(ax === 'x' ? p.z : p.x)), al = (ax === 'x' ? p.x : p.z) + s * (spike ? 66 : 92); if (Math.abs(al) > HALF - 12) return; const k = (al + HALF) / (X(1) - X(0)); if (Math.abs(k - Math.round(k)) < 0.2) return;
   const at = (u, v) => ax === 'x' ? { x: al + u, z: line + v } : { x: line + v, z: al + u }, B = { t: 45, cars: [], cops: [], bl: [] }; const c0 = at(0, 0);
   if (spike) { const m = new THREE.Mesh(new THREE.BoxGeometry(ax === 'x' ? 0.5 : 8.4, 0.08, ax === 'x' ? 8.4 : 0.5), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.7, roughness: 0.3 })); m.position.set(c0.x, 0.06, c0.z); scene.add(m); B.mesh = m; B.spike = { ax, x: c0.x, z: c0.z }; const o = at(0, 6.4), a = officer(o.x, o.z); B.cops.push(a); sub('<b>Police radio</b> "Strips are down. Back off, back off."', 3200); }

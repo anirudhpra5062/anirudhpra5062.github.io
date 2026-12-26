@@ -14,9 +14,9 @@ import { DUO } from '../coop/link.js';
 
 export const MEDIA = { pending: [], lastPost: 0, agents: [], onReveal: null };
 const s = () => S.cur;
-const NICK = { flight: 'the Halden Flyer', blast: 'the Lightbringer', tk: 'the Mover', wave: 'the Shockwave Kid', slow: 'the Glitch', speed: 'the Blur', shock: 'the Live Wire', leap: 'the Rooftop Ghost', blink: 'the Skip', ward: 'the Lantern' };
+const NICK = { flight: 'the Halden Flyer', blast: 'the Lightbringer', tk: 'the Mover', wave: 'the Shockwave Kid', slow: 'the Glitch', speed: 'the Blur', shock: 'the Live Wire', leap: 'the Rooftop Ghost', blink: 'the Skip', ward: 'the Lantern', breath: 'the Dragon', starfall: 'the Starchild', raise: 'the Green Hour', drain: 'the Green Hour', rewind: 'the Hour Hand' };
 const USERS = ['portside_mike', 'maplegrrl', 'harborhottakes', 'trueskeptic88', 'jaz.films', 'downtowndan', 'nurse_kay', 'uni_confessions', 'conspiracy_carl', 'haldenbayeats', 'skaterboi_lu', 'grandma_ruth', 'deliverydre'];
-const VERB = { flight: 'FLYING over', blast: 'shooting LIGHT out of their hands in', tk: 'lifting stuff WITH THEIR MIND in', wave: 'knocking people over with like a shockwave in', slow: 'moving weird, like the world paused, in', speed: 'running faster than a CAR through', shock: 'throwing LIGHTNING in', leap: 'jumping onto a ROOF in', blink: 'VANISHING and showing up across the street in', ward: 'standing inside a bubble of LIGHT in' };
+const VERB = { breath: 'BREATHING FIRE in', starfall: 'pulling a STAR out of the SKY over', raise: 'walking around with GHOSTS in', drain: 'doing something green and horrible in', rewind: 'going BACKWARDS in', flight: 'FLYING over', blast: 'shooting LIGHT out of their hands in', tk: 'lifting stuff WITH THEIR MIND in', wave: 'knocking people over with like a shockwave in', slow: 'moving weird, like the world paused, in', speed: 'running faster than a CAR through', shock: 'throwing LIGHTNING in', leap: 'jumping onto a ROOF in', blink: 'VANISHING and showing up across the street in', ward: 'standing inside a bubble of LIGHT in' };
 
 // a power was used: who saw it, and what does it cost you
 export function powerSeen(id, k, pos) {

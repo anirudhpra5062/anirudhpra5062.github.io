@@ -54,7 +54,7 @@ export function spawnRandom(kind) {
 function finish(ok, msgTxt) {
   const e = EM.cur; if (!e || e.over) return; e.over = true; unmark('em'); clearInteract(e.tag); setMood(s().hour > 20 || s().hour < 6 ? 'night' : 'day');
   if (e.cleanup) e.cleanup(ok);
-  report(e.kind, ok, districtName(e.x, e.z)); s().emerg[ok ? 'done' : 'failed']++; { const w = districtName(e.x, e.z), there = e.near; track(ok ? 'helped' : there ? 'failedThere' : 'ignored'); track((ok ? 'ok_' : 'no_') + e.kind); hood(w, ok ? 5 : there ? -2 : -3); if (ok) { think('police', ['robbery', 'mugging'].includes(e.kind) ? 3 : 1); think('press', 1); if (['robbery', 'mugging'].includes(e.kind)) think('under', -3); } }
+  report(e.kind, ok, districtName(e.x, e.z)); s().emerg[ok ? 'done' : 'failed']++; { const w = districtName(e.x, e.z), there = e.near; track(ok ? 'helped' : there ? 'failedThere' : 'ignored'); track((ok ? 'ok_' : 'no_') + e.kind); hood(w, ok ? 5 : there ? -2 : -3); if (EM.onDone) EM.onDone(e, ok, w); if (ok) { think('police', ['robbery', 'mugging'].includes(e.kind) ? 3 : 1); think('press', 1); if (['robbery', 'mugging'].includes(e.kind)) think('under', -3); } }
   if (ok && EM.onGood) EM.onGood(7, 'Helped people today. The city noticed.');
   if (ok) { play.good(); toast(msgTxt || 'Emergency handled.', 'gold', 6000); } else { play.bad(); toast(msgTxt || 'Too late. Others will handle it.', 'red', 6000); }
   setTimeout(() => { for (const a of e.actors) removeActor(a); if (e.fire) scene.remove(e.fire.g); if (e.car) { scene.remove(e.car.m); const i = CARS.indexOf(e.car); if (i >= 0) CARS.splice(i, 1); } if (e.police) scene.remove(e.police); }, ok ? 20000 : 3000);

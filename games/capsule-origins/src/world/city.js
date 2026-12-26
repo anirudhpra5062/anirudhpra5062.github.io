@@ -28,7 +28,7 @@ export function district(x, z) {
   if (z > HALF + 6) return 'beach'; if (x > HALF + 6) return 'bay';
   const [i, j] = blockOf(x, z); const ii = Math.max(0, Math.min(N - 1, i)), jj = Math.max(0, Math.min(N - 1, j)); return D[jj][ii];
 }
-export const districtName = (x, z) => x < -HALF - 8 && z > -HALF - 22 && z < HALF + 6 ? 'Stadium District' : DNAME[district(x, z)] || 'Halden Bay';
+export const districtName = (x, z) => x > HALF + 40 && Math.hypot(x - 322, z - 176) < 46 ? 'Dragonspire Ruins' : x < -HALF - 8 && z > -HALF - 22 && z < HALF + 6 ? 'Stadium District' : DNAME[district(x, z)] || 'Halden Bay';
 // door/sidewalk point on a block edge: t along the edge 0..1
 export function edgePt(i, j, e, t = 0.5) {
   const x0 = X(i) + 8, z0 = Z(j) + 8;

@@ -104,9 +104,9 @@ export function updatePowers(dt, t) {
   if (PW.slowT > 0) { PW.slowT -= dt; time.scale = 0.22; document.getElementById('slowfx').style.opacity = 1; auraK = 1; if (PW.slowT <= 0) { time.scale = 1; play.unslow(); document.getElementById('slowfx').style.opacity = 0; } }
   aura(auraK);
 }
-function cost(n, cd, id) { if (PW.energy < n || (PW.cd[id] || 0) > 0) { if (PW.energy < n) toast('Too drained. Wait a moment.', '', 1500); return false; } PW.energy -= n; PW.cd[id] = cd; return true; }
+export function cost(n, cd, id) { if (PW.energy < n || (PW.cd[id] || 0) > 0) { if (PW.energy < n) toast('Too drained. Wait a moment.', '', 1500); return false; } PW.energy -= n; PW.cd[id] = cd; return true; }
 // tell the world (witnesses, news) a power was used here
-function report(id, k, pos) { track(S.cur.suitOn ? 'pwMask' : 'pwBare', k); DUO.power(id, k, pos); if (PW.onUse) PW.onUse(id, k, pos || P.pos); }
+export function report(id, k, pos) { track(S.cur.suitOn ? 'pwMask' : 'pwBare', k); DUO.power(id, k, pos); if (PW.onUse) PW.onUse(id, k, pos || P.pos); }
 
 function blast(c) {
   const tr = tier('blast'); if (!cost(8 + tr * 2, 0.35 - tr * 0.04, 'blast')) return;

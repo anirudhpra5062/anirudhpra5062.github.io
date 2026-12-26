@@ -421,6 +421,7 @@ function pose(c, t) {
   if (r === 'film') { o.aR = [-1.65, 0.2]; o.aL = [-1.5, -0.25]; o.item = 'phone'; }
   else if (r === 'call') { o.aR = [-2.7, 0.55]; o.item = 'phone'; }
   else if (r === 'cheer') { o.aR = [0, -2.6 - Math.sin(t * 9 + c.ph) * 0.3]; o.aL = [0, 2.6 + Math.sin(t * 9 + c.ph) * 0.3]; o.hop = Math.abs(Math.sin(t * 6 + c.ph)) * 0.6; }
+  else if (r === 'wave') { o.aR = [0, -2.5 + Math.sin(t * 8 + c.ph) * 0.35]; }
   else if (r === 'clap') { o.aR = [-1.3, 0.3 + Math.sin(t * 14 + c.ph) * 0.25]; o.aL = [-1.3, -0.3 - Math.sin(t * 14 + c.ph) * 0.25]; }
   else if (r === 'hurt') { o.lean = -1.45 * (c.fall || 0); o.y = 0.42 * (c.fall || 0); o.aR = [-0.3, 0.5 + Math.sin(t * 2 + c.ph) * 0.12]; o.aL = [-0.3, -0.5]; o.lR = [0.25, 0]; o.lL = [-0.1, 0]; }
   else if (r === 'cower') { o.aR = [-2.6, 0.4]; o.aL = [-2.6, -0.4]; o.y = -0.25; o.lean = 0.35; }

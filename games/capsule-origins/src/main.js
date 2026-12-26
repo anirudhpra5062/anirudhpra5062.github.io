@@ -53,6 +53,7 @@ import './stadium/missions.js';
 import { PARK, initParking, updateParking, parkingCandidates, placeSaved, saveCar, onExit, onEnter, carGoals, favorGoals } from './parking/life.js';
 import { rideY } from './game/crash.js';
 import { initStadium, updateStadium, stadiumCandidates, STAD, stadiumGoals } from './stadium/life.js';
+import { initLiving, beginLiving, tickLiving, livingCandidates, rollSecret, DBG as LIVING } from './living/index.js';
 import { stepStage } from './saga/stage.js';
 import { insideOut, initInside, updateInside, wireInside, INSIDE } from './inside/index.js';
 import * as COOP from './coop/coop.js';
@@ -65,7 +66,7 @@ window.CO = G;
 
 // ---------------------------------------------------------------- boot
 await Promise.race([Promise.all([document.fonts.load('900 40px Montserrat'), document.fonts.load('800 40px Nunito')]), new Promise(r => setTimeout(r, 2500))]);
-buildCity(); initInside(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initStadium(); initParking(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk(); initPursuits();
+buildCity(); initInside(); initInteriors(); initCrowd(240); initTraffic(rng(5), 46); initProps(); initCityLife(); initWeather(); initQuad(); initHoops(); initStadium(); initParking(); initHints(); initLife({ advance: (h, t) => advance(h, t), onSleep: () => sleep() }); initStoryTalk(); initLiving(); initPursuits();
 LIFE.getCar = () => G.car; LIFE.leaveCar = exitCar; LIFE.takeCar = (x, z, yaw) => { const c = G.car; c.stored = false; c.pos.set(x, 0, z); c.yaw = yaw; c.v = 0; c.m.position.copy(c.pos); c.m.rotation.set(0, yaw, 0); if (P.car !== c) enterCar(c); P.camYaw = yaw + Math.PI; }; LIFE.market = () => CITYLIFE.scenes.filter(q => q.on && (q.name === 'market' || q.name === 'food')).map(q => ({ x: q.x, z: q.z, kind: q.name }));
 LIFE.pathGoals = pathGoals; LIFE.startEvent = startEvent; LIFE.homeNow = homeNow; LIFE.sagaTalk = sagaTalk; LIFE.wearSuit = (a, b) => wearSuit(a, b); LIFE.saveNow = () => { snapshot(); save(); };
 VIEWS.hoops = hoopView; LIFE.birthday = birthday; EV.done = async () => { DUO.settle(); await afterEvent(); save(); };
@@ -102,7 +103,7 @@ picker($('cPath'), $('cPathD'), pickOpts);
 $('bLives').onclick = () => { $('panel').classList.add('top'); openPanel(gallery()); };
 try { if (sessionStorage.getItem('capsule-plus')) { sessionStorage.removeItem('capsule-plus'); show('create'); plus = plusForm($('cPlus')); swatches($('cHood'), HOODS, 'hoodie'); swatches($('cEyes'), EYES, 'eyes'); } } catch (e) {}
 $('cBack').onclick = () => show('menu'); $('bHelp').onclick = () => show('help'); $('bHelpBack').onclick = () => show(G.mode === 'play' ? 'pause' : 'menu');
-$('cGo').onclick = () => { wipe(); const life = settle(pickOpts.start), sv = newSave({ ...plus(), ...startWith(life), name: $('cName').value.trim().slice(0, 14) || 'Alex', hoodie: pickOpts.hoodie, eyes: pickOpts.eyes }); begin(sv, true); };
+$('cGo').onclick = () => { wipe(); const life = settle(pickOpts.start), sv = rollSecret(newSave({ ...plus(), ...startWith(life), name: $('cName').value.trim().slice(0, 14) || 'Alex', hoodie: pickOpts.hoodie, eyes: pickOpts.eyes })); begin(sv, true); };
 AU.vol.master = OPT.master; AU.vol.music = OPT.music; input.sens = OPT.sens;
 $('vMaster').value = AU.vol.master; $('vMusic').value = AU.vol.music; $('vSens').value = OPT.sens; $('vText').value = OPT.text; $('vInvert').checked = OPT.invert; $('vCalm').checked = OPT.calm;
 $('vText').oninput = e => setOpt('text', +e.target.value); $('vInvert').onchange = e => setOpt('invert', e.target.checked); $('vCalm').onchange = e => setOpt('calm', e.target.checked);
@@ -121,7 +122,7 @@ async function begin(sv, fresh) {
   if (!sv) { show('menu'); menuInit(); return; }
   S.cur = sv; const sc = sv; show(null); G.mode = 'play';
   initPlayer({ hoodie: sc.hoodie, eyes: sc.eyes, pants: 0x2a3a5a });
-  CAM.override = null; P.hp = sc.hp || 100;
+  CAM.override = null; P.hp = sc.hp || 100; beginLiving(fresh);
   setupPath(fresh); const van = sc.start === 'driver' && LOC.pad && BUILDINGS.pad, fam = van ? familyCar(van.x + van.nx * 4.6, van.z + van.nz * 4.6, Math.atan2(van.nz, -van.nx)) : familyCar(CITY.homeDoor.x + 3.4, CITY.homeDoor.z - 4.8, Math.PI); fam.mine = true; G.car = fam; if (!fresh) placeSaved(fam);
   if (sc.pos && !fresh) placePlayer(sc.pos.x, sc.pos.z, sc.pos.yaw, sc.pos.y); else placePlayer(CITY.homeDoor.x, CITY.homeDoor.z - 2.6, 0);
   ENV.hour = sc.hour; settleCrowd(sc.hour); applyMods(); PW.ready = true; wear(P, false);
@@ -184,7 +185,7 @@ function candidates(far = 0) {
     if (id === 'home') { out.push(Object.assign(base, LIFE.homeDoor())); continue; }
     if (b) { const o = isOpen(b); out.push(Object.assign(base, o.ok ? { label: L.name, sub: L.kind === 'station' ? 'Go down to the platform' : 'Go in', act: () => enterBuilding(b) } : { label: L.name, sub: o.why, act: () => useLocation(L) })); continue; }
     out.push(Object.assign(base, { label: L.name, sub: 'Go in', act: () => useLocation(L) })); }
-  out.push(...homeCandidates(px, pz, far), ...sagaCandidates(px, pz, far), ...lawCandidates(px, pz, far), ...streetCandidates(px, pz, far), ...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far), ...pathCandidates(px, pz, far), ...insideOut(px, pz, far), ...stadiumCandidates(px, pz, far));
+  out.push(...livingCandidates(px, pz, far), ...homeCandidates(px, pz, far), ...sagaCandidates(px, pz, far), ...lawCandidates(px, pz, far), ...streetCandidates(px, pz, far), ...doorCandidates(px, pz, far, scenarioDoor), ...quadCandidates(px, pz, far), ...hoopCandidates(px, pz, far), ...cameoCandidates(px, pz, far), ...sideCandidates(px, pz, far), ...pathCandidates(px, pz, far), ...insideOut(px, pz, far), ...stadiumCandidates(px, pz, far));
   for (const id in LIFE.people) { const a = LIFE.people[id]; if (a.hidden || a.busy) continue; const d = a.pos.distanceTo(P.pos); if (d < 2.8 + far) out.push({ d: d - 0.5, x: a.pos.x, z: a.pos.z, y: a.pos.y, h: 3.3, ready: d < 2.8, label: 'Talk to ' + (a.tagS ? a.id && ({ mom: 'Mom' }[a.id] || '') : ''), sub: '', who: id, act: () => talkTo(id) }); }
   interactPrompts(out, px, pz, far);
   out.push(...parkingCandidates(px, pz, far)); const car = nearestCar(px, pz, 3.6 + far, c => c.mine && !c.stored && Math.abs(c.pos.y - P.pos.y) < 2.2); if (car) out.push({ d: Math.hypot(car.pos.x - px, car.pos.z - pz) - 1, x: car.pos.x, z: car.pos.z, y: car.pos.y, h: 2.6, ready: Math.hypot(car.pos.x - px, car.pos.z - pz) < 3.6, label: sc.start === 'driver' ? 'Drive van nine' : 'Drive the family car', sub: sc.flags.carKeys ? '' : 'Ask Mom for the keys, or take them from the hook at home', act: () => enterCar(car), disabled: !sc.flags.carKeys });
@@ -259,7 +260,7 @@ onTick((dt, t) => {
     P.mods.speed = P.mods.speed; TRAFFIC.hour = sc.hour; TRAFFIC.night = ENV.night; updatePlayer(dt, t); TRAFFIC.focus = worldPos(P.pos); TRAFFIC.indoors = INT.inside; updateTraffic(dt, t); updateActors(dt, t, P);
     if (!P.hoop && !LAW.jail) updatePowers(dt, t); updateEvent(dt, t); updateLife(dt, t); if (DUO.guest) stepStage(dt, t); else if (!LAW.jail) { updateStory(dt); updateSaga(dt, t); } updateEmergencies(dt, t); updateMedia(dt); updateInterior(dt, t); updateInside(dt, t); updateHome(dt); updateQuad(dt, t); updateHoops(dt, t); updatePursuits(dt, t); updatePaths(dt);
     if (P.hoop) shove(P.pos.x, P.pos.z, 3); else if (!P.car && P.speed > 9) shove(P.pos.x, P.pos.z, 0.9); else if (!P.car) shove(P.pos.x, P.pos.z, 0.7);
-    updateLaw(dt, t); updateCrash(dt); updateStreetLife(dt, t); updateJail(dt); if (sc.law && sc.law.day !== sc.day && !LAW.jail) { courtMorning(); lawMorning(); }
+    tickLiving(dt, t); updateLaw(dt, t); updateCrash(dt); updateStreetLife(dt, t); updateJail(dt); if (sc.law && sc.law.day !== sc.day && !LAW.jail) { courtMorning(); lawMorning(); }
     if (pressed('KeyF') && !P.car && !LAW.jail && EV.t < 0 && !CLASS.seat && !P.hoop) punch();
     if (pressed('KeyG') && !LAW.jail && EV.t < 0 && !P.car && !CLASS.seat && !P.hoop) wearSuit(!sc.suitOn);
     if (!P.hoop && (pressed('Tab') || pressed('KeyM'))) LAW.jail ? toast('Your phone is in a plastic bag behind the intake desk.') : togglePhone(pressed('KeyM') ? 'map' : null);
@@ -295,7 +296,7 @@ function billboard() {
 }
 
 // ---------------------------------------------------------------- debugging helpers (console)
-Object.assign(G, { DUO, COOP, PATH, HOMED, SAGA, LAW, JAIL, CRASH, STREET, crime, arrest, law, court, PUR, JOB, STAGE, LIFE, sideSession, HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
+Object.assign(G, { LIVING, DUO, COOP, PATH, HOMED, SAGA, LAW, JAIL, CRASH, STREET, crime, arrest, law, court, PUR, JOB, STAGE, LIFE, sideSession, HOOP, PL, hoop, my, MEN, runGame, drill, playContest, tournament, oneOnOne, todayEvent, updatePlay, CLASS, QUAD, camp, planOf, topicFor, S, P, ENV, EM, MEDIA, ST, EV, PW, CITY, INT, SCN, BUILDINGS, enter: q => enterBuilding(Object.values(BUILDINGS).find(b => b.name.toLowerCase().includes(q.toLowerCase()) || b.arch === q)),
   weather: (w) => { WEATHER.forced = w || null; }, skip: (day, hour) => { S.cur.day = day; S.cur.hour = hour; ENV.hour = hour; settleCrowd(hour); },
   event: () => { S.cur.day = 3; S.cur.hour = EVENT_H - 0.01; },
   grant: id => grant(id), emergency: k => spawnRandom(k), xp: (id, n) => { S.cur.powers[id].xp += n; } });

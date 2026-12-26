@@ -186,7 +186,9 @@ function doorFront(c, name, arch) {
 }
 
 // ---------------------------------------------------------------- opening hours, closures
+export const SHOPS = { shut: null };   // living/rep.js: a neighborhood that fears you pulls its shutters down
 export function isOpen(b) {
+  { const w = SHOPS.shut && SHOPS.shut(b); if (w) return { ok: false, why: w }; }
   if (INT.after === b.id && INT.inside) return { ok: true };
   const A = ARCH[b.arch], h = s().hour, d = dow(), st = bstate(b);
   if (st.closed && st.closed > s().day) return { ok: false, why: st.why || 'Closed for repairs' };
