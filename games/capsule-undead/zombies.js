@@ -686,7 +686,7 @@
   // ================================================================== host: rounds and spawning
   const hpBase = n => n < 10 ? 60 + 42 * (n - 1) : 440 * Math.pow(1.1, n - 9);
   function nextRound() {
-    R.n++; const n = R.n, np = Math.max(1, humans().length);
+    R.n++; pwRound = 0; const n = R.n, np = Math.max(1, humans().length);
     R.boss = n % 7 === 0 && n <= 28 ? (R.order || BOSSES)[(n / 7 - 1) % BOSSES.length] : null;
     R.hound = !R.boss && n % 5 === 0;
     R.left = Math.round((6 + n * 3.2 + n * n * .12) * (1 + .55 * (np - 1)) * (R.boss ? .5 : 1) * (R.hound ? .7 : 1));
@@ -723,7 +723,7 @@
   function spawnZ(type, p, opts) {
     const t = ZT[type], z = { id: zseq++, type, x: p.x, y: p.y, z: p.z, tx: p.x, ty: p.y, tz: p.z, yaw: Math.random() * T2, vy: 0, hp: 0, max: 0, rise: t.boss || type === 'ghost' ? 0 : 1.2, atk: 0, ca: 0, wp: [], rp: Math.random(), st: { burn: 0, slow: 0, stun: 0 }, lx: p.x, lz: p.z, lt: 2.5, stk: 0, side: Math.random() < .5 ? 1 : -1, cd: 2 + Math.random() * 2, ph: 1, born: gameT };
     const np = Math.max(1, humans().length);
-    z.max = z.hp = t.boss ? (type === 'bdragon' ? 6000 : 4200) * t.hp * (1 + R.n / 20) * (1 + .6 * (np - 1)) * DF().hp : hpBase(Math.max(1, R.n)) * DF().hp * t.hp * (opts && opts.mini ? 3 : 1);
+    z.max = z.hp = t.boss ? (type === 'bdragon' ? 6000 : 4200) * t.hp * (1 + R.n / 20) * (1 + .6 * (np - 1)) * DF().hp * (SGo() && SGo().bossHP ? SGo().bossHP() : 1) : hpBase(Math.max(1, R.n)) * DF().hp * t.hp * (opts && opts.mini ? 3 : 1);
     z.sp = t.sp * DF().sp * (R.n > 15 ? 1.12 : 1) * (blood > 0 ? 1.15 : 1);
     if (type === 'walker' && R.n >= 3 && Math.random() < Math.min(.5, R.n * .04)) z.sp *= 1.6;   // some walkers start to run
     z.mesh = zMesh(type); z.mesh.position.set(p.x, p.y - (z.rise ? 2 : 0), p.z); scene.add(z.mesh);
@@ -741,7 +741,7 @@
     if (R.ph === 'pre' || R.ph === 'break') { R.t -= dt; if (R.t <= 0) nextRound(); return; }
     // spawn
     R.alive = Zs.filter(z => !z.dead && !z.summon).length;
-    if (R.left > 0 && R.alive < R.maxA) { R.spawnT -= dt; if (R.spawnT <= 0) { R.spawnT = Math.max(.25, 1.6 - R.n * .06) * (R.hound ? 1.6 : 1); const p = spawnSpot(); if (p) { if (R.hound) { for (let k = 0; k < 3 && R.left > 0; k++) { spawnZ('wolf', { x: p.x + k, y: p.y, z: p.z + k }); R.left--; } } else { spawnZ(pickType(), p); R.left--; } } } }
+    if (R.left > 0 && R.alive < R.maxA) { R.spawnT -= dt; if (R.spawnT <= 0) { R.spawnT = Math.max(.25, 1.6 - R.n * .06) * (R.hound ? 1.6 : 1); const p = spawnSpot(); if (p) { if (R.hound) { for (let k = 0; k < 3 && R.left > 0; k++) { spawnZ('wolf', { x: p.x + k, y: p.y, z: p.z + k }); R.left--; } } else { spawnZ(SGo() && SGo().pick ? SGo().pick(pickType()) : pickType(), p); R.left--; } } } }
     if (R.left <= 0 && !Zs.some(z => !z.dead) && !(R.bossZ && !R.bossZ.dead && Zs.includes(R.bossZ))) {
       R.ph = 'break'; R.t = R.boss || R.hound ? 14 : 10; R.bossZ = null;
       if (R.hound) emit('pw', ++pwSeq, 'ammo', me.x, me.y, me.z);
@@ -757,7 +757,7 @@
     if (d > 0) hurtZ(z, d, -1, 0);
   }
   function hurtZ(z, d, by, hs) {
-    if (z.dead) return; z.hp -= d; z.lastBy = by; if (z.hp <= 0) { z.hp = 0; emit('k', z.id, by, hs ? 1 : 0); if (!ZT[z.type].boss && pwRound < 4 && Math.random() < .035) { pwRound++; const ks = Object.keys(PWR); emit('pw', ++pwSeq, ks[Math.random() * ks.length | 0], z.x, z.y, z.z); } }
+    if (z.dead) return; z.hp -= d; z.lastBy = by; if (z.hp <= 0) { z.hp = 0; emit('k', z.id, by, hs ? 1 : 0); if (!ZT[z.type].boss && pwRound < (SGo() && SGo().dropMax ? SGo().dropMax() : 4) && Math.random() < (SGo() && SGo().dropP ? SGo().dropP() : .035)) { pwRound++; const ks = Object.keys(PWR), k0 = ks[Math.random() * ks.length | 0]; emit('pw', ++pwSeq, SGo() && SGo().dropK ? SGo().dropK(k0) : k0, z.x, z.y, z.z); } }
   }
 
   // ================================================================== host: zombie brains
@@ -1279,9 +1279,9 @@
     MU.dg.gain.setTargetAtTime(boss ? .22 : .14, t0, .8);
     if (vol <= 0) return;
     // slow chords, one every 6 seconds (3 in a boss fight)
-    MU.chT -= dt; if (MU.chT <= 0) { MU.chT = boss ? (bm ? bm.ch : 3) : 6; const CS = bm ? bm.chords : CHORDS, c = CS[MU.ch++ % CS.length]; MU.oscs[0].frequency.setTargetAtTime(NOTE(c[0] - 12), t0, .6); MU.oscs[1].frequency.setTargetAtTime(NOTE(c[0] - 12) * 1.006, t0, .6); MU.oscs[2].frequency.setTargetAtTime(NOTE(c[0] - 24), t0, .6); for (const n of c) tone(NOTE(n), 'sine', t0, boss ? 3.2 : 6.2, .035, 1.6); }
+    MU.chT -= dt; if (MU.chT <= 0) { MU.chT = boss ? (bm ? bm.ch : 3) : 6; const SN = !bm && window.REIGN && REIGN.song(), CS = bm ? bm.chords : SN ? SN.c : CHORDS, c = CS[MU.ch++ % CS.length]; MU.oscs[0].frequency.setTargetAtTime(NOTE(c[0] - 12), t0, .6); MU.oscs[1].frequency.setTargetAtTime(NOTE(c[0] - 12) * 1.006, t0, .6); MU.oscs[2].frequency.setTargetAtTime(NOTE(c[0] - 24), t0, .6); for (const n of c) tone(NOTE(n), 'sine', t0, boss ? 3.2 : 6.2, .035, 1.6); }
     // a music-box tune on the title screen and between rounds
-    if (!ZM.on || R.ph !== 'wave') { MU.ntT -= dt; if (MU.ntT <= 0) { MU.ntT = .62; const n = TUNE[MU.nt++ % TUNE.length]; if (n) tone(NOTE(n), 'triangle', t0, 1.6, .045, .005); } }
+    if (!ZM.on || R.ph !== 'wave') { MU.ntT -= dt; if (MU.ntT <= 0) { MU.ntT = .62; const SN = window.REIGN && REIGN.song(), TN = SN ? SN.t : TUNE, n = TN[MU.nt++ % TN.length]; if (n) tone(NOTE(n), 'triangle', t0, 1.6, .045, .005); } }
     // war drums in boss fights, a heartbeat when you are nearly dead
     if (boss) { MU.beat -= dt; if (MU.beat <= 0) { MU.beat = bm ? bm.beat : .5; MU.bi = (MU.bi || 0) + 1; const pat = bm ? bm.pat : [1, 0, 0, 0]; drum(t0, pat[MU.bi % pat.length] ? 40 : 55, pat[MU.bi % pat.length] ? .55 : .3); if (bm && bm.lead && MU.bi % 2 === 0) tone(NOTE(bm.lead[(MU.bi / 2 | 0) % bm.lead.length]), bm.wave || 'sawtooth', t0, .45, .03, .01); } }
     if (low) { MU.hb -= dt; if (MU.hb <= 0) { MU.hb = .9; drum(t0, 38, .35); drum(t0 + .2, 34, .25); } }
