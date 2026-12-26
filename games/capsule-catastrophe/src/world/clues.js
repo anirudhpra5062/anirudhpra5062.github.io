@@ -1,6 +1,7 @@
 // Clues: notes, boards and memos left around the hotel by its staff. Nothing is highlighted: each one is a real
 // object you have to find and read, and each points onward to the next place. Read clues are kept in your
 // journal (J) so you can check them again.
+import { UNI } from '../game/uni.js';
 export const CLUES = {
   handover: { title: 'Duty manager’s handover (reception clipboard)', short: 'Generator in B1; fuel in the car-park fuel cage; fuse jobs on the staff-room board.',
     body: 'STORM PROTOCOL — if the grid goes down:\n\n• The standby generator is in the BASEMENT (B1), east side.\n  Take Stair A (east end of the lobby corridor) or Stair B (west end) down.\n• It needs fuel: the diesel drum is locked in the FUEL CAGE in the B1 car park.\n• FB-1 fuse board (B1 electrical room) is missing fuses again.\n  Maintenance have the details on the STAFF ROOM board (east corridor).\n\n— D.M.' },
@@ -9,14 +10,20 @@ export const CLUES = {
   fbnote: { title: 'Taped to the fuse board (B1 electrical room)', short: 'Three fuses missing from FB-1. Generator 40 A max: essentials only.',
     body: 'FB-1 — 3 FUSES MISSING. DO NOT RUN THE GENERATOR ON THIS BOARD UNTIL REPLACED.\n\nAfter starting G-1 (generator room, next door): breakers in this room.\nLimit 40 A. Lighting + security first. Lifts, kitchen and spa stay OFF.' },
   secmemo: { title: 'Memo pinned in the security office', short: 'Master keycard is in the Presidential Suite safe (F3); suite door and Stair A shutter release from this console.',
-    body: 'SECURITY — NIGHT SHIFT\n\n• The MASTER KEYCARD (roof access) is kept in the\n  PRESIDENTIAL SUITE SAFE, floor 3. The suite door is\n  released from this console. The safe override code\n  shows on the console once it has power.\n\n• Stair A fire shutter: ARM the release on this console,\n  then someone must pull the manual lever on the\n  3RD-FLOOR LANDING of Stair A within 25 seconds.\n\n• Roof comms room has the marine radio.' },
+    body: 'SECURITY — NIGHT SHIFT\n\n• The MASTER KEYCARD (roof access) is kept in the\n  PRESIDENTIAL SUITE SAFE, floor 3. The suite door is\n  released from this console. The safe override code\n  shows on the console once it has power.\n\n• Stair A fire shutter: ARM the release on this console,\n  then someone must pull the manual lever on the\n  3RD-FLOOR LANDING of Stair A within 25 seconds.\n\n• Roof comms room has the marine radio.\n\n• IF THE RADIO IS DEAD, other ways out:\n  the LAUNCH on the pool terrace (once there is water\n  under her), the RESCUE LINE and the window-cleaning\n  GANTRY on the roof, the STORM DRAIN behind the pool\n  plant. None of them has room for everyone.' },
   roofsign: { title: 'Notice on the roof door', short: 'Roof door needs the master keycard. Radio in the comms room; check the roof breaker.',
     body: 'ROOF ACCESS — MASTER KEYCARD ONLY\n\nEmergency comms room is on the roof, to the west of this hut.\nRadio runs off the ROOF BREAKER (RB-1) in the comms room.\nInstructions for the distress channel are on the card by the radio.' },
 };
 
+// the maintenance board and the security memo say where things really are tonight
+export function setClues(S, T) {
+  const r = S.run, f = c => T.FUSE_AT[c][r.fuse[c]], cut = T.CUTTERS_AT[r.cut];
+  CLUES.maint.body = `OPEN JOBS\n\n1. SPARE FUSES “borrowed” — again!!\n   • one: ${f('red')[0]}\n   • one: ${f('blue')[0]}\n   • one: ${f('green')[0]}\n\n2. Service tunnel to the pool plant is FLOODED.\n   Drain it from the WORKSHOP: both red valves must be\n   open AT THE SAME TIME. They’re at opposite corners.\n\n3. Fuel cage padlock key is lost. Bolt cutters are\n   in ${cut[0]}.\n\n4. Gen capacity is only 40 A. Essentials only on the breakers!`;
+  CLUES.maint.short = `Fuses: ${f('red')[1]}, ${f('blue')[1]}, ${f('green')[1]}. Cutters: ${cut[1]}. Tunnel: two valves at once.`;
+}
 const found = new Set();
 export const foundClues = () => [...found].filter(k => CLUES[k]).map(k => CLUES[k]);
-export function readClue(id) { const k = String(id).replace('clue:', ''); if (CLUES[k]) found.add(k); }
+export function readClue(id) { UNI.page('c1'); const k = String(id).replace('clue:', ''); if (CLUES[k]) found.add(k); }
 export function resetClues() { found.clear(); }
 
 // the objects themselves

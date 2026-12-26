@@ -6,6 +6,8 @@ import { blocked } from '../engine/physics.js';
 import { sfx, announce } from '../engine/audio.js';
 import { W, launchWave } from '../world/water.js';
 import { ENV, lightning } from '../world/environment.js';
+import { RUBBLE, PEOPLE, ROUTES, HELI, FLOOD_ROOMS } from './run.js';
+import { spray } from './fx.js';
 
 let M, D, itemMeshes = {}, shards = [], seenEv = 0, statusLamps = {}, sparks = [];
 const tmpCol = new THREE.Color();
@@ -23,12 +25,14 @@ export function itemModel(kind, col) {
     case 'crowbar': add(new THREE.BoxGeometry(0.85, 0.03, 0.03), mat(0xc8302a), 0, 0.02, 0); add(new THREE.BoxGeometry(0.08, 0.03, 0.03), mat(0xc8302a), 0.44, 0.04, 0, 0, 0.8); break;
     case 'cutters': add(new THREE.BoxGeometry(0.6, 0.03, 0.04), mat(0xe8b83a), -0.1, 0.02, 0.04); add(new THREE.BoxGeometry(0.6, 0.03, 0.04), mat(0xe8b83a), -0.1, 0.02, -0.04); add(new THREE.BoxGeometry(0.16, 0.04, 0.1), mat(0x8a9096, { metalness: 0.8 }), 0.27, 0.02, 0); break;
     case 'keycard': add(new THREE.BoxGeometry(0.086, 0.004, 0.054), mat(0xc8a050, { metalness: 0.7, emissive: 0x6a4a10, emissiveIntensity: 0.4 }), 0, 0.003, 0); break;
+    case 'boatkey': add(new THREE.TorusGeometry(0.035, 0.008, 6, 16), mat(0xc8ccd0, { metalness: 0.9 }), 0, 0.02, 0, Math.PI / 2); add(new THREE.BoxGeometry(0.09, 0.012, 0.02), mat(0xc8a050, { metalness: 0.8 }), 0.075, 0.02, 0); add(new THREE.BoxGeometry(0.12, 0.05, 0.06), mat(0xe85a2a, { emissive: 0xe85a2a, emissiveIntensity: 0.3 }), -0.1, 0.02, 0); break;
+    case 'harness': add(new THREE.TorusGeometry(0.16, 0.03, 8, 20), mat(0xe8482a), 0, 0.04, 0, Math.PI / 2); add(new THREE.TorusGeometry(0.1, 0.025, 8, 18), mat(0xe8b83a), 0.18, 0.04, 0, Math.PI / 2); add(new THREE.BoxGeometry(0.1, 0.05, 0.05), mat(0xc8ccd0, { metalness: 0.9 }), -0.18, 0.05, 0); break;
     case 'medkit': add(new THREE.BoxGeometry(0.34, 0.14, 0.24), mat(0xf4f4f4), 0, 0.07, 0); add(new THREE.BoxGeometry(0.16, 0.005, 0.05), mat(0xd83a2a), 0, 0.143, 0); add(new THREE.BoxGeometry(0.05, 0.005, 0.16), mat(0xd83a2a), 0, 0.143, 0); break;
     case 'drum': add(new THREE.CylinderGeometry(0.3, 0.3, 0.88, 18), mat(0x2a5aa8, { metalness: 0.5 }), 0, 0.44, 0); for (const y of [0.2, 0.68]) add(new THREE.TorusGeometry(0.3, 0.02, 6, 18), mat(0x1a3a6a), 0, y, 0, Math.PI / 2); add(new THREE.BoxGeometry(0.26, 0.2, 0.01), mat(0xe8b83a), 0, 0.5, 0.3); break;
   }
   return g;
 }
-export const ITEM_NAMES = { fuse: c => `${c[0].toUpperCase() + c.slice(1)} fuse`, crowbar: () => 'Crowbar', cutters: () => 'Bolt cutters', keycard: () => 'Master keycard', medkit: () => 'Medkit', drum: () => 'Fuel drum' };
+export const ITEM_NAMES = { fuse: c => `${c[0].toUpperCase() + c.slice(1)} fuse`, crowbar: () => 'Crowbar', cutters: () => 'Bolt cutters', keycard: () => 'Master keycard', medkit: () => 'Medkit', drum: () => 'Fuel drum', boatkey: () => 'Launch key', harness: () => 'Rescue harness' };
 export const itemName = (S, id) => { const it = S.items[id]; return it ? ITEM_NAMES[it.k](it.col || '') : id; };
 
 export function initWorld(_M, _D) {
@@ -63,7 +67,7 @@ export function syncWorld(S, dt, t, me) {
     const target = st.o ? 1 : 0; d.ang += (target - d.ang) * Math.min(1, dt * 5);
     if (d.kind === 'slide') d.panel.position[d.axis === 'x' ? 'x' : 'z'] = d.w / 2 + d.ang * (d.w - 0.1) * (d.id.startsWith('lift1') ? -1 : 1) * 0.9;
     else d.pivot.rotation.y = d.ang * Math.PI * 0.5 * (d.axis === 'x' ? -d.side : d.side) * 0.95;
-    d.solid.on = d.ang < 0.25;
+    d.solid.on = d.ang < 0.25 && !st.b; if (d.panel.visible === !!st.b) { d.panel.visible = !st.b; for (const c of d.pivot.children) c.visible = !st.b; }
     const l = statusLamps[d.id]; if (l) l.material.color.set(st.l ? 0xff3020 : 0x30ff60);
   }
   // items
@@ -125,10 +129,14 @@ function fx(e, S, me) {
     case 'impact': case 'impact2': FX.shake = e.id === 'impact' ? 2.2 : 1.2; sfx('wave', { v: 1.6 }); sfx('crash', { v: 1.3 }); setTimeout(() => sfx('creak'), 1500); break;
     case 'liftDrop': sfx('crash', { x: -2, y: 0, z: -10.8, range: 60, v: 1.5 }); sfx('metal', { x: -2, y: -4, z: -10.8, range: 50 }); FX.shake = 0.5; break;
     case 'pipeBurst': sfx('crash', { x: 20, y: -2, z: -2, range: 40, v: 0.6 }); FX.pipe = { x: 20, y: -1, z: -2, until: S.t + 300 }; break;
-    case 'debrisB1': case 'debrisL': case 'debrisF2': case 'debrisF3': { const k = e.id.slice(6).toLowerCase(); const r = D.debris[k]; if (r) { sfx('crash', { x: (r[0] + r[3]) / 2, y: r[1] + 1, z: (r[2] + r[4]) / 2, range: 50, v: 1.2 }); FX.shake = Math.max(FX.shake, 0.6);
-      const where = { b1: 'the basement service corridor', l: 'the ground-floor east corridor, by Stair A', f2: 'the floor 2 west corridor', f3: 'the floor 3 east corridor' }[k];
-      const alt = { b1: 'Clear it (hold E, faster with a crowbar), or come down Stair A to reach the east end.', l: 'Clear it (hold E, faster with a crowbar), or use Stair B at the west end.', f2: 'Clear it (hold E, faster with a crowbar), or use Stair B.', f3: 'Clear it (hold E, faster with a crowbar), or use Stair A.' }[k];
-      FX.subtitle = { text: `The ceiling has come down in ${where}. ${alt}`, until: performance.now() + 9000, who: 'Collapse' }; } break; }
+    case 'collapse': { const r = RUBBLE[e.d]; if (r) { const b = r[0], cx = (b[0] + b[3]) / 2; sfx('crash', { x: cx, y: b[1] + 1, z: -2, range: 50, v: 1.2 }); FX.shake = Math.max(FX.shake, 0.6); spray(cx, b[1] + 1.5, -2, 40, 1.6, 1.5, 0.3, 2.2, [0.62, 0.6, 0.56], 1.2, 1.6); FX.subtitle = { text: `The ceiling has come down in ${r[1]}. Clear it (hold E, faster with a crowbar), or ${r[2]}.`, until: performance.now() + 9000, who: 'Collapse' }; } break; }
+    case 'burst': { const r = FLOOD_ROOMS[e.d]; if (r) { sfx('wave', { x: r.out[0], y: r.y + 1, z: r.out[1], range: 40, v: 1.5 }); sfx('crash', { x: r.out[0], y: r.y + 1, z: r.out[1], range: 30, v: 0.7 }); FX.burst = { x: r.out[0], y: r.y, z: r.out[1], dx: r.d[0], dz: r.d[1], t: S.t }; for (let i = 0; i < 5; i++) spray(r.out[0] + (Math.random() - 0.5), r.y + 0.5 + i * 0.15, r.out[1] - r.d[1] * 1.4, 26, 3.2, 2.4, 0.14, 1, [0.8, 0.88, 0.9], 9.8, 0.6, r.d[1] * 4); } break; }
+    case 'smash': { const d = M.doors[e.door]; if (d) { sfx('glass', { x: d.x, y: d.y + 1, z: d.z, range: 45, v: 1 }); shatter(d.axis === 'x' ? [d.a, d.y, d.c, d.a + d.w, d.y + d.h, d.c] : [d.c, d.y, d.a, d.c, d.y + d.h, d.a + d.w], 22); } break; }
+    case 'talk': FX.subtitle = { text: e.what, until: performance.now() + 7000, who: (PEOPLE[e.p] || {}).name || '' }; break;
+    case 'aboard': sfx('ok'); FX.subtitle = { text: `${PEOPLE[e.p].name} ${e.p === 'couple' ? 'are' : 'is'} aboard ${ROUTES[e.d].n}.`, until: performance.now() + 5000, who: 'Seat taken' }; break;
+    case 'lost': sfx('bad'); FX.subtitle = { text: `The water has reached ${PEOPLE[e.p].name}.`, until: performance.now() + 8000, who: 'Lost' }; break;
+    case 'gantryRun': sfx('gen', { x: -12, y: 13, z: -12, range: 60 }); break;
+    case 'brownout': ENV.flicker = 2.5; sfx('breaker', { v: 1.2 }); FX.subtitle = { text: 'Water in a feeder. The generator has cut out for a few seconds. Hold on.', until: performance.now() + 7000, who: 'Electrical fault' }; break;
     case 'stairCollapse': sfx('crash', { x: 0, y: 2, z: 3, range: 70, v: 1.6 }); sfx('rumble'); FX.shake = 1; break;
     case 'jamComms': sfx('creak', { x: 16.5, y: 13, z: -6, range: 30 }); break;
     case 'glassF2': case 'glassF3': FX.shake = 0.6; sfx('rumble'); break;
@@ -154,17 +162,18 @@ function fx(e, S, me) {
     case 'radioContact': sfx('radio'); radioChatter(S); break;
     case 'noBeacon': pilot(`Coastguard Rescue 1 overhead. I have no visual on your pad. Light your beacon: ${S.c.pattern.split('').map(c => c === 'L' ? 'long' : 'short').join(', ')}.`); break;
     case 'beaconOn': pilot('I see your strobe. Rescue 1 on approach, keep clear of the pad.'); break;
-    case 'landed': pilot('Rescue 1 on the pad. Get aboard, everyone, we leave together!'); break;
-    case 'takeoff': pilot('Everyone aboard. Lifting off. Hold on!'); break;
+    case 'landed': pilot(`Rescue 1 is at ${HELI[S.run.heli].where}. I can lift the crew and three more. Choose fast!`); break;
+    case 'takeoff': if (e.d === 'heli') pilot('Everyone aboard. Lifting off. Hold on!'); else { sfx(e.d === 'boat' ? 'gen' : e.d === 'zip' ? 'metal' : 'wave', { v: 1 }); } break;
     case 'board': sfx('door'); break;
     case 'cleared': sfx('crash', { v: 0.4 }); break;
     case 'revived': sfx('gasp'); break;
   }
 }
 function pilot(text) { sfx('radio'); FX.subtitle = { text, until: performance.now() + 10000, who: 'Rescue 1' }; announce(text, { chime: false, pitch: 0.75, rate: 1.05 }); }
-function radioChatter(S) { pilot(`Azure Cove, this is Coastguard Rescue 1. Copy your mayday. Inbound, E T A ninety seconds. When you hear us, show your helipad beacon in pattern: ${S.c.pattern.split('').map(c => c === 'L' ? 'long' : 'short').join(', ')}.`); }
+function radioChatter(S) { pilot(`Azure Cove, this is Coastguard Rescue 1. Copy your mayday. Inbound, E T A ninety seconds. When you hear us, show your helipad beacon in pattern: ${S.c.pattern.split('').map(c => c === 'L' ? 'long' : 'short').join(', ')}. ${HELI[S.run.heli].say}`); }
 
 const shardGeo = new THREE.PlaneGeometry(0.18, 0.24), shardMat = new THREE.MeshBasicMaterial({ color: 0xc8e0ec, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+function shatter(p, n) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(shardGeo, shardMat); m.position.set(p[0] + Math.random() * (p[3] - p[0]), p[1] + Math.random() * (p[4] - p[1]), p[2] + Math.random() * (p[5] - p[2])); scene.add(m); shards.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 3, Math.random() * 2, (Math.random() - 0.7) * 5), life: 2 + Math.random(), floor: p[1] + 0.02 }); } }
 function breakWindows(w) {
   w.broken = true; if (w.mesh) w.mesh.visible = false; for (const s of w.solids) s.on = false;
   let n = 0;

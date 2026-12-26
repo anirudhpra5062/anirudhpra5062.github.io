@@ -47,7 +47,7 @@ export function builder(K, M) {
     if (axis === 'x') { K.box(a - 0.06, y, c - 0.12, a, y + h + 0.06, c + 0.12, 'gloss', 0xf0ece4); K.box(a + w, y, c - 0.12, a + w + 0.06, y + h + 0.06, c + 0.12, 'gloss', 0xf0ece4); K.box(a, y + h, c - 0.12, a + w, y + h + 0.06, c + 0.12, 'gloss', 0xf0ece4); }
     else { K.box(c - 0.12, y, a - 0.06, c + 0.12, y + h + 0.06, a, 'gloss', 0xf0ece4); K.box(c - 0.12, y, a + w, c + 0.12, y + h + 0.06, a + w + 0.06, 'gloss', 0xf0ece4); K.box(c - 0.12, y + h, a, c + 0.12, y + h + 0.06, a + w, 'gloss', 0xf0ece4); }
     const solid = axis === 'x' ? addSolid(a, y, c - 0.06, a + w, y + h, c + 0.06, 'door') : addSolid(c - 0.06, y, a, c + 0.06, y + h, a + w, 'door');
-    const d = { id, axis, c, a, w, h, y, x: axis === 'x' ? a + w / 2 : c, z: axis === 'x' ? c : a + w / 2, open: false, lock: o.lock || null, label: o.label || 'door', swing: o.swing || 1, ang: 0, pivot, panel, solid, kind: o.kind || 'swing', g, auto: o.auto };
+    const d = { id, axis, c, a, w, h, y, x: axis === 'x' ? a + w / 2 : c, z: axis === 'x' ? c : a + w / 2, open: false, lock: o.lock || null, label: o.label || 'door', swing: o.swing || 1, ang: 0, pivot, panel, solid, kind: o.kind || 'swing', g, auto: o.auto, glass: !!o.glass };
     if (o.lock === 'keypad' || o.lock === 'card') { const px = axis === 'x' ? a + w + 0.25 : c, pz = axis === 'x' ? c : a + w + 0.25, off = 0.12;
       for (const s of [-1, 1]) { K.box(px - (axis === 'x' ? 0.08 : off) + (axis === 'x' ? 0 : s * 0), y + 1.15, pz - (axis === 'x' ? 0.0 : 0.08), px + 0.08, y + 1.4, pz + 0.08, 'metal', 0x2a2c30); } d.panelPos = [px, y + 1.28, pz]; }
     M.doors[id] = d; M.doorList.push(d);

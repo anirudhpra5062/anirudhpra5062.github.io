@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { scene, renderer, camera } from '../engine/core.js';
 import { loop, AU } from '../engine/audio.js';
+import { HELI } from './run.js';
 import { makeCapsule, animCapsule, nameTag } from './capsule.js';
 
 // ================================================================ other players
@@ -35,26 +36,29 @@ export function buildHeli() {
   rotor.position.y = 3.35; g.add(rotor); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.5, 10), m(0x3a3a3a)); hub.position.y = 3.1; g.add(hub);
   for (const s of [-1, 1]) { const sk = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.1, 0.12), m(0x3a3a3a)); sk.position.set(0.2, 0.05, s * 1.1); g.add(sk); for (const x of [-1, 1.4]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.08), m(0x3a3a3a)); st.position.set(x, 0.4, s * 1.0); g.add(st); } }
   const txt = document.createElement('canvas'); txt.width = 256; txt.height = 64; const x = txt.getContext('2d'); x.fillStyle = '#d83a2a'; x.font = '900 40px Montserrat, sans-serif'; x.fillText('RESCUE', 20, 46);
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(txt), transparent: true })); label.position.set(-0.3, 2.3, 1.32); g.add(label);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(txt), transparent: true })); label.position.set(-0.3, 2.3, 1.32); g.add(label); const back = label.clone(); back.position.z = -1.32; back.rotation.y = Math.PI; g.add(back);
   heliLight = new THREE.SpotLight(0xffffff, 0, 80, 0.35, 0.5, 1); heliLight.position.set(2, 0.5, 0); g.add(heliLight); g.add(heliLight.target); heliLight.target.position.set(4, -10, 0);
   g.visible = false; scene.add(g); heli = g; return g;
 }
 const PAD = new THREE.Vector3(0, 13.5, 2), HOVER = new THREE.Vector3(0, 30, 36);
-function hpos(h, t, out) {
+// where it puts down depends on tonight's run; at the terrace it holds a hover side-on to the rail
+const site = S => S && S.run ? HELI[S.run.heli] : HELI.pad;
+function hpos(h, t, out, H) {
+  PAD.set(...H.p);
   const st = h.st;
   if (st === 'inbound') { const k = Math.min(1, Math.max(0, 1 - (h.eta - t) / 40)); out.set(Math.sin(k * 1.4) * 60 * (1 - k), 30 + 20 * (1 - k), HOVER.z + 420 * (1 - k) ** 1.4); return 0; }
   if (st === 'hover') { const a = (t - h.at) * 0.25; out.set(Math.sin(a) * 26, 28, 2 + Math.cos(a) * 26); return a + Math.PI / 2; }
   if (st === 'landing') { const k = Math.min(1, (t - h.at) / 9), e = k * k * (3 - 2 * k); out.lerpVectors(HOVER, PAD, e); out.y = PAD.y + (HOVER.y - PAD.y) * (1 - e) ** 1.5; return 0; }
-  if (st === 'landed') { out.copy(PAD); return 0; }
-  if (st === 'leaving') { const k = t - h.at; out.set(PAD.x - k * k * 1.2, PAD.y + k * 3 + k * k * 0.6, PAD.z + k * k * 1.5); return 0.4; }
+  if (st === 'landed') { out.copy(PAD); if (H.yaw) out.y += Math.sin(t * 1.7) * 0.1; return 0; }
+  if (st === 'leaving') { const k = t - h.at; out.set(PAD.x - k * k * (H.yaw ? 0.6 : 1.2), PAD.y + k * 3 + k * k * 0.6, PAD.z + k * k * (H.yaw ? 2.2 : 1.5)); return 0.4; }
   return null;
 }
 export function updateHeli(S, dt, t) {
   if (!heli) return;
-  const h = S.heli; const yaw = hpos(h, S.t, heliPos);
+  const h = S.heli; const H = site(S), yaw = hpos(h, S.t, heliPos, H);
   if (yaw == null || h.st === 'none') { heli.visible = false; loop('heli', 0); return; }
   heli.visible = true; heli.position.lerp(heliPos, heli.userData.init ? Math.min(1, dt * 6) : 1); heli.userData.init = 1;
-  heli.rotation.y = -Math.PI / 2 + yaw * 0.3; heli.rotation.z = h.st === 'inbound' ? -0.12 : 0;
+  { const near = H.yaw && ['landing', 'landed', 'leaving'].includes(h.st); heli.rotation.y = (heli.userData.ry = (heli.userData.ry == null ? -Math.PI / 2 : heli.userData.ry) + ((near ? 0 : -Math.PI / 2) + yaw * 0.3 - (heli.userData.ry == null ? -Math.PI / 2 : heli.userData.ry)) * Math.min(1, dt * 1.5)); } heli.rotation.z = h.st === 'inbound' ? -0.12 : 0;
   rotor.rotation.y += dt * 28; tailRotor.rotation.z += dt * 40;
   heliLight.intensity = h.st === 'landing' || h.st === 'hover' ? 3 : 0;
   const d = heli.position.distanceTo(new THREE.Vector3(AU.listener.x, AU.listener.y, AU.listener.z));

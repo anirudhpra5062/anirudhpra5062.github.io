@@ -65,6 +65,7 @@ export function drawMap(M, P, others, S) {
   g.fillStyle = '#7ad'; g.fillText('N ▲', X(0), Z(-12) - 8); g.fillText('SEA ▼', X(0), Z(12) + 18);
   const dot = (x, z, col, yaw) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), 5, 0, 7); g.fill(); if (yaw != null) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(X(x), Z(z)); g.lineTo(X(x - Math.sin(yaw) * 1.4), Z(z - Math.cos(yaw) * 1.4)); g.stroke(); } };
   for (const o of others) if (floorOf(o.y) === f) dot(o.x, o.z, o.down ? '#f44' : '#ffd060');
+  if (S.npc) for (const k in S.npc) { const n = S.npc[k]; if (n.met && n.st !== 'lost' && floorOf(n.y) === f) dot(n.x, n.z, '#7dffb0'); }
   dot(P.x, P.z, '#fff', P.yaw);
   g.fillStyle = '#fff'; g.font = '800 16px Montserrat, sans-serif'; g.textAlign = 'left'; g.fillText(FLOORS.find(q => q[0] === f)[2].toUpperCase(), 16, 26);
   g.font = '600 12px Nunito, sans-serif'; g.fillStyle = '#9bc'; g.fillText('Stairs A (east) reach the roof · Stairs B (west) stop at floor 3', 16, c.height - 14);

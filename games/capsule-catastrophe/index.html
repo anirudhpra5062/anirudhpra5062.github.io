@@ -6,7 +6,7 @@
 <title>Capsule Catastrophe: Tsunami</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -35,7 +35,7 @@
   <div class="card">
     <h1>CAPSULE<br><span>CATASTROPHE</span></h1>
     <div class="tag">TSUNAMI · THE AZURE COVE RESORT</div>
-    <p>A tsunami is about to hit a luxury coastal hotel. Restore power, solve your way up through the flooding building, and get everyone onto the rescue helicopter. Co-op escape, 1–8 players, about 30 minutes.</p>
+    <p>A tsunami is about to hit a luxury coastal hotel. Restore power, work your way up through the flooding building, and decide who you have room to save. Five ways out, and a different hotel every time. Co-op escape, 1–8 players, about 30 minutes.</p>
     <label>Your name <input id="name" maxlength="14"></label>
     <button id="bSolo" class="primary">Play solo</button>
     <div class="row"><button id="bHost">Host a party</button><input id="code" placeholder="Code" maxlength="4" inputmode="numeric"><button id="bJoin">Join</button></div>
@@ -50,7 +50,9 @@
     <li><b>Power is everything.</b> The basement holds the fuse board, the generator and the breakers. Without power you can't use the security console or call for help.</li>
     <li><b>Split up.</b> Some jobs need two places at once: drain valves, the shutter release, carrying the fuel drum.</li>
     <li><b>Watch the water.</b> The basement floods first, then the lobby, then each floor. Underwater your breath runs out fast.</li>
-    <li><b>Get to the roof.</b> Call the coastguard, light the beacon in the pilot's pattern and board the helicopter together.</li>
+    <li><b>People are still inside.</b> A child, an injured worker, an elderly couple, the manager. Listen for them. They follow you, and you can ask them to wait.</li>
+    <li><b>Five ways out.</b> The helicopter, the launch, the rescue line, the gantry and the storm drain. Each needs something different, and none has seats for everyone. You choose who comes.</li>
+    <li><b>Respect the water.</b> Surges knock you down and throw furniture. A jammed-full room lets go when you open its door. Torn cables make water deadly once the power is back.</li>
   </ul>
   <p class="dim"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>C</kbd> crouch/dive · <kbd>Space</kbd> jump/swim up · <kbd>E</kbd> use (hold for some jobs) · <kbd>F</kbd> flashlight · <kbd>Q</kbd> drop · <kbd>H</kbd> medkit · <kbd>M</kbd> floor map · <kbd>J</kbd> objectives · <kbd>Esc</kbd> pause</p>
   <button id="bHelpBack" class="primary">Back</button>
@@ -72,7 +74,8 @@
 
 <script src="vendor/party.js"></script>
 <script src="vendor/voice.js"></script>
-<script type="module" src="src/main.js?v=12"></script>
+<script src="../../universe.js?v=1"></script>
+<script type="module" src="src/main.js?v=13"></script>
 <script src="../../back-button.js"></script>
 </body>
 </html>

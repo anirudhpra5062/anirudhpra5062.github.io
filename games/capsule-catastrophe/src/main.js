@@ -9,7 +9,11 @@ import { buildWater, updateWater, waterAt, W } from './world/water.js';
 import { buildEnvironment, updateEnvironment, setFlashlights, ENV } from './world/environment.js';
 import { updateDetails } from './world/details.js';
 import { updateOutside } from './world/outside.js';
-import { resetClues } from './world/clues.js';
+import { resetClues, setClues } from './world/clues.js';
+import { syncExtras, seatOf, EXTRA, BOAT } from './world/extras.js';
+import * as RUN from './game/run.js';
+import { UNI } from './game/uni.js';
+import { placeName, floorOf } from './ui/hud.js';
 import { initCinema, updateCinema } from './engine/cinema.js';
 import { initFX, updateFX } from './game/fx.js';
 import { DISASTERS } from './game/disasters/index.js';
@@ -41,7 +45,7 @@ function send(a) {
   if (NET.host) apply(G.S, a, me(), M); else { queueAction(a); share({ A: NET.actions }); }
 }
 initInteract({ M, send, openPanel, getS: () => G.S, me, others: () => G.others });
-initPanels({ S: () => G.S, me, send, cctv: i => { G.cctv = i; $('cctv').classList.add('show'); }, onOpen: () => { input.enabled = false; unlock(); }, onClose: () => { if (G.mode === 'play') { input.enabled = true; lock(); } } });
+initPanels({ place: n => `Floor ${floorOf(n.y)}, ${placeName(M, n.x, n.y, n.z)}`, S: () => G.S, me, send, cctv: i => { G.cctv = i; $('cctv').classList.add('show'); }, onOpen: () => { input.enabled = false; unlock(); }, onClose: () => { if (G.mode === 'play') { input.enabled = true; lock(); } } });
 
 // ---------------------------------------------------------------- menu and lobby
 function show(id) { for (const s of ['menu', 'lobby', 'pause', 'results', 'help']) $(s).classList.toggle('show', s === id); }
@@ -72,11 +76,20 @@ setInterval(() => { // lobby list and client start
 function begin(seed) {
   resetClues();
   if (NET.host) { G.S = newState(seed, M); G.S.np = Math.max(1, memberIds().length); share({ S: G.S }); }
+  resetWorld(); setClues(G.S, RUN); UNI.add('runs', 1);
   G.R = rng(seed); G.mode = 'play'; G.intro = 12; G.outro = 0; G.cctv = null; G.idx = Math.max(0, memberIds().indexOf(me()));
   show(null); $('hud').classList.add('show');
   setPlayerColour(COLS[G.idx % 8]); const i = G.idx, a = i * 0.8; spawn(6 + Math.cos(a) * 1.5, 0.02, 6.5 + Math.sin(a) * 1.5, 0.4);
   $('cine').classList.add('show'); $('cineText').innerHTML = '<small>THE AZURE COVE · BEACH RESORT & SPA</small>18:42. A storm rolls in off the sea.';
   setTimeout(() => { if (G.intro > 0) $('cineText').innerHTML = '<small>Offshore, the seabed has just moved.</small>You have about forty minutes.'; }, 6000);
+}
+// put back everything the last run broke: windows, doors, stairs, the shutter, floating furniture
+const HOME = props.map(p => [p.x, p.y, p.z, p.rot]);
+function resetWorld() {
+  for (const g in M.K.windows) { const w = M.K.windows[g]; w.broken = false; if (w.mesh) w.mesh.visible = true; for (const s of w.solids) s.on = true; }
+  props.forEach((p, i) => { [p.x, p.y, p.z, p.rot] = HOME[i]; p.vx = p.vy = p.vz = p.spin = 0; p.sleep = false; });
+  for (const id of ['car1', 'grandStair', 'shutter']) { const s = M.sections[id]; if (!s) continue; s.fell = 0; s.v = 0; s.g.position.set(0, 0, 0); s.g.rotation.set(0, 0, 0); for (const q of s.solids) q.on = true; }
+  for (const d of M.doorList) d.ang = 0; W.wave = null; FX.burst = null; FX.warned = 0; FX.subtitle = null; P.knock = 0; G.saw = {};
 }
 function endIntro() { G.intro = 0; $('cine').classList.remove('show'); input.enabled = true; lock(); }
 onLockChange(l => { if (!l && G.mode === 'play' && G.intro <= 0 && !UI.open && G.cctv == null && !G.outro) { G.paused = true; show('pause'); } if (l) { G.paused = false; show(null); } });
@@ -108,7 +121,7 @@ onTick((dt, t) => {
   // ----- shared state
   if (NET.host) {
     if (!G.paused || !NET.solo) {
-      if (G.intro <= 0 || !NET.solo) tick(S, dt, D, G.R, memberIds());
+      if (G.intro <= 0 || !NET.solo) tick(S, dt, D, G.R, memberIds(), [{ id: me(), x: P.x, y: P.y, z: P.z, face: P.face }, ...G.others.map(o => ({ id: o.id, x: o.x, y: o.y, z: o.z, face: o.yaw }))], waterAt);
       drainActions((a, pid) => apply(S, a, pid, M));
     }
     if ((G.shareT -= dt) <= 0 && NET.party) { G.shareT = 0.12; S.np = Math.max(1, memberIds().length); share({ S }); }
@@ -128,7 +141,7 @@ onTick((dt, t) => {
     const c = aimCCTV(G.cctv, t); camera.position.copy(c.position); camera.quaternion.copy(c.quaternion);
     $('cctvName').textContent = `CAM ${G.cctv + 1} · ${CAMS[G.cctv][0]}`; $('cctvTime').textContent = new Date().toLocaleTimeString();
   } else if (G.outro > 0) {
-    G.outro -= dt; const h = heliObject(); if (h) { camera.position.set(h.position.x + 18, h.position.y + 4, h.position.z + 22); camera.lookAt(h.position); }
+    G.outro -= dt; const h = heliObject(), via = (St.go && St.go.r) || 'heli'; if (via !== 'heli') { /* the last shot of the way out stays up */ } else if (h) { camera.position.set(h.position.x + 18, h.position.y + 4, h.position.z + 22); camera.lookAt(h.position); }
     if (G.outro <= 0) results();
   } else if (St.phase === 'play') {
     playerFrame(dt, t, St);
@@ -136,7 +149,7 @@ onTick((dt, t) => {
     if (St.phase === 'escaped') { G.outro = 5; unlock(); input.enabled = false; $('hud').classList.remove('show'); } else { results(); }
   }
   // ----- world
-  syncWorld(St, dt, t, me()); updateWater(dt, t); updateEnvironment(dt, t, camera); updateDetails(dt, t, St); updateOutside(dt, t, St); updateFX(dt, t, St, St.phase === 'play' && G.intro <= 0 && !P.down); updateCinema(dt, t); updateHeli(St, dt, t);
+  syncWorld(St, dt, t, me()); syncExtras(St, dt, t); story(St, dt); updateWater(dt, t); updateEnvironment(dt, t, camera); updateDetails(dt, t, St); updateOutside(dt, t, St); updateFX(dt, t, St, St.phase === 'play' && G.intro <= 0 && !P.down); updateCinema(dt, t); updateHeli(St, dt, t);
   updateCCTV(St.f.power !== 'out', t);
   stepProps(dt, waterAt, [{ x: P.x, y: P.y, z: P.z, r: P.r, vx: P.vx, vz: P.vz }, ...G.others.map(o => ({ x: o.x, y: o.y, z: o.z, r: 0.3, vx: 0, vz: 0 }))], t);
   for (const p of props) { p.mesh.position.set(p.x, p.y, p.z); p.mesh.rotation.y = p.rot; }
@@ -156,6 +169,9 @@ function playerFrame(dt, t, S) {
     if (S.down[id] == null && G.downT < 29.5) { P.down = false; P.hp = 0.5; P.breath = 1; toast('Revived!'); }
     else if (G.downT <= 0 || (input.locked && pressed('KeyR'))) respawn(S);
   }
+  // aboard: you ride where the seat is, and can still look round
+  const via = S.boarded.includes(id) && S.via[id];
+  if (via) { const seat = via === 'heli' ? (S.go ? (h => h && [h.position.x, h.position.y + 0.6, h.position.z, 0])(heliObject()) : null) : via === 'bridge' ? null : seatOf(S, via, Math.max(0, S.boarded.filter(p => S.via[p] === via).indexOf(id))); if (seat) { P.x = seat[0]; P.y = seat[1]; P.z = seat[2]; P.face = seat[3]; P.vx = P.vy = P.vz = 0; P.frozen = true; P.knock = 0; } }
   updatePlayer(dt, t);
   if (G.cctv == null && input.locked && !UI.open) {
     updateInteract(dt, S, down('KeyE'), pressed('KeyE'));
@@ -173,6 +189,15 @@ function playerFrame(dt, t, S) {
   }
   // share my pose
   if ((G.poseT -= dt) <= 0 && NET.party) { G.poseT = 0.07; share({ pl: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2), +P.face.toFixed(3), +P.pitch.toFixed(2), P.crouch > 0.5 ? 1 : 0, P.down ? 1 : 0, +P.speed.toFixed(1), P.light ? 1 : 0, P.swim ? 1 : 0, P.carry ? 1 : 0], nm: G.name, idx: G.idx, A: NET.actions }); }
+}
+// people you can hear before you see, and the pages of the lore journal
+function story(S, dt) {
+  if (G.mode !== 'play' || !S.npc || G.intro > 0) return; G.saw = G.saw || {};
+  if ((G.storyT = (G.storyT || 0) - dt) > 0) return; G.storyT = 0.5;
+  for (const k of RUN.WHO) { const n = S.npc[k]; if (n.st !== 'wait' || n.met || G.saw[k]) continue; if (Math.abs(n.y - P.y) < 1.6 && Math.hypot(n.x - P.x, n.z - P.z) < 13) { G.saw[k] = 1; FX.subtitle = { text: RUN.PEOPLE[k].hear, until: performance.now() + 7000, who: 'You hear' }; sfx(k === 'worker' ? 'metal' : 'gasp', { x: n.x, y: n.y + 1, z: n.z, range: 20, v: 0.8 }); } }
+  for (const k of S.run.flood) { const r = RUN.FLOOD_ROOMS[k]; if (!G.saw[k] && S.f.burst[k] == null && RUN.roomDepth(S, k) > 0.5 && Math.abs(P.y - r.y) < 1 && Math.hypot(P.x - r.out[0], P.z - r.out[1]) < 3.2) { G.saw[k] = 1; FX.subtitle = { text: `Water is jetting round the edges of the door to ${r.n}. It is full in there. Stand to one side if you open it.`, until: performance.now() + 8000, who: 'Careful' }; sfx('wave', { x: r.out[0], y: r.y, z: r.out[1], range: 12, v: 0.4 }); } }
+  if (P.y < -3 && P.z > 12.4 && P.x > 11 && P.x < 25) UNI.page('c2');
+  if (S.t > 350 && !P.down) UNI.page('c3');
 }
 function respawn(S) {
   const floors = [[0, 'L'], [4, 'F2'], [8, 'F3']]; let y = 0;
@@ -194,9 +219,12 @@ function audioFrame(dt, t, S) {
 function results() {
   const S = G.S; G.mode = 'over'; input.enabled = false; unlock(); $('hud').classList.remove('show'); $('cine').classList.remove('show');
   const won = S.phase === 'escaped', tm = (S.endAt || S.t) + S.pen, mm = Math.floor(tm / 60), ss = String(Math.floor(tm % 60)).padStart(2, '0');
-  const grade = !won ? '—' : tm < 1080 ? 'S' : tm < 1500 ? 'A' : tm < 1860 ? 'B' : 'C';
-  $('resTitle').textContent = won ? 'RESCUED' : 'THE AZURE COVE HAS FALLEN';
-  $('resBody').innerHTML = `<div class="grade">${grade}</div><div class="stats"><div><b>${mm}:${ss}</b>escape time${S.pen ? ` (incl. +${S.pen}s penalties)` : ''}</div><div><b>${S.stats.solves}</b>systems restored</div><div><b>${S.stats.revives}</b>revives</div><div><b>${S.boarded.length}</b>aboard the helicopter</div></div>${won ? '<p>Rescue 1 banks away over the drowned resort. Behind you, the Azure Cove groans and slides into the sea.</p>' : '<p>The water took the last floor. Next time: split up, restore power early, and keep moving upward.</p>'}`;
+  const E = RUN.ending(S), grade = !won ? '—' : tm < 1080 ? 'S' : tm < 1500 ? 'A' : tm < 1860 ? 'B' : 'C';
+  let seen = []; try { seen = JSON.parse(localStorage.ccEndings || '[]'); } catch (e) {} const fresh = !seen.includes(E.id); if (fresh) { seen.push(E.id); localStorage.ccEndings = JSON.stringify(seen); }
+  $('resTitle').textContent = won ? E.title : 'THE AZURE COVE HAS FALLEN';
+  const rows = RUN.WHO.map(k => { const p = RUN.PEOPLE[k], f = E.F[k]; return `<div class="fate ${f}"><b>${p.who}</b><i>${{ saved: 'Saved', left: 'Left behind', lost: 'Lost' }[f]}</i><span>${p[f]}</span></div>`; }).join('');
+  $('resBody').innerHTML = `<p>${E.line}</p><div class="stats"><div><b>${grade}</b>grade</div><div><b>${mm}:${ss}</b>time${S.pen ? ` (incl. +${S.pen}s)` : ''}</div><div><b>${E.people} of 5</b>guests and staff saved</div><div><b>${S.stats.solves}</b>systems restored</div></div>${rows}<p class="dim">Ending ${seen.length} of ${RUN.ENDINGS} found${fresh ? ' · new' : ''}. The hotel is never the same twice: rooms, codes, blockages, people and the ways out all move.</p>`;
+  if (won) { UNI.page('c5'); UNI.feat('catEscape'); UNI.add('escapes', 1); if (E.people) { UNI.page('c4'); UNI.feat('catSave'); UNI.add('saved', E.people); } if (E.people >= 3) UNI.page('c6'); } UNI.best('endings', seen.length);
   $('bAgain').style.display = NET.solo || NET.host ? '' : 'none';
   show('results'); sfx(won ? 'solve' : 'rumble');
 }

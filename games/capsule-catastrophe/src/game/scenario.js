@@ -2,6 +2,7 @@
 // and the documents players read. Only the host runs apply()/tick(); everyone else just reads S.
 import { CLUES } from '../world/clues.js';
 import { rng } from '../engine/core.js';
+import { makeRun, applyRun, applyRunAction, tickRun, doorOpened, genSeq, keypadHint, routeReady, ROUTES, PEOPLE, WHO, HELI, RUBBLE, FUSE_AT, CUTTERS_AT, BOATKEY_AT, HARNESS_AT, seatsUsed } from './run.js';
 
 export const BREAKERS = [
   ['security', 'Security systems', 5, true], ['lighting', 'Emergency lighting', 10, true], ['roof', 'Roof systems', 15, true], ['stairA', 'Stairwell A', 5, true],
@@ -9,7 +10,6 @@ export const BREAKERS = [
 ];
 export const GEN_LIMIT = 40;
 export const FUSE_SLOTS = [['red', '30 A', 'Kitchen & lobby feed'], ['blue', '20 A', 'Plant room feed'], ['green', '10 A', 'Control circuit']];
-export const GEN_SEQ = ['valve', 'prime', 'prime', 'prime', 'chokeOn', 'start', 'chokeOff'];
 export const ARM_TIME = 25;
 
 export function codes(seed) {
@@ -26,7 +26,7 @@ export function newState(seed, M) {
   for (const d of M.doorList) S.doors[d.id] = { o: 0, l: d.lock || null };
   S.doors.presDoor.l = 'security';
   for (const it of M.items) S.items[it.id] = { k: it.kind, x: it.x, y: it.y, z: it.z, h: null, col: it.col };
-  S.c = codes(seed);
+  S.c = codes(seed); S.run = makeRun(seed); applyRun(S);
   return S;
 }
 // ------------------------------------------------------------------------------------------------ helpers
@@ -34,7 +34,7 @@ export const holds = (S, pid, kind) => Object.keys(S.items).find(id => S.items[i
 export const inv = (S, pid) => Object.keys(S.items).filter(id => S.items[id].h === pid);
 export function brkLoad(brk) { return BREAKERS.reduce((s, b) => s + (brk[b[0]] ? b[2] : 0), 0); }
 export function computePower(S) {
-  const f = S.f; if (S.t < 90) return 'grid';
+  const f = S.f; if (S.t < 90) return 'grid'; if (f.brown > S.t) return 'out';
   const ok = f.fuses.every(Boolean) && f.g.run === 1 && f.brkSet && brkLoad(f.brk) <= GEN_LIMIT;
   return ok ? 'gen' : 'out';
 }
@@ -46,8 +46,9 @@ function solved(S, what) { S.stats.solves++; S.ev.push({ id: 'solve', what, t: S
 // ------------------------------------------------------------------------------------------------ actions
 export function apply(S, a, pid, M, near) {
   const f = S.f;
+  if (applyRunAction(S, a, pid, { holds, solved, say, circuit, roofPower })) return;
   switch (a.k) {
-    case 'door': { const d = S.doors[a.id]; if (!d || d.l) return; d.o = d.o ? 0 : 1; S.ev.push({ id: 'door', door: a.id, o: d.o, t: S.t }); return; }
+    case 'door': { const d = S.doors[a.id]; if (!d || d.l) return; d.o = d.o ? 0 : 1; if (d.o) doorOpened(S, a.id); S.ev.push({ id: 'door', door: a.id, o: d.o, t: S.t }); return; }
     case 'keypad': { const d = S.doors[a.id]; if (d && d.l === 'keypad' && a.code === S.c.keypad) { d.l = null; d.o = 1; solved(S, 'keypad'); say(S, 'Security office unlocked.'); } else S.ev.push({ id: 'deny', t: S.t, p: pid }); return; }
     case 'card': { const d = S.doors[a.id]; if (d && d.l === 'card' && holds(S, pid, 'keycard')) { d.l = null; d.o = 1; solved(S, 'roofdoor'); say(S, 'Roof access granted.'); } return; }
     case 'cut': { const d = S.doors[a.id]; if (d && d.l === 'padlock' && holds(S, pid, 'cutters')) { d.l = null; d.o = 1; S.ev.push({ id: 'cut', t: S.t }); solved(S, 'padlock'); say(S, 'Padlock cut. The fuel drum is inside the cage.'); } return; }
@@ -64,7 +65,7 @@ export function apply(S, a, pid, M, near) {
     }
     case 'breakers': { f.brk = Object.assign({}, a.brk); f.brkSet = 1; S.ev.push({ id: 'breaker', t: S.t }); if (brkLoad(f.brk) > GEN_LIMIT) { f.brkSet = 0; S.ev.push({ id: 'trip', t: S.t }); say(S, `Overload: ${brkLoad(f.brk)} A on a ${GEN_LIMIT} A generator. Main breaker tripped.`); } return; }
     case 'gen': {
-      const g = f.g; if (g.run === 1) return;
+      const g = f.g, GEN_SEQ = genSeq(S); if (g.run === 1) return;
       if (S.t < g.flood) { say(S, 'The engine is flooded. Wait a few seconds.', pid); return; }
       const want = GEN_SEQ[g.seq.length];
       if (a.step === 'start' && !f.fuel) { say(S, 'The starter cranks… no fuel in the day tank.', pid); S.ev.push({ id: 'crank', t: S.t }); return; }
@@ -108,7 +109,8 @@ export function apply(S, a, pid, M, near) {
     }
     case 'beacon': { if (!roofPower(S) || !f.contact || f.beacon) return; if (a.pattern === S.c.pattern) { f.beacon = 1; solved(S, 'beacon'); say(S, 'Beacon lit. The pilot can see you.'); S.ev.push({ id: 'beaconOn', t: S.t }); } else S.ev.push({ id: 'deny', t: S.t, p: pid }); return; }
     case 'work': { const d = S.debris[a.id]; if (!d || !d.a) return; d.hp -= a.amt; if (d.hp <= 0) { d.a = 0; S.ev.push({ id: 'cleared', t: S.t, d: a.id }); } return; }
-    case 'board': { if (S.heli.st === 'landed' && !S.boarded.includes(pid)) { S.boarded.push(pid); S.ev.push({ id: 'board', p: pid, t: S.t }); } return; }
+    case 'board': { const r = a.r || 'heli'; if (routeReady(S, r) && !S.go && !S.boarded.includes(pid)) { S.boarded.push(pid); S.via[pid] = r; S.ev.push({ id: 'board', p: pid, t: S.t }); } return; }
+    case 'unboard': { if (!S.go && S.boarded.includes(pid)) { S.boarded = S.boarded.filter(p => p !== pid); delete S.via[pid]; } return; }
     case 'down': { if (a.on) S.down[pid] = S.t; else delete S.down[pid]; return; }
     case 'revive': { if (S.down[a.who] != null) { delete S.down[a.who]; S.stats.revives++; S.ev.push({ id: 'revived', p: a.who, t: S.t }); } return; }
     case 'respawn': { delete S.down[pid]; S.pen += 45; return; }
@@ -117,7 +119,7 @@ export function apply(S, a, pid, M, near) {
 }
 
 // ------------------------------------------------------------------------------------------------ host tick
-export function tick(S, dt, D, R, alive) {
+export function tick(S, dt, D, R, alive, bodies, waterAt) {
   if (S.phase !== 'play') return;
   S.t += dt;
   // timeline events
@@ -137,11 +139,14 @@ export function tick(S, dt, D, R, alive) {
   if (h.st === 'inbound' && S.t >= h.eta) { h.st = (f.beacon && roofPower(S)) ? 'landing' : 'hover'; h.at = S.t; if (h.st === 'hover') S.ev.push({ id: 'noBeacon', t: S.t }); }
   if (h.st === 'hover' && f.beacon && roofPower(S)) { h.st = 'landing'; h.at = S.t; }
   if (h.st === 'landing' && S.t - h.at > 9) { h.st = 'landed'; h.at = S.t; S.ev.push({ id: 'landed', t: S.t }); }
-  if (h.st === 'landed') {
+  // everyone still standing is aboard something: go
+  if (!S.go) {
     const need = alive.filter(p => S.down[p] == null);
-    if (need.length && need.every(p => S.boarded.includes(p))) { h.st = 'leaving'; h.at = S.t; S.ev.push({ id: 'takeoff', t: S.t }); }
-  }
-  if (h.st === 'leaving' && S.t - h.at > 7) { S.phase = 'escaped'; S.endAt = S.t; }
+    if (need.length && need.every(p => S.boarded.includes(p))) { S.go = { at: S.t, r: S.via[need[0]] }; if (need.some(p => S.via[p] === 'heli')) { h.st = 'leaving'; h.at = S.t; } S.ev.push({ id: 'takeoff', d: S.go.r, t: S.t }); }
+  } else if (S.t - S.go.at > 7) { S.phase = 'escaped'; S.endAt = S.t; }
+  // pumping the tunnel out: the pool pumps hold the water down for as long as their circuit is live
+  { const raw = D.tunnelRaw(S.t, S), on = f.power === 'gen' && f.brk.pool; if (on || S.tl != null) { const want = on ? Math.min(raw, -3.5) : raw, c = S.tl == null ? raw : S.tl; S.tl = c + Math.max(-0.14 * dt, Math.min(0.14 * dt, want - c)); } }
+  tickRun(S, dt, bodies, waterAt);
   if (S.ev.length > 60) S.ev.splice(0, S.ev.length - 60);
 }
 
@@ -152,8 +157,8 @@ export function objectives(S) {
   if (S.t < 90) { add('Get your bearings: find the reception desk and the stairs', S.t > 60); return out; }
   const power = f.power === 'gen';
   add('Restore backup power', power, [
-    ['Find the three missing fuses (kitchen, laundry, pool plant)', f.fuses.every(Boolean)],
-    ['Drain the maintenance tunnel: open both valves together', f.drainedAt != null],
+    ['Find the three missing fuses (Maintenance noted where they went)', f.fuses.every(Boolean)],
+    ...(S.run.pump ? [['Drain the maintenance tunnel: open both valves together', f.drainedAt != null]] : []),
     ['Cut into the fuel cage and bring the drum to the generator', f.fuel],
     ['Start the generator (follow the wall manual)', f.g.run === 1],
     ['Set the breakers: essentials only, 40 A maximum', power],
@@ -163,7 +168,10 @@ export function objectives(S) {
   add('Open the fire shutter on Stair A', f.shutter, [['Arm the release at the security console', f.armUntil], ['Pull the lever on floor 3 within 25 s', f.shutter]]);
   add('Call for rescue from the roof comms room', f.contact, [['Open the roof door with the master keycard', !S.doors.roofDoor.l], ['Switch on the roof breaker', f.rb || f.contact], ['Repair the radio wiring', f.wired], ['Tune channel 16 and aim the antenna at the rescue base', f.contact]]);
   if (f.contact) add('Light the helipad beacon in the pilot’s pattern', f.beacon && roofPower(S));
-  if (S.heli.st === 'landed' || S.heli.st === 'leaving') add('Board the helicopter: everyone!', S.heli.st === 'leaving');
+  if (S.heli.st === 'landed' || S.heli.st === 'leaving') add(`Board the helicopter at ${HELI[S.run.heli].where}`, S.heli.st === 'leaving');
+  const met = WHO.filter(k => S.npc[k].met), ways = Object.keys(ROUTES).filter(r => r !== 'heli' && S.known[r]);
+  if (met.length) add('Get people out: there are not enough seats for everyone', met.every(k => S.npc[k].st === 'aboard'), met.map(k => [`${PEOPLE[k].name}: ${{ wait: 'waiting', stay: 'waiting for you', follow: S.npc[k].ride ? 'on your back' : 'following', aboard: 'aboard', lost: 'lost' }[S.npc[k].st]}`, S.npc[k].st === 'aboard']));
+  if (ways.length) add('Other ways out you have found', ways.some(r => routeReady(S, r)), ways.map(r => [{ boat: S.f.boat ? 'The launch is running: board it on the pool terrace' : 'The launch on the pool terrace needs its key, and water under it', zip: S.f.zip ? 'The rescue line is rigged on the roof' : 'The rescue line on the roof needs a harness', tunnel: S.f.sluice ? 'The storm drain behind the pool plant is open' : 'The storm drain gate needs the Pool pumps circuit', bridge: S.f.gantryAt != null ? 'The gantry is out over the street' : 'The window-cleaning gantry on the roof needs roof power' }[r], routeReady(S, r)]));
   return out;
 }
 
@@ -171,9 +179,9 @@ export function docText(id, S) {
   const c = S.c;
   if (String(id).startsWith('clue:')) { const k = CLUES[id.slice(5)]; return k && { title: k.title, body: k.body }; }
   switch (id) {
-    case 'note': return { title: 'Sticky note (reception)', body: 'Night porter —\nSecurity office door = the year we opened.\nDon’t write it down again!!  — M.' };
+    case 'note': return { title: 'Sticky note (reception)', body: `Night porter —\nSecurity office door = ${keypadHint(S)}.\nDon’t write it down again!!  — M.` };
     case 'plaque': return { title: 'Brass plaque', body: 'THE AZURE COVE\nBeach Resort & Spa\nEST. 1987' };
-    case 'manual': return { title: 'G-1 standby generator — manual start', body: '1. Open the FUEL VALVE.\n2. PRIME the fuel pump three (3) times.\n3. Set CHOKE ON.\n4. Press START and hold until the engine fires.\n5. Set CHOKE OFF within 10 seconds.\n\nThe day tank must be filled before starting.\nGenerator capacity: 40 A on the emergency busbar.\nEssential circuits are marked ★ on the breaker panel.' };
+    case 'manual': return { title: 'G-1 standby generator — manual start', body: `1. Open the FUEL VALVE.\n2. PRIME the fuel pump ${['', '', 'two (2)', 'three (3)', 'four (4)'][S.run.primes]} times.\n3. Set CHOKE ON.\n4. Press START and hold until the engine fires.\n5. Set CHOKE OFF within 10 seconds.\n\nThe day tank must be filled before starting.\nGenerator capacity: 40 A on the emergency busbar.\nEssential circuits are marked ★ on the breaker panel.` };
     case 'chcard': return { title: 'Laminated card (comms room)', body: `MARINE DISTRESS\nVHF Channel 16 = 156.800 MHz\n\nCoastguard air base, Port Azure:\nbearing ${String(c.bearing).padStart(3, '0')}° from this roof.\n\nIf the radio is dead: check RB-1 and the patch wiring\n(match wire colours to terminals).` };
   }
   return null;

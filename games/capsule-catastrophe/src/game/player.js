@@ -9,10 +9,11 @@ import { makeCapsule, animCapsule } from './capsule.js';
 import { sfx, AU } from '../engine/audio.js';
 import { waterAt } from '../world/water.js';
 import { FX } from './world.js';
+import { UNI } from './uni.js';
 
 export const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0.3, h: 1.75, face: Math.PI, dist: 3.8, climbing: false, ground: true, yaw: Math.PI, pitch: 0, crouch: 0, hp: 1, breath: 1, down: false, light: true, swim: false, under: false, wade: 0, carry: false, carryN: 1, speed: 0, frozen: false, sens: 1, fov: 72, bob: 0 };
 let stepT = 0, dragT = 0, model = null, camD = 3.8;
-export function setPlayerColour(col) { if (model) scene.remove(model); model = makeCapsule(col); scene.add(model); }
+export function setPlayerColour(col) { if (model) scene.remove(model); model = makeCapsule(col); scene.add(model); UNI.wear(THREE, model.userData.body, { r: 0.45, h: 1.78 }); }
 const fwd = new THREE.Vector3();
 
 export function spawn(x, y, z, yaw = Math.PI) { Object.assign(P, { x, y, z, vx: 0, vy: 0, vz: 0, yaw, face: yaw, pitch: -0.15, hp: 1, breath: 1, down: false }); }
@@ -22,13 +23,14 @@ export function updatePlayer(dt, t) {
   if (input.locked && !P.frozen) { P.yaw -= input.dx * 0.0022 * P.sens; P.pitch = clamp(P.pitch - input.dy * 0.0022 * P.sens, -1.5, 1.5); }
   const surf = waterAt(P.x, P.y + 0.5, P.z), depth = surf - P.y;
   P.wade = clamp(depth, 0, 3); P.swim = depth > 1.25; P.under = surf > P.y + (P.crouch > 0.5 ? 1.0 : 1.62);
+  if (P.knock > 0) P.knock -= dt;
   if (P.down || P.frozen) {
     P.vx = P.vz = 0;
     if (P.swim) { P.y += (surf - 1.4 - P.y) * Math.min(1, dt * 2); } else { P.vy -= 18 * dt; moveCharacter(P, 0, 0, dt); }
     camPose(dt, t); return;
   }
   // movement intent
-  let mx = 0, mz = 0; const act = input.locked;
+  let mx = 0, mz = 0; const act = input.locked && !(P.knock > 0);   // swept off your feet: no control until you find the floor
   if (act) { if (down('KeyW')) mz -= 1; if (down('KeyS')) mz += 1; if (down('KeyA')) mx -= 1; if (down('KeyD')) mx += 1; }
   const len = Math.hypot(mx, mz) || 1; mx /= len; mz /= len;
   const sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
@@ -95,7 +97,7 @@ function camPose(dt, t) {
   // the character
   if (model) {
     model.position.set(P.x, P.y, P.z); model.rotation.y = P.face + Math.PI; model.rotation.z = P.down ? 0 : 0;
-    const st = P.down ? 5 : P.climbing ? 7 : P.swim ? 3 : P.carry ? 4 : P.speed > 4.4 ? 2 : P.speed > 0.4 ? 1 : 0;
+    const st = P.down || (P.knock > 0 && !P.swim) ? 5 : P.climbing ? 7 : P.swim ? 3 : P.carry ? 4 : P.speed > 4.4 ? 2 : P.speed > 0.4 ? 1 : 0;
     animCapsule(model, P.speed, t, st, P.crouch); model.userData.light = P.light;
     // off balance: the body sways and the arms go out
     const sb = P.stumble || 0; if (sb > 0.02 && !P.down) { const b = model.userData.body; b.rotation.z = Math.sin(t * 9.3) * 0.28 * sb; b.rotation.x += Math.sin(t * 7.1 + 1) * 0.18 * sb; for (const a of model.userData.arms) a.rotation.z += (a.position.x > 0 ? -1 : 1) * 0.9 * sb; }

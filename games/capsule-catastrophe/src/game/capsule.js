@@ -20,13 +20,14 @@ export function makeCapsule(helmet = 0xe8b83a, opt = {}) {
   add(geo.body, mat(suit, { roughness: 0.35 }), 0, 0.82, 0);
   add(geo.visor, mat(0x0c0f14, { roughness: 0.08, metalness: 0.6 }), 0, 1.13, 0.1);
   for (const s of [-1, 1]) { const e = add(geo.eye, new THREE.MeshBasicMaterial({ color: 0xdff4ff }), s * 0.1, 1.17, 0.44); e.scale.set(1, 1.1, 0.6); }
-  add(geo.helm, mat(helmet, { roughness: 0.4 }), 0, 1.3, 0); add(geo.brim, mat(helmet, { roughness: 0.4 }), 0, 1.31, 0.04); add(geo.ridge, mat(helmet, { roughness: 0.4 }), 0, 1.72, 0);
+  const civ = opt.civ; add(geo.helm, mat(helmet, { roughness: civ ? 0.9 : 0.4 }), 0, civ ? 1.24 : 1.3, civ ? -0.05 : 0); if (!civ) { add(geo.brim, mat(helmet, { roughness: 0.4 }), 0, 1.31, 0.04); add(geo.ridge, mat(helmet, { roughness: 0.4 }), 0, 1.72, 0); }
   add(geo.belt, mat(0x3a3530), 0, 0.62, 0).rotation.x = Math.PI / 2;
-  const pack = add(geo.pack, mat(packC, { roughness: 0.9 }), 0, 0.95, -0.48); for (const s of [-1, 1]) add(geo.pouch, mat(packC, { roughness: 0.9 }), s * 0.2, 0.78, -0.66);
+  const pack = add(geo.pack, mat(packC, { roughness: 0.9 }), 0, 0.95, -0.48); pack.visible = !civ; if (!civ) for (const s of [-1, 1]) add(geo.pouch, mat(packC, { roughness: 0.9 }), s * 0.2, 0.78, -0.66);
   const arms = []; for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * 0.48, 1, 0); body.add(a); const m = add(geo.arm, mat(suit, { roughness: 0.35 }), 0, -0.22, 0, a); m.rotation.z = s * 0.12; arms.push(a); }
   const legs = []; for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * 0.2, 0.3, 0); body.add(l); add(geo.leg, mat(0x55585e), 0, -0.12, 0, l); legs.push(l); }
   const torch = add(geo.torch, mat(0x2a2a2a, { metalness: 0.5 }), 0, -0.45, 0.12, arms[1]); torch.rotation.x = Math.PI / 2;
   const lens = add(geo.lens, new THREE.MeshBasicMaterial({ color: 0xfff2c0 }), 0, -0.45, 0.3, arms[1]);
+  if (civ) torch.visible = lens.visible = false;
   g.userData = { body, arms, legs, pack, lens, ph: Math.random() * 9 };
   return g;
 }

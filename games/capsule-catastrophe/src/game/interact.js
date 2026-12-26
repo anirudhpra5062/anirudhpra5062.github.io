@@ -6,6 +6,8 @@ import { rayHit } from '../engine/physics.js';
 import { P, lookDir } from './player.js';
 import { holds, circuit, roofPower } from './scenario.js';
 import { itemName } from './world.js';
+import { extraCandidates, describeExtra, boardPrompt } from '../world/extras.js';
+import { HELI } from './run.js';
 
 const dir = new THREE.Vector3();
 let M, send, openPanel, getS, me, others;
@@ -16,11 +18,12 @@ export function initInteract(o) { M = o.M; send = o.send; openPanel = o.openPane
 function candidates(S) {
   const out = [];
   for (const s of M.inter) out.push({ type: 'spot', id: s.id, x: s.x, y: s.y, z: s.z, r: s.r || 1.7, s });
-  for (const d of M.doorList) out.push({ type: 'door', id: d.id, x: d.x, y: d.y + 1.1, z: d.z, r: 1.9, d });
+  for (const d of M.doorList) if (!(S.doors[d.id] || {}).b) out.push({ type: 'door', id: d.id, x: d.x, y: d.y + 1.1, z: d.z, r: 1.9, d });
   for (const id in S.items) { const it = S.items[id]; if (it.h === null && !(it.k === 'drum' && it.empty)) out.push({ type: 'item', id, x: it.x, y: it.y + (it.k === 'drum' ? 0.5 : 0.05), z: it.z, r: it.k === 'drum' ? 2.0 : 1.6 }); }
   for (const id in S.debris) if (S.debris[id].a) { const sec = M.sections['debris_' + id]; const r = M.debrisRects[id]; if (sec && r) out.push({ type: 'debris', id, x: (r[0] + r[3]) / 2, y: r[1] + 1, z: (r[2] + r[4]) / 2, r: 2.6 }); }
   for (const o of others()) if (S.down[o.id] != null) out.push({ type: 'revive', id: o.id, x: o.x, y: o.y + 0.4, z: o.z, r: 2, name: o.name });
-  if (S.heli.st === 'landed' && !S.boarded.includes(me())) out.push({ type: 'heli', id: 'heli', x: 2.2, y: 14.3, z: 2, r: 4 });
+  if (S.heli.st === 'landed' && !S.boarded.includes(me())) { const b = HELI[S.run.heli].board; out.push({ type: 'heli', id: 'heli', x: b[0], y: b[1], z: b[2], r: 3.6 }); }
+  extraCandidates(S, out);
   return out;
 }
 
@@ -64,7 +67,8 @@ function describe(c, S) {
   }
   if (c.type === 'debris') { const crow = holds(S, pid, 'crowbar'); return { label: 'Clear the debris: hold E', sub: crow ? 'Crowbar: faster' : 'Faster with a crowbar or a second pair of hands', hold: 0.25, rate: 1, run: () => send({ k: 'work', id: c.id, amt: crow ? 0.1 : 0.042 }) }; }
   if (c.type === 'revive') return { label: `Revive ${c.name}: hold E`, hold: 3, run: () => send({ k: 'revive', who: c.id }) };
-  if (c.type === 'heli') return { label: 'Board the helicopter', run: () => send({ k: 'board' }) };
+  if (c.type === 'heli') return boardPrompt(S, 'heli', send);
+  if (c.type === 'npc' || (c.type === 'spot' && !c.s.read)) { const e = describeExtra(c, S, { me: pid, P, send, holds, circuit, roofPower }); if (e) return e; }
   if (c.type === 'door') {
     const st = S.doors[c.id], d = c.d; const name = d.label;
     switch (st.l) {

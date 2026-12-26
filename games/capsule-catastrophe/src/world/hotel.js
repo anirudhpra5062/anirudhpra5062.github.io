@@ -13,6 +13,8 @@ import { buildSite } from './site.js';
 import { buildDetails } from './details.js';
 import { buildOutside } from './outside.js';
 import { buildClues } from './clues.js';
+import { FLOOD_ROOMS } from '../game/run.js';
+import { buildExtras } from './extras.js';
 
 export const Y = { B1: -4, L: 0, F2: 4, F3: 8, R: 12 };
 export const FLOORS = [['B1', -4, 'Basement'], ['L', 0, 'Lobby level'], ['F2', 4, 'Floor 2'], ['F3', 8, 'Floor 3'], ['R', 12, 'Roof']];
@@ -110,7 +112,7 @@ export function buildHotel(scene, seed = 1) {
   M.rooms.push({ f: '*', name: 'Lift shafts', r: [-3, -12, 3, -9.6] });
 
   // ---------------------------------------------------------------- the floors
-  buildB1(X); buildL(X); buildUpper(X, 'F2'); buildUpper(X, 'F3'); buildRoof(X); buildSite(X); buildClues(X); buildOutside(X.K); buildDetails(X);
+  buildB1(X); buildL(X); buildUpper(X, 'F2'); buildUpper(X, 'F3'); buildRoof(X); buildSite(X); buildClues(X); buildOutside(X.K); buildDetails(X); buildExtras(X);
 
   // ---------------------------------------------------------------- flood zones (each floods on its own; levels are absolute heights)
   M.zones = [
@@ -122,6 +124,7 @@ export function buildHotel(scene, seed = 1) {
     { id: 'F3', rects: [[-30, -12, 30, 12]], base: 8, top: 11.7, level: 8 },
     { id: 'pool', rects: [[-12, 18, 12, 28]], base: -1.6, top: 0, level: -0.15, outdoor: true },
   ];
+  for (const k in FLOOD_ROOMS) { const q = FLOOD_ROOMS[k]; M.zones.push({ id: 'room_' + k, rects: [[q.r[0] + 0.1, q.r[1] + 0.1, q.r[2] - 0.1, q.r[3] - 0.1]], base: q.y, top: q.y + 2.4, level: q.y }); }
   K.finish();
   return M;
 }

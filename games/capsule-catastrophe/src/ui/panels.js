@@ -1,6 +1,7 @@
 // Puzzle panels: DOM overlays opened from the world. Each renders from the shared state and sends actions.
 import { $ } from '../engine/core.js';
 import { sfx } from '../engine/audio.js';
+import { WHO, PEOPLE } from '../game/run.js';
 import { BREAKERS, GEN_LIMIT, FUSE_SLOTS, brkLoad, circuit, roofPower, docText, holds } from '../game/scenario.js';
 
 const PANEL = {};
@@ -37,7 +38,7 @@ function onClick(e) {
     case 'brk': local.brk = local.brk || Object.assign({}, S.f.brk); local.brk[v] = !local.brk[v]; sfx('switch'); break;
     case 'engage': send({ k: 'breakers', brk: local.brk || S.f.brk }); break;
     case 'gen': send({ k: 'gen', step: v }); sfx(v === 'start' ? 'switch' : 'click'); break;
-    case 'con': send({ k: 'console', cmd: v }); if (v === 'code') local.showCode = 1; if (v === 'cams') { closePanel(); ctx.cctv(0); return; } break;
+    case 'con': if (v === 'rooms') { local.rooms = 1; break; } send({ k: 'console', cmd: v }); if (v === 'code') local.showCode = 1; if (v === 'cams') { closePanel(); ctx.cctv(0); return; } break;
     case 'wire': local.wsel = +v; break;
     case 'term': if (local.wsel != null) { const ok = S.c.wires[local.wsel] === +v; local.w = local.w || {}; if (ok) { local.w[local.wsel] = 1; sfx('switch'); } else { sfx('spark'); } local.wsel = null; if (Object.keys(local.w).length === 4) send({ k: 'wires' }); } break;
     case 'nudge': { const [k, d] = v.split(':'); local[k] = Math.round(((local[k] ?? (k === 'freq' ? 150 : 0)) + +d) * 1000) / 1000; if (k === 'bear') local.bear = (local.bear + 360) % 360; break; }
@@ -78,6 +79,7 @@ PANEL.console = (S) => {
     <button data-a="con" data-v="cams">▶ View CCTV cameras</button>
     <button data-a="con" data-v="suite" ${pres ? 'disabled' : ''}>${pres ? '✓ Presidential Suite door released' : 'Release Presidential Suite door'}</button>
     <button data-a="con" data-v="code">Guest services: safe override code</button>${local.showCode || S.f.codeSeen ? `<div class="code">SUITE SAFE OVERRIDE: <b>${S.c.safe}</b></div>` : ''}
+    <button data-a="con" data-v="rooms">Room sensors: who is still inside?</button>${local.rooms ? `<div class="code">${WHO.filter(k => ['wait', 'stay'].includes(S.npc[k].st)).map(k => `${ctx.place(S.npc[k])}: <b>${PEOPLE[k].n === 2 ? 'two people' : 'one person'}</b>`).join('<br>') || 'No movement on any floor'}</div>` : ''}
     <button class="red" data-a="con" data-v="arm">${armed ? `ARMED: ${Math.ceil(S.f.armUntil - S.t)} s` : S.f.shutter ? '✓ Stair A shutter open' : 'Arm Stair A shutter release (25 s)'}</button></div>
     <p class="dim">The shutter release must be pulled on floor 3 while armed. Split up: one here, one at the lever.</p>`;
 };
