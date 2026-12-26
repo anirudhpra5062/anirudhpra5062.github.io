@@ -37,12 +37,26 @@
   const DX = (ax, az) => ax * F.c + az * F.s, DZ = (ax, az) => -ax * F.s + az * F.c;
   // K.remap (set while building a themed landmark) recolours everything except lights: frozen, gingerbread, dark...
   const RM = c => K.remap ? K.remap(c) : c;
-  function put(g, lx, ly, lz, ry, c, list) { g.rotateY((ry || 0) + F.rot); g.translate(WX(lx, lz), F.y + ly, WZ(lx, lz)); (list || OUT).push({ g, c: list && (list === GLOW || list === TWINK) ? c : RM(c) }); return g; }
+  // what a piece is made of, read from its colour (K.M forces one): 0 stone, 1 wood, 2 roof, 3 plaster, 4 cloth, 5 metal, 6 leaf, 7 plain, 8 rough rock, 9 earth, 10 upright wood
+  const MC = new Map([[0xcfc6b4, 0], [0xb3aa98, 0], [0xf2cf5b, 6]]), mcC = new THREE.Color(), mcH = {};
+  function matOf(c) {
+    if (K.M != null) return K.M; let m = MC.get(c); if (m != null) return m;
+    mcC.setHex(c).getHSL(mcH); const { h, s, l } = mcH;
+    if (h > .52 && h < .68 && s > .05 && s < .25 && l > .42) m = 5; else if (s < .17) m = l > .8 ? 3 : 0; else if (h > .03 && h < .13) m = l > .74 ? 3 : s < .66 && l < .58 ? 1 : 7; else if (h > .19 && h < .45) m = 6; else m = 4;
+    MC.set(c, m); return m;
+  }
+  function put(g, lx, ly, lz, ry, c, list) { g.rotateY((ry || 0) + F.rot); g.translate(WX(lx, lz), F.y + ly, WZ(lx, lz)); (list || OUT).push({ g, c: list && (list === GLOW || list === TWINK) ? c : RM(c), m: matOf(c) }); return g; }
+  // flames and lamps are remembered, so realm.js can draw living fire and warm the ground, walls and furniture around them
+  K.flames = []; K.lamps = []; K.plats = []; K.matOf = c => matOf(c);
+  const ZT = () => K.theme === 'zombie' && !K._model;
+  const lamp = (lx, ly, lz, r, k) => { if (ZT()) K.lamps.push([WX(lx, lz), F.y + ly, WZ(lx, lz), r, k || 0]); };
+  const isFire = c => c === 0xff8a2a || c === 0xff5a1f || c === 0xffd060 || c === 0xffc060;
   // decorative box, ly = bottom
   // every prop at least 0.6 tall is solid too (stalls, carts, crates, benches, tables, statues, posts...); colliders know their height,
   // so you still walk under lintels and signs. K.noCol switches it off for a stretch of building code.
   function box(lx, ly, lz, w, h, d, c, ry, list) {
-    const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); put(g, lx, ly, lz, ry, c, list);
+    if (list === GLOW && ZT()) { if (c === C.fire && w < .5) { K.flames.push([WX(lx, lz), F.y + ly - .1, WZ(lx, lz), .3, .8]); lamp(lx, ly, lz, 6); return; } if (c === C.lamp && w > .3) lamp(lx, ly, lz, 7); if (c === C.ember && w > .5) lamp(lx, ly + .6, lz, 10); }
+    const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); const m0 = K.M; if (m0 == null && ZT() && (w < .2) + (h < .2) + (d < .2) > 1 && matOf(c) === 0) K.M = 5; put(g, lx, ly, lz, ry, c, list); K.M = m0;
     if (!K._model && !K.noCol && ctx && ctx.WLG && list !== GLOW && list !== TWINK && h >= .6 && w >= .12 && d >= .12 && w <= 40 && d <= 40) {
       const a = (ry || 0) + F.rot, ax = Math.cos(a), az = -Math.sin(a);
       ctx.gridAddBox(ctx.WLG, { cx: WX(lx, lz), cz: WZ(lx, lz), ax, az, hl: w / 2, hw: d / 2, bot: F.y + ly, top: F.y + ly + h, prop: 1 });
@@ -53,21 +67,21 @@
   // wall you can't walk through, (ax,az) = direction it runs along
   function wall(lx, lz, ax, az, len, th, bot, top, c) {
     const dx = DX(ax, az), dz = DZ(ax, az), cx = WX(lx, lz), cz = WZ(lx, lz);
-    const g = new THREE.BoxGeometry(len, top - bot, th); g.rotateY(Math.atan2(-dz, dx)); g.translate(cx, F.y + (bot + top) / 2, cz); OUT.push({ g, c: RM(c) });
+    const g = new THREE.BoxGeometry(len, top - bot, th); g.rotateY(Math.atan2(-dz, dx)); g.translate(cx, F.y + (bot + top) / 2, cz); OUT.push({ g, c: RM(c), m: matOf(c) });
     ctx.gridAddBox(ctx.WLG, { cx, cz, ax: dx, az: dz, hl: len / 2, hw: th / 2, bot: F.y + bot, top: F.y + top });
     if (top - bot > 1.5) K.walls.push([cx - dx * len / 2, cz - dz * len / 2, cx + dx * len / 2, cz + dz * len / 2]);
   }
   // floor or ramp you can stand on; rises from ya to yb along (ax,az)
   function plat(lx, lz, ax, az, len, wid, ya, yb, c, th) {
     th = th || .3; const dx = DX(ax, az), dz = DZ(ax, az), cx = WX(lx, lz), cz = WZ(lx, lz);
-    const g = new THREE.BoxGeometry(hyp(len, yb - ya), th, wid); g.rotateZ(Math.atan2(yb - ya, len)); g.rotateY(Math.atan2(-dz, dx)); g.translate(cx, F.y + (ya + yb) / 2 - th / 2, cz); OUT.push({ g, c: RM(c) });
+    const g = new THREE.BoxGeometry(hyp(len, yb - ya), th, wid); g.rotateZ(Math.atan2(yb - ya, len)); g.rotateY(Math.atan2(-dz, dx)); g.translate(cx, F.y + (ya + yb) / 2 - th / 2, cz); OUT.push({ g, c: RM(c), m: matOf(c) }); if (ZT()) K.plats.push([cx, cz, dx, dz, len, wid, F.y + Math.min(ya, yb), F.y + Math.max(ya, yb)]);
     ctx.gridAddBox(ctx.PLG, { cx, cz, ax: dx, az: dz, hl: len / 2, hw: wid / 2, ya: F.y + ya, yb: F.y + yb });
   }
   const floor = (lx, lz, w, d, y, c, th) => plat(lx, lz, 1, 0, w, d, y, y, c, th);
   function col(lx, lz, r, top) { if (K._model) return; const x = WX(lx, lz), z = WZ(lx, lz); ctx.COL[ctx.gidx(x, z)].push({ x, z, r, top: F.y + top }); }
-  function cyl(lx, lz, rb, rt, h, base, c, seg, solid, list) { const g = new THREE.CylinderGeometry(rt, rb, h, seg || 10); g.translate(0, h / 2, 0); put(g, lx, base, lz, 0, c, list); if (solid) col(lx, lz, Math.max(rb, rt) + .1, base + h); else if (!K.noCol && list !== GLOW && list !== TWINK && base <= 1 && h >= .6 && Math.max(rb, rt) >= .2 && Math.max(rb, rt) <= 8) col(lx, lz, Math.max(rb, rt), base + h); }
-  function cone(lx, lz, r, h, base, c, seg, list, ry) { const g = new THREE.ConeGeometry(r, h, seg || 8); g.translate(0, h / 2, 0); put(g, lx, base, lz, ry || 0, c, list); }
-  function sph(lx, ly, lz, r, c, sx, sy, sz, det, list, ry) { const g = new THREE.IcosahedronGeometry(r, det == null ? 1 : det); g.scale(sx || 1, sy || 1, sz || 1); put(g, lx, ly, lz, ry || 0, c, list); }
+  function cyl(lx, lz, rb, rt, h, base, c, seg, solid, list) { const g = new THREE.CylinderGeometry(rt, rb, h, seg || 10); g.translate(0, h / 2, 0); const m0 = K.M; if (m0 == null && ZT() && rb < .16 && rt < .16 && matOf(c) === 0) K.M = 5; put(g, lx, base, lz, 0, c, list); K.M = m0; if (solid) col(lx, lz, Math.max(rb, rt) + .1, base + h); else if (!K.noCol && list !== GLOW && list !== TWINK && base <= 1 && h >= .6 && Math.max(rb, rt) >= .2 && Math.max(rb, rt) <= 8) col(lx, lz, Math.max(rb, rt), base + h); }
+  function cone(lx, lz, r, h, base, c, seg, list, ry) { if (list === GLOW && ZT() && isFire(c)) { if (c === C.fire) { K.flames.push([WX(lx, lz), F.y + base, WZ(lx, lz), r * 1.5, h * 1.35]); lamp(lx, base + h * .5, lz, 6 + r * 5); } return; } const g = new THREE.ConeGeometry(r, h, seg || 8); g.translate(0, h / 2, 0); put(g, lx, base, lz, ry || 0, c, list); }
+  function sph(lx, ly, lz, r, c, sx, sy, sz, det, list, ry) { const g = new THREE.IcosahedronGeometry(r, det == null ? 1 : det); g.scale(sx || 1, sy || 1, sz || 1); const m = K.M; if (m == null && ZT() && matOf(c) === 0) K.M = 8; put(g, lx, ly, lz, ry || 0, c, list); K.M = m; }
   const crate = (lx, ly, lz) => ctx.addCrate(WX(lx, lz), F.y + ly, WZ(lx, lz));
   const med = (lx, ly, lz) => ctx.addMed(WX(lx, lz), F.y + ly, WZ(lx, lz));
   const mats = (lx, ly, lz, v) => ctx.addMat(WX(lx, lz), F.y + ly, WZ(lx, lz), v || 10);
@@ -89,7 +103,7 @@
     }
   }
   function gable(lx, lz, w, d, base, h, c, ry, over) {
-    over = over == null ? .6 : over; ry = ry || 0; if (K.snowy) c = K.snowy(c); put(prism(w + over * 2, h, d + over * 2), lx, base, lz, ry, c, K._model ? null : ROOFS);
+    over = over == null ? .6 : over; ry = ry || 0; if (K.snowy) c = K.snowy(c); { const m0 = K.M; if (K.theme === 'zombie') K.M = K.roofM || 2; put(prism(w + over * 2, h, d + over * 2), lx, base, lz, ry, c, K._model ? null : ROOFS); K.M = m0; }
     if (K.theme === 'winter' && !K._model) eaveLights(lx, lz, w + over * 2, d + over * 2, base, ry);
     const zx = Math.sin(ry), zz = Math.cos(ry), D = d + over * 2;
     for (const s of [-1, 1]) platC(lx + s * zx * D / 4, lz + s * zz * D / 4, -s * zx, -s * zz, D / 2, w + over * 2, base, base + h, true);
@@ -97,7 +111,7 @@
   }
   function hip(lx, lz, w, d, base, h, c) {
     if (K.snowy) c = K.snowy(c); if (K.theme === 'winter' && !K._model) eaveLights(lx, lz, w * 1.1, d * 1.1, base, 0, true);
-    const g = new THREE.ConeGeometry(1, h, 4, 1, true); g.rotateY(Math.PI / 4); g.scale(w * .78, 1, d * .78); g.translate(0, h / 2, 0); put(g, lx, base, lz, 0, c, K._model ? null : ROOFS);
+    const g = new THREE.ConeGeometry(1, h, 4, 1, true); g.rotateY(Math.PI / 4); g.scale(w * .78, 1, d * .78); g.translate(0, h / 2, 0); { const m0 = K.M; if (K.theme === 'zombie') K.M = 2; put(g, lx, base, lz, 0, c, K._model ? null : ROOFS); K.M = m0; }
     const lg = w >= d, a = lg ? w : d, b = (lg ? d : w) * 1.1;
     for (const s of [-1, 1]) platC(lx + (lg ? 0 : s * b / 4), lz + (lg ? s * b / 4 : 0), lg ? 0 : -s, lg ? -s : 0, b / 2, a, base, base + h * .75, true);
     platC(lx, lz, 1, 0, 1.4, 1.4, base + h * .75, base + h * .75, true);
@@ -137,7 +151,7 @@
           const ww = o.ww || 1, wh = o.wh || 1.3, wy = o.wy == null ? 1.2 : o.wy;
           for (const s of ps) {
             const px = cx + ax * s * len, pz = cz + az * s * len, k = Math.abs(Math.round(px * 3.7 + pz * 1.3 + bot * 5 + F.x)) % 7;
-            const lit = o.winC == null && k < 4, wc = o.stained ? [0xd94a5a, 0x3d6fd9, 0xffc23f, 0x9b5de5, 0x3fbf8a][k % 5] : o.winC != null ? o.winC : lit ? C.lamp2 : C.win;
+            const lit = o.winC == null && k < (K.litK == null ? 4 : K.litK), wc = o.stained ? [0xd94a5a, 0x3d6fd9, 0xffc23f, 0x9b5de5, 0x3fbf8a][k % 5] : o.winC != null ? o.winC : lit ? C.lamp2 : C.win;
             box(px, bot + wy, pz, ww, wh, th + .1, wc, ry, (lit || o.stained || o.winC != null) ? GLOW : null);
             box(px, bot + wy - .12, pz, ww + .3, .12, th + .25, C.beam, ry); box(px, bot + wy + wh, pz, ww + .3, .14, th + .2, C.beam, ry);
             box(px, bot + wy, pz, .08, wh, th + .16, C.beam, ry); box(px, bot + wy + wh * .55, pz, ww, .07, th + .16, C.beam, ry);
@@ -152,7 +166,7 @@
   // walls and the floors/roof above a given height fade out when you're inside
   // (roofs used to fade; now the camera stays inside instead, so this just builds)
   function fade(lx, lz, w, d, ylo, fn) { fn(); }
-  function lantern(lx, lz, h) { box(lx, 0, lz, .18, h, .18, C.beam); box(lx, h, lz, .5, .55, .5, C.lamp, 0, GLOW); box(lx, h + .55, lz, .7, .15, .7, C.beam); }
+  function lantern(lx, lz, h) { if (ZT()) { box(lx, 0, lz, .16, h, .16, C.beam); lamp(lx, h, lz, 7); box(lx, h + .06, lz, .24, .34, .24, C.lamp2, 0, GLOW); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(lx + a * .17, h, lz + b * .17, .05, .48, .05, 0x24222a); box(lx, h - .04, lz, .42, .07, .42, 0x24222a); cone(lx, lz, .36, .26, h + .46, 0x24222a, 4, null, Math.PI / 4); return; } box(lx, 0, lz, .18, h, .18, C.beam); box(lx, h, lz, .5, .55, .5, C.lamp, 0, GLOW); box(lx, h + .55, lz, .7, .15, .7, C.beam); }
   function torch(lx, lz, h) { box(lx, 0, lz, .2, h, .2, C.wood2); cone(lx, lz, .28, .7, h, C.fire, 5, GLOW); }
   function banner(lx, ly, lz, ry, c) { box(lx, ly, lz, 1.4, 3, .08, c, ry); box(lx, ly + 3, lz, 1.8, .14, .14, C.wood2, ry); box(lx, ly - .4, lz, .5, .4, .081, C.gold, ry); }
   function flag(lx, ly, lz, c) { box(lx, ly, lz, .14, 4, .14, C.wood2); box(lx + .7, ly + 2.8, lz, 1.4, .9, .06, c); }
@@ -222,7 +236,7 @@
   function bed(lx, lz, ly, ry, c) {
     sub(lx, lz, ry, () => {
       box(0, 0, 0, 1.3, .35, 2.2, C.wood2); box(0, .35, .05, 1.2, .25, 2, C.cream); box(0, .6, -.72, .8, .18, .45, 0xffffff);
-      box(0, .5, .35, 1.26, .18, 1.4, c || PAL.cloth[0]); box(0, 0, -1.1, 1.3, 1.25, .12, C.wood2); col(0, -.5, .6, .7); col(0, .5, .6, .7);
+      box(0, .52, .35, 1.29, .18, 1.46, c || PAL.cloth[0]); box(0, 0, -1.1, 1.3, 1.25, .12, C.wood2); col(0, -.5, .6, .7); col(0, .5, .6, .7);
     }, ly);
   }
   function bunk(lx, lz, ly, ry, c) { bed(lx, lz, ly, ry, c); sub(lx, lz, ry, () => { for (const [a, b] of LEGS) box(a * .6, 0, b * 1.05, .1, 2.6, .1, C.wood2); }, ly); bed(lx, lz, (ly || 0) + 1.5, ry, c); }
@@ -262,11 +276,11 @@
   }
   function carpet(lx, lz, w, d, ly, c, c2) { box(lx, ly || 0, lz, w, .04, d, c2 || C.gold); box(lx, (ly || 0) + .01, lz, w - .3, .05, d - .3, c || PAL.cloth[0]); }
   function chandelier(lx, lz, y, r) {
-    r = r || 1; { const g = new THREE.TorusGeometry(r, .06, 4, 14); g.rotateX(Math.PI / 2); put(g, lx, y, lz, 0, C.dark); }
+    r = r || 1; lamp(lx, y, lz, 6 + r * 2, 1); { const g = new THREE.TorusGeometry(r, .06, 4, 14); g.rotateX(Math.PI / 2); put(g, lx, y, lz, 0, C.dark); }
     box(lx, y, lz, .05, 1.6, .05, C.dark);
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; box(lx + Math.cos(a) * r, y, lz + Math.sin(a) * r, .08, .25, .08, C.cream); box(lx + Math.cos(a) * r, y + .25, lz + Math.sin(a) * r, .07, .13, .07, C.lamp, 0, GLOW); }
   }
-  function candles(lx, lz, ly, n) { for (let i = 0; i < (n || 3); i++) { const a = i * 2.1, r = i ? .18 : 0, h = .25 + i * .08; box(lx + Math.cos(a) * r, ly, lz + Math.sin(a) * r, .08, h, .08, C.cream); box(lx + Math.cos(a) * r, ly + h, lz + Math.sin(a) * r, .06, .1, .06, C.lamp, 0, GLOW); } }
+  function candles(lx, lz, ly, n) { lamp(lx, ly + .4, lz, 3 + (n || 3) * .4, 1); for (let i = 0; i < (n || 3); i++) { const a = i * 2.1, r = i ? .18 : 0, h = .25 + i * .08; box(lx + Math.cos(a) * r, ly, lz + Math.sin(a) * r, .08, h, .08, C.cream); box(lx + Math.cos(a) * r, ly + h, lz + Math.sin(a) * r, .06, .1, .06, C.lamp, 0, GLOW); } }
   function counter(lx, lz, len, ly, ry) {
     sub(lx, lz, ry, () => {
       box(0, 0, 0, len, 1.05, .7, C.wood2); box(0, 1.05, 0, len + .2, .1, .85, C.wood);
@@ -300,7 +314,7 @@
       col(0, 0, .8, 1.8);
     }, ly);
   }
-  function tent(lx, lz, w, d, h, c, ry) { sub(lx, lz, ry, () => { put(prism(d, h, w), 0, 0, 0, Math.PI / 2, c, K._model ? null : ROOFS); box(0, 0, -d / 2 - .1, .1, h + .3, .1, C.wood2); box(0, 0, d / 2 + .1, .1, h + .3, .1, C.wood2); col(0, -d / 4, Math.min(w, d) / 2.4, h); col(0, d / 4, Math.min(w, d) / 2.4, h); }); }
+  function tent(lx, lz, w, d, h, c, ry) { sub(lx, lz, ry, () => { { const m0 = K.M; K.M = 4; put(prism(d, h, w), 0, 0, 0, Math.PI / 2, c, K._model ? null : ROOFS); K.M = m0; } box(0, 0, -d / 2 - .1, .1, h + .3, .1, C.wood2); box(0, 0, d / 2 + .1, .1, h + .3, .1, C.wood2); col(0, -d / 4, Math.min(w, d) / 2.4, h); col(0, d / 4, Math.min(w, d) / 2.4, h); }); }
   function campfire(lx, lz, cold) {
     for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; sph(lx + Math.cos(a) * .9, .1, lz + Math.sin(a) * .9, .28, C.dark, 1, .7, 1, 0); }
     for (let i = 0; i < 3; i++) box(lx, .1, lz, 1.2, .2, .2, cold ? 0x2a2420 : C.wood2, i * 1.05);
@@ -309,7 +323,7 @@
   }
   function brazier(lx, lz, ly) { ly = ly || 0; cyl(lx, lz, .2, .35, 1.1, ly, C.dark, 6); cyl(lx, lz, .55, .35, .4, ly + 1.1, C.dark, 8); cone(lx, lz, .42, 1, ly + 1.4, C.fire, 5, GLOW); K.embers.push({ x: WX(lx, lz), y: F.y + ly + 1.9, z: WZ(lx, lz) }); col(lx, lz, .45, ly + 1.5); }
   function deadTree(lx, lz, s) {
-    s = s || 1; cyl(lx, lz, .38 * s, .2 * s, 4.4 * s, 0, 0x3e322a, 6, true);
+    s = s || 1; if (ZT()) { col(lx, lz, .45 * s, 5 * s); (K.dtrees || (K.dtrees = [])).push([WX(lx, lz), WZ(lx, lz), s]); return; } cyl(lx, lz, .38 * s, .2 * s, 4.4 * s, 0, 0x3e322a, 6, true);
     for (let i = 0; i < 4; i++) { const g = new THREE.CylinderGeometry(.05 * s, .14 * s, 2.2 * s, 5); g.translate(0, 1.1 * s, 0); g.rotateZ(.95 - i * .1); g.rotateY(i * 1.7 + lx); put(g, lx, (2.1 + i * .55) * s, lz, 0, 0x3e322a); }
   }
   function mushroom(lx, lz, s, ly) { cyl(lx, lz, .12 * s, .16 * s, .7 * s, ly || 0, 0xf2ebd3, 6); sph(lx, (ly || 0) + .7 * s, lz, .45 * s, [0xff5ad1, 0x5ad1ff, 0x9bff6a][Math.abs(Math.round(lx * 3 + lz * 7)) % 3], 1, .55, 1, 0, GLOW); }
@@ -327,6 +341,32 @@
       o += cnt; g.dispose();
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.computeBoundingSphere(); return g;
+  }
+  // the undead kingdom: pieces are grouped into 48 m blocks so whatever is off screen costs nothing, and the small clutter
+  // (cups, books, pebbles) lives in its own meshes that switch off a few houses away
+  let SD = null; function softDot() { if (SD) return SD; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.4, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return SD = new THREE.CanvasTexture(c); }
+  const SCRATCH = new THREE.Vector3();
+  K.chunks = [];
+  function chunked(list, mat, world, o) {
+    o = o || {}; const cells = new Map(), CS = 48;
+    for (const p of list) {
+      if (p.g.index) { const ng = p.g.toNonIndexed(); p.g.dispose(); p.g = ng; } if (!p.g.attributes.normal) p.g.computeVertexNormals(); p.g.computeBoundingBox(); const b = p.g.boundingBox; b.getSize(SCRATCH);
+      const mx = Math.max(SCRATCH.x, SCRATCH.z), my = SCRATCH.y, big = Math.max(mx, my);
+      let m = p.m == null ? 7 : p.m; if (m === 0 && big < 1.4) m = 8; if (m === 1 && my > mx * 1.15) m = 10; p.mm = m;
+      const sm = big < .95 && !o.whole ? 1 : 0, k = Math.floor((b.min.x + b.max.x) / 2 / CS) + ',' + Math.floor((b.min.z + b.max.z) / 2 / CS) + ',' + sm;
+      let c = cells.get(k); if (!c) cells.set(k, c = { sm, n: 0, l: [] }); c.l.push(p); c.n += p.g.attributes.position.count;
+    }
+    const cc = new THREE.Color();
+    for (const c of cells.values()) {
+      const pos = new Float32Array(c.n * 3), nor = new Int8Array(c.n * 4), col = new Uint8Array(c.n * 4); let q = 0;
+      for (const p of c.l) {
+        const A = p.g.attributes.position.array, N = p.g.attributes.normal.array, n = p.g.attributes.position.count; cc.set(p.c); const r = cc.r * 255 | 0, g = cc.g * 255 | 0, bl = cc.b * 255 | 0, mm = p.mm * 16 + 8;
+        pos.set(A, q * 3); for (let i = 0; i < n; i += 3) { const a = i * 3, ux = A[a + 3] - A[a], uy = A[a + 4] - A[a + 1], uz = A[a + 5] - A[a + 2], vx = A[a + 6] - A[a], vy = A[a + 7] - A[a + 1], vz = A[a + 8] - A[a + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; for (let k = 0; k < 3; k++) { N[a + k * 3] = nx / l; N[a + k * 3 + 1] = ny / l; N[a + k * 3 + 2] = nz / l; } }
+        for (let i = 0; i < n; i++) { const j = (q + i) * 4; nor[j] = N[i * 3] * 127; nor[j + 1] = N[i * 3 + 1] * 127; nor[j + 2] = N[i * 3 + 2] * 127; col[j] = r; col[j + 1] = g; col[j + 2] = bl; col[j + 3] = mm; } q += n; p.g.dispose();
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const ib = new THREE.InterleavedBuffer(nor, 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 0, true)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, mat); m.castShadow = !!o.cast && !c.sm; m.receiveShadow = o.recv !== false; m.matrixAutoUpdate = false; world.add(m); const s = g.boundingSphere; K.chunks.push({ m, x: s.center.x, z: s.center.z, r: s.radius, sm: c.sm });
+    }
   }
   // build a separate little model (for things that move), returns a mesh
   function model(fn, mat) { const saved = OUT, sf = F, sg = GEMS, sl = GLOW; OUT = []; GEMS = OUT; GLOW = OUT; K._model = 1; at(0, 0, 0, 0); fn(); K._model = 0; const m = new THREE.Mesh(merge(OUT), mat || new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); OUT = saved; GEMS = sg; GLOW = sl; F = sf; return m; }
@@ -357,7 +397,7 @@
   ];
   K.plan = function (c) {
     if (K.theme === 'zombie' && K.zplan) return K.zplan(c);
-    K.pois = []; K.pads = []; K.minor = []; K.rooms = []; K.anim = []; K.walls = []; K.embers = []; K.smoke = []; K.flies = []; K.ravens = [];
+    K.dtrees = []; K.pois = []; K.pads = []; K.minor = []; K.rooms = []; K.anim = []; K.walls = []; K.embers = []; K.smoke = []; K.flies = []; K.ravens = [];
     const { r, h0, V, nearRiver, SITES } = c;
     const free = (x, z, R) => K.pads.every(p => hyp(p.x - x, p.z - z) > p.r + R + 30) && SITES.every(s => hyp(s.x - x, s.z - z) > s.rad + R + 12);
     const W = K.theme === 'winter' && K.WDEFS;
@@ -1329,13 +1369,15 @@
     ctx = c; PARTS = []; GEMS = []; GLOW = []; ROOFS = []; TWINK = []; OUT = PARTS; gemMatCache = null; K.Hfn = c.hT || c.hAt;
     const ZM = K.theme === 'zombie', WB = K.theme === 'winter' && K.WB || ZM && K.ZB || {};
     if (ZM) K.remap = K.zremap;
-    for (const p of K.pads) { const fn = (p.bf && (WB[p.bf] || B[p.bf] || MB[p.bf])) || WB[p.id] || (p.minor ? MB[p.id] : B[p.id]); if (!fn) continue; at(p.x, p.z, p.y, p.rot); try { fn(p.i || 0); } catch (e) { console.error('landmark', p.id, e); } }
+    for (const p of K.pads) { const fn = (p.bf && (WB[p.bf] || B[p.bf] || MB[p.bf])) || WB[p.id] || (p.minor ? MB[p.id] : B[p.id]); if (!fn) continue; at(p.x, p.z, p.y, p.rot); try { fn(p.i || 0, p); } catch (e) { console.error('landmark', p.id, e); } }
     for (const [name, fn] of [['roads', !ZM && roads], ['rocks', !ZM && outcrops], ['forest', !ZM && forest], ['extras', WB._extra]]) { if (!fn) continue; try { fn(c); } catch (e) { console.error(name, e); } }
     if (ZM) K.remap = null;
+    if (ZM) { K.chunks = []; const RE = window.REALM; RE.finish(c); chunked(PARTS, RE.surf({ flatShading: true }), c.world, { cast: 1 }); chunked(ROOFS, RE.surf({ flatShading: true, side: THREE.DoubleSide }), c.world, { cast: 1, whole: 1 }); chunked(GLOW, RE.glowMat(), c.world, { recv: false }); PARTS = []; ROOFS = []; GLOW = []; OUT = PARTS; }
+    if (!ZM) {
     const main = new THREE.Mesh(merge(PARTS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     main.castShadow = main.receiveShadow = true; c.world.add(main);
     // roofs are drawn from both sides, so from the attic (jumping on a top floor) you see the rafters, not the sky
-    if (ROOFS.length) { const rm = new THREE.Mesh(merge(ROOFS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })); rm.castShadow = rm.receiveShadow = true; c.world.add(rm); }
+    if (ROOFS.length) { const rm = new THREE.Mesh(merge(ROOFS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })); rm.castShadow = rm.receiveShadow = true; c.world.add(rm); } }
     if (TWINK.length) {   // fairy lights: each bulb fades in and out on its own beat
       const tm = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexColors: true,
         vertexShader: 'uniform float t;varying vec3 vC;void main(){vec4 w=modelMatrix*vec4(position,1.);float ph=fract(sin(dot(floor(w.xz*3.),vec2(12.9,78.2)))*437.5)*6.28;vC=color*(.35+.65*smoothstep(-.3,.9,sin(t*2.2+ph)));gl_Position=projectionMatrix*viewMatrix*w;}',
@@ -1348,18 +1390,18 @@
     // sparks above forges, braziers, campfires and the volcano
     if (c.V) K.embers.push({ x: c.V.x, y: c.hAt(c.V.x, c.V.z) + 2, z: c.V.z, big: 1 });
     const EN = 22, n = K.embers.length * EN, pos = new Float32Array(Math.max(1, n) * 3);
-    K.emb = { pts: new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), new THREE.PointsMaterial({ color: K.theme === 'winter' ? 0xcff4ff : 0xffa040, size: .35, transparent: true, opacity: .9, depthWrite: false })), life: new Float32Array(n).map(() => Math.random() * 2), EN };
+    K.emb = { pts: new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), new THREE.PointsMaterial({ color: K.theme === 'winter' ? 0xcff4ff : 0xffa040, size: ZM ? .2 : .35, map: ZM ? softDot() : null, transparent: true, opacity: .9, depthWrite: false })), life: new Float32Array(n).map(() => Math.random() * 2), EN };
     K.emb.pts.frustumCulled = false; c.world.add(K.emb.pts);
     // chimney smoke and waterfall mist
     const SN = 10, sn = Math.max(1, K.smoke.length * SN), sp = new Float32Array(sn * 3), scol = new Float32Array(sn * 3);
     K.smoke.forEach((s, e) => { for (let k = 0; k < SN; k++) { const i = (e * SN + k) * 3; sp[i] = s.x; sp[i + 1] = -999; sp[i + 2] = s.z; const v = s.white ? .95 : .42; scol[i] = v; scol[i + 1] = v * (s.white ? 1 : .96); scol[i + 2] = v * (s.white ? 1 : 1.05); } });
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3));
-    K.smk = { pts: new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.6, vertexColors: true, transparent: true, opacity: .3, depthWrite: false })), life: new Float32Array(sn).map(() => Math.random() * 5), SN };
+    K.smk = { pts: new THREE.Points(sg, new THREE.PointsMaterial({ size: ZM ? 3.6 : 2.6, map: ZM ? softDot() : null, vertexColors: true, transparent: true, opacity: ZM ? .22 : .3, depthWrite: false })), life: new Float32Array(sn).map(() => Math.random() * 5), SN };
     K.smk.pts.frustumCulled = false; c.world.add(K.smk.pts);
     // fireflies
     const FN = 60, fb = new Float32Array(Math.max(1, K.flies.length * FN) * 3), rng = mulberry(9);
     K.flies.forEach((f, e) => { for (let k = 0; k < FN; k++) { const a = rng() * TAU, d = Math.sqrt(rng()) * f.r, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d, i = (e * FN + k) * 3; fb[i] = x; fb[i + 1] = H(x, z) + .8 + rng() * 3.5; fb[i + 2] = z; } });
-    K.fly = { base: fb, pts: new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(fb.slice(), 3)), new THREE.PointsMaterial({ color: 0xd8ff7a, size: .32, transparent: true, opacity: .8, depthWrite: false })) };
+    K.fly = { base: fb, pts: new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(fb.slice(), 3)), new THREE.PointsMaterial({ color: 0xd8ff7a, size: .26, map: ZM ? softDot() : null, transparent: true, opacity: .8, depthWrite: false })) };
     K.fly.pts.frustumCulled = false; c.world.add(K.fly.pts);
     // ravens circling over grim places
     for (const id of ['bones', 'prison', 'vigil']) { const p = K.pois.find(q => q.id === id); if (p) K.ravens.push({ x: p.x, y: p.y + 24, z: p.z, r: 16 }); }
@@ -1538,7 +1580,7 @@
 
   // the building kit, for other maps (winter.js)
   function into(list, fn) { const o = OUT; OUT = list; try { fn(); } finally { OUT = o; } }   // build walls/floors into another list (glowing ice)
-  K.kit = { into, at, sub, put, box, wall, plat, floor, col, cyl, cone, sph, prism, gable, hip, room, platC, wallC, stairs, boulder, ruinWall, polyRoom, roomBox, coneRoofC, crate, med, mats,
+  K.kit = { into, at, sub, put, box, wall, plat, floor, col, cyl, cone, sph, prism, gable, hip, room, platC, wallC, stairs, boulder, ruinWall, rail, grave, mushroom, lamp, hedgeless: 0, polyRoom, roomBox, coneRoofC, crate, med, mats,
     lantern, torch, banner, flag, tree, crystal, table, chair, bench, bed, bunk, shelf, fireplace, barrel, crateD, rack, armor, carpet, chandelier, candles, counter, pew, chest, cauldron, anvil,
     sarco, horse, tent, campfire, brazier, deadTree, fence, rail, sign, model, mulberry, merge, C, PAL, B, MB, ICON, TINT, BULB,
     get F() { return F; }, get GLOW() { return GLOW; }, get GEMS() { return GEMS; }, get ROOFS() { return ROOFS; }, get TWINK() { return TWINK; }, get ctx() { return ctx; },

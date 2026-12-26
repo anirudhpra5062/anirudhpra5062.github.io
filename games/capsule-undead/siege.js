@@ -278,11 +278,11 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
     if (CY.fountain) sgInt({ sk: 'coin', x: CY.fountain[0], y: y0, z: CY.fountain[2], r: 6.5 });
     // the four beacon pillars (cold until the upgrade)
     S.beacon = [];
-    for (let k = 0; k < 4; k++) { const a = (k + .5) * Math.PI / 2, x = Math.cos(a) * 20, z = Math.sin(a) * 20, y = gy(x, z, y0 + 2); const g = new THREE.Group(); const p = mesh(new THREE.CylinderGeometry(.7, .9, 7, 8), 0x5a5560); p.position.y = 3.5; g.add(p); const b = mesh(new THREE.CylinderGeometry(1.1, .6, .7, 10), 0x3a3640); b.position.y = 7.3; g.add(b); const fl = basic(new THREE.ConeGeometry(.7, 2.2, 7), 0x7ad8ff, .9); fl.position.y = 8.6; fl.visible = false; g.add(fl); const gs = glowS(0x5ac8ff, 9, .7); gs.position.y = 8.4; gs.visible = false; g.add(gs); add(g, x, y, z); S.beacon.push({ g, fl, gs }); }
+    for (let k = 0; k < 4; k++) { const a = (k + .5) * Math.PI / 2, x = Math.cos(a) * 20, z = Math.sin(a) * 20, y = gy(x, z, y0 + 2); const g = new THREE.Group(); const p = mesh(new THREE.CylinderGeometry(.7, .9, 7, 8), 0x5a5560); p.position.y = 3.5; g.add(p); const b = mesh(new THREE.CylinderGeometry(1.1, .6, .7, 10), 0x3a3640); b.position.y = 7.3; g.add(b); const fl = window.REALM.fire(.8, 2.6, 0x5ab8ff); fl.position.y = 8.6; fl.visible = false; g.add(fl); const gs = glowS(0x5ac8ff, 9, .7); gs.position.y = 8.4; gs.visible = false; g.add(gs); for (const [h, r] of [[.25, 1.25], [.6, 1.08], [6.4, .92]]) { const c = mesh(new THREE.CylinderGeometry(r, r + .06, .4, 8), 0x6a6570); c.position.y = h; g.add(c); } add(g, x, y, z); window.REALM.fuse(g); S.beacon.push({ g, fl, gs }); }
   }
   // capsule people
   function npc(pi, skin, x, z, yaw, y) {
-    const o = pillMesh(pi % 10, skin); o.visible = true; o.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    const o = pillMesh(pi % 10, skin); o.visible = true;
     const yy = y != null ? y : gy(x, z, CY.y + 2); add(o, x, yy, z); o.rotation.y = yaw || 0; const n = { o, x, y: yy, z, yaw: yaw || 0, ph: rnd() * 10 }; S.npc.push(n); return n;
   }
   function buildNPCs() {
@@ -339,6 +339,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
         vertexShader: 'varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader: 'uniform float t;varying vec3 vN;varying vec3 vP;void main(){float f=pow(1.-abs(vN.z),2.6);float hex=step(.93,fract(vP.x*.18+sin(vP.y*.2))+.0)+step(.93,fract(vP.z*.18+cos(vP.y*.2)));float pulse=.5+.5*sin(t*1.5-vP.y*.15);gl_FragColor=vec4(vec3(.35,.7,1.)*(f*.55+hex*.12*pulse),f*.5+hex*.08);}' });
       const d = new THREE.Mesh(new THREE.SphereGeometry(R0 - 3, 40, 18, 0, T2, 0, Math.PI / 2), m); d.position.set(0, y0 - 1, 0); v.b.add(d); }
+    for (const k in S.uv) { window.REALM.fuse(S.uv[k].a); window.REALM.fuse(S.uv[k].b); }
     // beacons and bridges are their own things (see buildCourt / buildPeak)
   }
   function applyUp(k, slot) {
@@ -360,7 +361,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
     const T12 = []; for (let i = 0; i < 12; i++) { const a = i / 12 * T2, x = Math.cos(a) * (G.R2 - 4.5), z = Math.sin(a) * (G.R2 - 4.5), s = X().sec(x, z, gy(x, z) + 1); if (s && s !== 'shrine') T12.push({ i, a, x, z, s }); }
     X().shuf(T12, sr); const pick = []; for (const t of T12) { if (pick.length < 3 && !pick.some(p => p.s === t.s)) pick.push(t); }
     pick.forEach((t, k) => { const y = gy(t.x, t.z, 10), tx = Math.cos(t.a) * G.R2, tz = Math.sin(t.a) * G.R2, ty = gy(tx, tz, 40) + 16;
-      const g = new THREE.Group(); const fl = basic(new THREE.ConeGeometry(2.2, 7, 7), 0xff7a2a, .9); fl.position.y = 3.5; fl.visible = false; g.add(fl); const gs = glowS(0xff8a3a, 40, .8); gs.position.y = 4; gs.visible = false; g.add(gs); add(g, tx, ty, tz);
+      const g = new THREE.Group(); const fl = window.REALM.fire(2.4, 7.5, 0xff7a2a); fl.position.y = 3.5; fl.visible = false; g.add(fl); const gs = glowS(0xff8a3a, 40, .8); gs.position.y = 4; gs.visible = false; g.add(gs); add(g, tx, ty, tz);
       const st0 = mesh(new THREE.BoxGeometry(1, 1.3, .6), 0x3a3640); add(st0, t.x, y + .65, t.z); const rope = textS('🔥 Beacon', '#ffb070', 3); add(rope, t.x, y + 2.6, t.z);
       S.bc.push({ fl, gs, lit: 0, secN: (G.sect.find(q => q.id === t.s) || {}).n || t.s }); sgInt({ sk: 'beacon', i: k, x: t.x, y, z: t.z, r: 3, hold: 3 }); });
     // the cathedral vigil, at its altar
@@ -615,7 +616,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
     // the further it falls, the more of it burns
     for (let i = 0; i < 2; i++) { const p = KG.pads[(n * 13 + i * 7 + S.decay) % KG.pads.length]; if (p && H(p.x, p.z) > 70) addFire(p.x + rr(-4, 4), gy(p.x, p.z, p.y + 20) + 2, p.z + rr(-4, 4), 1 + rnd()); }
   }
-  function addFire(x, y, z, s) { const g = new THREE.Group(); const c1 = basic(new THREE.ConeGeometry(1.2 * s, 3.4 * s, 6), 0xff6a1f, .85); c1.position.y = 1.7 * s; g.add(c1); const c2 = basic(new THREE.ConeGeometry(.7 * s, 2.6 * s, 5), 0xffd060, .85); c2.position.y = 1.3 * s; g.add(c2); const gs = glowS(0xff6a1f, 14 * s, .6); gs.position.y = 2 * s; g.add(gs); add(g, x, y, z); S.fires.push({ g, c1, c2, x, y, z, s }); }
+  function addFire(x, y, z, s) { const g = new THREE.Group(); const c1 = window.REALM.fire(1.5 * s, 3.8 * s, 0xff6a1f); c1.position.y = 1.7 * s; g.add(c1); const c2 = window.REALM.fire(.8 * s, 2.6 * s, 0xffa040); c2.position.y = 1.3 * s; g.add(c2); const gs = glowS(0xff6a1f, 14 * s, .6); gs.position.y = 2 * s; g.add(gs); add(g, x, y, z); S.fires.push({ g, c1, c2, x, y, z, s }); }
   function collapseAt(x, y, z, n) { shake(1.6); boom(.8, 320); for (let i = 0; i < n; i++) { const r = mesh(new THREE.DodecahedronGeometry(rr(.4, 1.2), 0), 0x5a5650); r.position.set(x + rr(-3, 3), y + rr(0, 4), z + rr(-3, 3)); r.userData.v = new THREE.Vector3(rr(-4, 4), rr(2, 7), rr(-4, 4)); add(r); (S.rubble = S.rubble || []).push(r); } puff(x, y, z, '#8a8478', 50, 9, 1.6); }
   function portalSpawn(i, x, y, z) {
     const o = new THREE.Group(); const ring = basic(new THREE.TorusGeometry(2.4, .25, 8, 30), 0xff3a2a, .9); ring.position.y = 2.8; o.add(ring); const d = basic(new THREE.CircleGeometry(2.3, 30), 0x3a0204, .85); d.position.y = 2.8; o.add(d); const gs = glowS(0xff2a1a, 12, .7); gs.position.y = 2.8; o.add(gs); const beam = basic(new THREE.CylinderGeometry(.6, .6, 80, 8, 1, true), 0xff2a1a, .2); beam.position.y = 40; o.add(beam);
@@ -1012,5 +1013,6 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
   }
 
   // ================================================================== debug
+  SG.dbg0 = () => S;
   if (/[?&]dev\b/.test(location.search)) SG.dbg = { get S() { return S; }, kp: n => { S.kp = n; }, ev: k => emitS('we', k, X().R.n), ch: i => emitS('ch', i), fin: p => emitS('fin', p), give: w => giveW(w), sec: id => actS('sec', id), boss: t => X().spawnBoss(t), up: k => emitS('up', k, me.slot) };
 })();

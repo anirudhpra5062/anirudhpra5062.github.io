@@ -124,10 +124,10 @@
   function grabDome() { const S0 = KG.sky0 && KG.sky0(); if (!S0) return null; const u = S0.domeMat.uniforms; return { u, base: { top: u.top.value.clone(), mid: u.mid.value.clone(), hor: u.hor.value.clone(), glow: u.glow.value.clone() } }; }
   function todTick(dt) {
     const R = X().R, rf = Math.max(1, R.n + (R.ph === 'wave' ? .5 : 0)), dusk = 1 - sm(1, 4, rf), dawn = Math.max(sm(25, 30.5, rf), A.sunrise || 0), rot = clp(A.decay, 0, 1) * .45 * (1 - dawn);
-    if (!A.dome) A.dome = grabDome();
+    if (!A.dome && !(ZM.intro && ZM.intro.on)) A.dome = grabDome();
     const D = A.dome; if (D && !(ZM.intro && ZM.intro.on)) for (const k of ['top', 'mid', 'hor', 'glow']) { tc.copy(D.base[k]); if (rot) tc.lerp(ROT, rot * (k === 'top' ? .3 : .5)); if (dusk) tc.lerp(SUNSET[k], dusk * .7); if (dawn) tc.lerp(DAWN[k], dawn * .85); D.u[k].value.copy(tc); }
     if (dusk) scene.fog.color.lerp(SUNSET.fog, dusk * .5); if (dawn) scene.fog.color.lerp(DAWN.fog, dawn * .6); if (rot) scene.fog.color.lerp(ROT, rot * .25);
-    hemi.intensity += dusk * .5 + dawn * .9; if (A.sun0 == null) A.sun0 = sun.intensity; sun.intensity = A.sun0 + dawn * .8 + dusk * .3;
+    hemi.intensity += dusk * .5 + dawn * .9; if (!(ZM.intro && ZM.intro.on)) { if (A.sun0 == null) A.sun0 = sun.intensity; sun.intensity = A.sun0 + dawn * .8 + dusk * .3; }
     // the power: torches only until the runes are lit, and the runes can flicker out
     const dark = (!X().power ? .82 : 1) * (A.outage > 0 ? .62 : 1); hemi.intensity *= dark;
     if (A.outage > 0 && rnd() < dt * .4 && X().ZSKY) X().ZSKY.light = 1;
@@ -379,7 +379,7 @@
   function igniteNear(x, z, r, n) { if (!isH()) return; const N = fireNodes(); let c = 0; for (let i = 0; i < N.length && c < (n || 1); i++) { const q = N[i]; if (H(q.x - x, q.z - z) < r && !A.fires.some(f => f.i === i)) { em('fire', i); c++; } } }
   function fireOn(i) {
     const q = fireNodes()[i]; if (!q || A.fires.some(f => f.i === i)) return; const g = new THREE.Group(); g.position.set(q.x, gy(q.x, q.z, q.y + 8), q.z); A.g.add(g);
-    const cone = (r, h, c, o) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.y = h / 2; g.add(m); return m; };
+    const cone = (r, h, c, o) => { const m = window.REALM.fire(r * 1.15, h, c); m.material.opacity = o; m.position.y = h / 2; g.add(m); return m; };
     const f = { i, g, a: cone(1.8, 5, 0xff6a1f, .75), b: cone(1, 3.4, 0xffd060, .8), gl: glow(0xff7a2a, 18, .6), k: .2, x: q.x, z: q.z, y: g.position.y }; f.gl.position.y = 2.5; g.add(f.gl); A.fires.push(f);
   }
   function fireTick(dt, t) {

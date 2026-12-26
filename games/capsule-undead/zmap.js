@@ -76,7 +76,7 @@
   // ---------------------------------------------------------------- planning: exact spots, no searching the whole island
   K.zplan = function (c) {
     K.pois = []; K.pads = []; K.minor = []; K.rooms = []; K.anim = []; K.walls = []; K.embers = []; K.smoke = []; K.flies = []; K.ravens = [];
-    K.ztorch = []; K.zfires = []; K.zforge = null; K.zbell = null; K.zpower = null;
+    K.ztorch = []; K.zfires = []; K.flames = []; K.lamps = []; K.plats = []; K.zforge = null; K.zbell = null; K.zpower = null;
     const r = c.r, h0 = c.h0, gatePts = GATES.map(g => gatePos(g));
     const okAt = (x, z, R, sec) => {
       const s = secById[sec], d = hyp(x, z), a = ang(x, z);
@@ -191,7 +191,6 @@
   const ZB = K.ZB = {};
   // ---------------------------------------------------------------- Marketplace
   ZB.zmarket = function () {
-    floor(0, 0, 44, 44, .06, 0x5e5850, .2);
     // the well
     cyl(0, 0, 2, 2, 1.1, 0, STONE, 12, true); cyl(0, 0, 1.6, 1.6, .05, 1.05, 0x16302a, 12);
     for (const s of [-1, 1]) box(s * 1.8, 1.1, 0, .25, 2.6, .25, C.wood2); gable(0, 0, 4.4, 2.6, 3.6, 1.1, 0x3a2a24, 0, .2);
@@ -230,7 +229,7 @@
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) sub(sx * 13, sz * 13, 0, () => {
       hedge(0, -9, 1, 0, 18); hedge(-9, 0, 0, 1, 18); hedge(0, 9, 1, 0, 12); hedge(9, -3, 0, 1, 12);
       hedge(-3, -3, 1, 0, 8); hedge(3, 3, 0, 1, 7); hedge(-5, 4.5, 0, 1, 5);
-      for (let k = 0; k < 6; k++) sph(-6 + (k % 3) * 5, .3, -6 + Math.floor(k / 3) * 11, .35, [0x8a1a3a, 0x5a1a6a, 0x9a6a1a][k % 3], 1, .7, 1, 0, T.GLOW);
+      for (let k = 0; k < 6; k++) { const rx = -6 + (k % 3) * 5, rz = -6 + Math.floor(k / 3) * 11, rc = [0x8a1a3a, 0x7a3a8a, 0xb0702a][k % 3]; for (const [x, z, s] of [[0, 0, .62], [.5, .3, .46], [-.4, .42, .5], [.1, -.5, .44]]) { sph(rx + x, s * .7, rz + z, s, 0x2c4424, 1, .85, 1, 1); for (let q = 0; q < 5; q++) { const a = q * 1.26 + x * 9; K.M = 4; sph(rx + x + Math.cos(a) * s * .72, s * .95 + (q % 2) * s * .4, rz + z + Math.sin(a) * s * .72, .1, rc, 1, .8, 1, 0); K.M = null; } } }
     });
     // the fountain, its water glowing a sickly green
     cyl(0, 0, 4.4, 4.6, .9, 0, STONE, 16, true); cyl(0, 0, 4, 4, .05, .85, 0x2f7a5a, 16, false, T.GLOW);
@@ -389,10 +388,9 @@
     // cobbled streets from each gate inwards, barricades, graves, carts, bodies of the fallen
     const r = (() => { let s = 99; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
     for (const g of G.gates) if (g.kind !== 'u') for (const s of [-1, 1]) {
-      for (let t = 2; t < 16; t += 2.2) { const x = g.x + g.nx * s * t, z = g.z + g.nz * s * t; box(x, hA(x, z) - .05, z, 3.6, .14, 2, 0x4e4a46, Math.atan2(-g.nz, g.nx) + Math.PI / 2); }
       if (r() < .6) { const x = g.x + g.nx * s * 6 - g.nz * 4, z = g.z + g.nz * s * 6 + g.nx * 4; at(x, z, hA(x, z), r() * TAU); crateD(0, 0, 0, 1); crateD(.9, .3, 0, .8, .4); barrel(-1, .6, 0); box(0, .4, 1, 3, .2, .4, C.wood, .3); at(0, 0, 0, 0); }
     }
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 0; i++) {
       const a = r() * TAU, d = R0 + 8 + r() * (R2 - R0 - 16), x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (K.pads.some(p => hyp(p.x - x, p.z - z) < p.r + 3) || Math.abs(d - R1) < 5 || G.gates.some(g => hyp(g.x - x, g.z - z) < 9)) continue;
       at(x, z, hA(x, z), r() * TAU); const k = i % 5;
@@ -406,5 +404,5 @@
   };
   // recolour every building to a darker, abandoned look (lights keep their colour)
   const rc = new THREE.Color(), dk = new THREE.Color(0x2a2a36);
-  K.zremap = c => { rc.setHex(c); const l = (rc.r + rc.g + rc.b) / 3; rc.lerp(new THREE.Color(l, l, l), .35).lerp(dk, .32); return rc.getHex(); };
+  K.zremap = c => { rc.setHex(c); const l = (rc.r + rc.g + rc.b) / 3; rc.lerp(new THREE.Color(l, l, l), .2).lerp(dk, .14); return rc.getHex(); };
 })();

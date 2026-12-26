@@ -129,7 +129,7 @@
   function zom(type) { const o = X().zMesh(type || 'walker'); o.traverse(m => { if (m.isMesh) m.castShadow = false; }); I.g.add(o); return o; }
   function flame(x, y, z, s, c) {
     const g = new THREE.Group(), C = c || 0xff6a1f, C2 = c ? 0xd8ffb0 : 0xffd060;
-    const mk = (r, h, col, o) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.y = h / 2; g.add(m); return m; };
+    const mk = (r, h, col, o) => { const m = window.REALM.fire(r * 1.15, h, col); m.material.opacity = o; m.position.y = h / 2; g.add(m); return m; };
     const a = mk(1.3 * s, 4 * s, C, .8), b = mk(.75 * s, 2.8 * s, C2, .8); const gl = X().glowS(C, 16 * s, .65); gl.position.y = 2 * s; g.add(gl);
     g.position.set(x, y, z); g.visible = false; I.g.add(g); const f = { g, a, b, x, y, z, s, c: C, smoke: !c }; I.fires.push(f); return f;
   }
