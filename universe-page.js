@@ -19,15 +19,10 @@
   const need = U.PAGES.find(p => !s.pages[p[0]]);
   $("next").textContent = up ? `Next rank: ${up[1]}. ${need ? `Closest page: ${need[4][0].toLowerCase() + need[4].slice(1)} in ${U.GAMES[need[1]].n}.` : ""}` : "There is no higher rank.";
 
-  // ---- career, from each game's own records
-  const r = J("cr3-career"), u = J("cundead-career"), o = J("capsule-origins-lives-v1"), st = g => s.stats[g] || {}, c = st("catastrophe"), og = st("origins"), ends = J("ccEndings");
-  const CAREER = {
-    royale: [["Matches", r.matches], ["Wins", r.wins], ["Best finish", r.matches ? "#" + r.best : "None yet"], ["Pops", r.kills]],
-    undead: [["Best round", u.best], ["Nights survived", st("undead").nights], ["Zombies put to rest", u.kills], ["Escapes", u.esc]],
-    catastrophe: [["Nights at the hotel", c.runs], ["Escapes", c.escapes], ["People brought out", c.saved], ["Endings seen", (ends.length || 0) + " of 15"]],
-    origins: [["Lives finished", o.runs], ["Emergencies handled", og.saves], ["Villain plans stopped", og.schemes], ["Districts that trust you", og.trusted]]
-  };
-  for (const g in CAREER) { const a = el("article"), h = el("h3"), l = el("a", "", U.GAMES[g].n), d = el("dl"); l.href = "games/" + U.GAMES[g].dir + "/index.html"; h.append(l); for (const [k, v] of CAREER[g]) d.append(el("dt", "", k), el("dd", "", String(v || 0))); a.append(h, d); $("career").append(a); }
+  // ---- career and medals (the numbers come from site.js, which reads each game's own records)
+  const CAREER = SITE.career().games;
+  for (const g in CAREER) { const a = el("article", "glass rv"), h = el("h3"), l = el("a", "", U.GAMES[g].n); a.style.setProperty("--c", U.GAMES[g].c); l.href = "games/" + U.GAMES[g].dir + "/index.html"; h.append(l); a.append(h, SITE.el("div", "stats", CAREER[g].map(([k, v]) => SITE.stat(k, v)))); $("career").append(a); }
+  for (const w of U.WEAR) $("medals").append(SITE.medal(w, s));
 
   // ---- wardrobe
   const show = [];   // the little stage listens here
@@ -40,13 +35,20 @@
   wardrobe();
 
   // ---- journal
-  for (const g of ["royale", "undead", "catastrophe", "origins"]) { const G = U.GAMES[g], P = U.PAGES.filter(p => p[1] === g), a = el("div", "age"), h = el("h3", "", G.age), n = P.filter(p => s.pages[p[0]]).length, ul = el("ul", "pages"); h.append(el("small", "", `${G.n}, ${n} of ${P.length} found`)); for (const p of P) { const li = el("li", s.pages[p[0]] ? "" : "lost"); if (s.pages[p[0]]) li.append(el("h4", "", p[2]), el("p", "", p[3])); else li.append(el("h4", "", "A missing page"), el("p", "", p[4])); ul.append(li); } a.append(h, ul); $("ages").append(a); }
+  for (const g of ["royale", "undead", "catastrophe", "origins"]) { const G = U.GAMES[g], P = U.PAGES.filter(p => p[1] === g), a = el("div", "era rv"), h = el("h3", "", G.age), n = P.filter(p => s.pages[p[0]]).length, ul = el("ul", "pages"); a.style.setProperty("--c", G.c); h.append(el("small", "", `${G.n}, ${n} of ${P.length} found`)); for (const p of P) { const li = el("li", s.pages[p[0]] ? "" : "lost"); if (s.pages[p[0]]) li.append(el("h4", "", p[2]), el("p", "", p[3])); else li.append(el("h4", "", "A missing page"), el("p", "", p[4])); ul.append(li); } a.append(h, ul); $("ages").append(a); }
+
+  // ---- reading down the journal moves the world behind it through the same four ages
+  const eras = [...document.querySelectorAll(".era")];
+  WORLD.hero = false;
+  SITE.world(0, y => { let e = 0; eras.forEach((n, i) => { const t = n.getBoundingClientRect().top + n.offsetHeight / 2 - innerHeight * 0.5; if (i && t < n.offsetHeight / 2 + innerHeight * 0.3) e = i - Math.min(1, Math.max(0, (t - n.offsetHeight / 2 + innerHeight * 0.3) / (innerHeight * 0.6))); }); return { e, lift: 0.12, veil: Math.min(0.75, y / innerHeight) }; });
+  SITE.start();
 
   // ---- your capsule, turning slowly
-  const tag = document.createElement("script"); tag.src = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"; tag.onload = () => { try { stage(); } catch (e) { console.warn(e); } }; document.body.append(tag);
+  const ready = () => { try { stage(); } catch (e) { console.warn(e); } };
+  if (window.THREE) ready(); else { const tag = document.createElement("script"); tag.src = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"; tag.onload = ready; document.head.append(tag); }
   function stage() {
     const T = window.THREE, cv = $("stage"), R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }), S = new T.Scene(), C = new T.PerspectiveCamera(32, 1, 0.1, 50), G = new T.Group(), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    R.outputEncoding = T.sRGBEncoding; R.setPixelRatio(Math.min(devicePixelRatio, 2)); S.add(G, new T.HemisphereLight(0xffffff, 0x9a86c8, 0.75)); const sun = new T.DirectionalLight(0xfff4e0, 0.9); sun.position.set(3, 5, 4); S.add(sun); C.position.set(0, 1.75, 6.2); C.lookAt(0, 1.12, 0);
+    R.setPixelRatio(Math.min(devicePixelRatio, 2)); S.add(G, new T.HemisphereLight(0xffffff, 0x9a86c8, 0.85)); const sun = new T.DirectionalLight(0xfff4e0, 0.55); sun.position.set(3, 5, 4); S.add(sun); C.position.set(0, 1.75, 6.2); C.lookAt(0, 1.12, 0);
     const m = (geo, col, x, y, z) => { const q = new T.Mesh(geo, new T.MeshStandardMaterial({ color: col, roughness: 0.38 })); q.position.set(x, y, z); G.add(q); return q; };
     const top = m(new T.SphereGeometry(0.5, 40, 20, 0, 6.2832, 0, 1.5708), 0xff5c8a, 0, 1.4, 0); void top; m(new T.CylinderGeometry(0.5, 0.5, 0.45, 40, 1, true), 0xff5c8a, 0, 1.175, 0); m(new T.CylinderGeometry(0.5, 0.5, 0.45, 40, 1, true), 0x4cc9f0, 0, 0.725, 0); m(new T.SphereGeometry(0.5, 40, 20, 0, 6.2832, 1.5708, 1.5708), 0x4cc9f0, 0, 0.5, 0);
     for (const x of [-0.17, 0.17]) { const e = m(new T.SphereGeometry(0.075, 20, 14), 0x2b2340, x, 1.42, 0.455); e.scale.set(1, 1.35, 0.6); m(new T.SphereGeometry(0.024, 10, 8), 0xffffff, x + 0.02, 1.46, 0.51); const a = m(new T.SphereGeometry(0.12, 18, 14), 0xffffff, x * 3.55, 0.95, 0.06); a.scale.y = 1.2; }
