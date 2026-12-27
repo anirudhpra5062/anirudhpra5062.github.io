@@ -1016,7 +1016,7 @@ function airTick(u,dt,ix,iz,open){u.swim=false;u.hidden=false;const g=Math.max(g
  const gy=Math.max(groundAt(u.x,u.z,py),-.95);u.y+=u.vy*dt;
  if(u.y<=gy){u.y=gy;u.vy=0;u.air=0;u.ground=true;puff(u.x,u.y+.2,u.z,'#d8d0b0',8,4,.4)}
  if(!u.local&&hyp(ix,iz)>.1)u.yaw=Math.atan2(ix,iz);
- u.hz=ug?null:hazardAt(u.x,u.z,u.y);u.bld=bldAt(u.x,u.z,u.y)}
+ u.hz=hazardAt(u.x,u.z,u.y);u.bld=bldAt(u.x,u.z,u.y)}
 // who this player jumps with: the lowest-slot human on their team (the party leader in duos)
 function teamLead(u){let l=null;for(const v of U)if(v.human&&v.team===u.team&&(!l||v.slot<l.slot))l=v;return l&&l!==u?l:null}
 function drawFlight(x,W,s){const tw=(px,pz)=>[(px+HALF)*s,(pz+HALF)*s],[a,b]=tw(FL.sx,FL.sz),[c,d]=tw(FL.sx+FL.dx*FL.len,FL.sz+FL.dz*FL.len),p=planePos(gameT),[e,f]=tw(p.x,p.z);
