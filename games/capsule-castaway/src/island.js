@@ -1,122 +1,80 @@
-// The island itself: a hand-laid height map with named regions, the ground shader, fresh water, and the caves underneath.
+// The island itself: a height map baked by tools/terrain.mjs, named regions, the ground shader, fresh water, and the caves underneath.
 import { THREE, scene, U, TEX, HMAP, NOISE, smooth, lerp, clamp, noise, fbm, segD, rng, TAU, kindMat, paint } from './core.js';
-const CELL = 3, N = 441, HALF = (N - 1) * CELL / 2;
-export const WORLD = { half: HALF, bound: 640 };
-// name, x, z, radius, short id. The order matters: the first match wins when you ask where you are.
-export const REGIONS = [
-  ['Wreck Beach', 0, 392, 62, 'beach', 'A long white beach. It gave you back. That is a good start.'],
-  ['Hollow Village', 130, 222, 48, 'village', 'Nine huts, nine tables, all laid for supper.'],
-  ['Corsair Cove', -392, -14, 72, 'cove', 'The cliffs hide it from the sea. Somebody was counting on that.'],
-  ['Temple of the Sleeper', -222, -128, 50, 'temple', 'Older than the jungle on top of it.'],
-  ['Mangrove Maze', -296, 236, 92, 'swamp', 'The trees walk on their roots. The logs have eyes.'],
-  ['Silver Falls', -118, 52, 54, 'falls', 'Clean water, a cool wind, and something behind the curtain.'],
-  ['Titan Clearing', 18, 112, 38, 'titan', 'Flattened trees. Very large footprints.'],
-  ['Whispering Bamboo', 262, 96, 92, 'bamboo', 'It sounds like talking until you stop to listen.'],
-  ['Station Nine', 296, -118, 34, 'lab', 'The fence was built to keep something in.'],
-  ['Mount Ember', 118, -205, 172, 'volcano', 'Warm underfoot. It breathes about once a minute.'],
-  ['Cloudbreak Peak', -140, -290, 138, 'peak', 'Snow in the tropics, and the best view for a hundred miles.'],
-  ['Seaplane Lagoon', 432, 28, 56, 'lagoon', 'A yellow seaplane, asleep on its side in the shallows.'],
-  ['Painted Reef', 318, 338, 98, 'reef', 'Every color there is, and a few that only live here.'],
-  ['Ship Graveyard', 372, -346, 100, 'graveyard', 'The current brings them all here in the end.'],
-  ['North Station', -20, -418, 46, 'station', 'The last log entry stops halfway through a word.'],
-  ['Skull Islet', -480, -330, 52, 'islet', 'X marks nothing here. That is suspicious.'],
-  ['Lantern Islet', 500, 214, 46, 'islet2', 'Fishermen used to leave a light on.'],
-  ['Turtle Islet', 128, 566, 44, 'islet3', 'Hundreds of small tracks, all going the same way.']
-].map(([n, x, z, r, id, d]) => ({ n, x, z, r, id, d }));
-export const REG = Object.fromEntries(REGIONS.map(r => [r.id, r]));
-export const RIVER = [[-118, 48, 9], [-140, 92, 8.4], [-176, 128, 6], [-214, 160, 3.6], [-250, 196, 1.2], [-290, 236, -.2]];
-export const VOLC = { x: 118, z: -205, lava: 121 };
-
-const flat = (h, x, z, cx, cz, r, y, e = 1.7) => lerp(y, h, smooth(r, r * e, Math.hypot(x - cx, z - cz)));
-function raw(x, z) {
-  const a = Math.atan2(z, x), d = Math.hypot(x, z), coast = 402 + 26 * Math.sin(a * 3 + 1) + 20 * Math.sin(a * 5 + 2.2) + 12 * Math.sin(a * 9) + (fbm(x * .012 + 40, z * .012 + 40) - .5) * 46;
-  let e = coast - d; // metres inland; negative is out at sea
-  for (const [ix, iz, r] of [[-480, -330, 50], [500, 214, 44], [128, 566, 42]]) e = Math.max(e, r - Math.hypot(x - ix, z - iz) + (noise(x * .06, z * .06) - .5) * 14);
-  let h = e < 0 ? -26 * Math.pow(clamp(-e / 210), .8) - .02 * -Math.max(e, -3) : 2.9 * smooth(0, 42, e) + smooth(34, 150, e) * (5 + fbm(x * .009, z * .009) * 17 + (fbm(x * .035, z * .035) - .5) * 7);
-  if (d > 445 && e > 0) h += smooth(12, 40, e) * 7 * fbm(x * .05, z * .05);
-  h += (fbm(x * .09, z * .09, 3) - .45) * 1.1 * smooth(4, 40, Math.abs(e));
-  // Mount Ember
-  { const q = Math.hypot(x - 118, z + 205), k = clamp(1 - q / 175); h += Math.pow(k, 1.45) * 168 * (1 + (noise(a * 9, q * .02) - .5) * .18) + smooth(.05, .5, k) * (fbm(x * .05, z * .05) - .5) * 13; if (q < 50) h = Math.min(h, lerp(118 + noise(x * .1, z * .1) * 1.6, 140, smooth(24, 46, q))); }
-  // Cloudbreak Peak
-  { const q = Math.hypot(x + 140, z + 290), k = clamp(1 - q / 150), rd = 1 - Math.abs(noise(x * .022 + 3, z * .022) * 2 - 1); h += Math.pow(k, 1.25) * 178 * (.8 + rd * .34) + smooth(0, .4, k) * (fbm(x * .06, z * .06) - .5) * 18; h = lerp(172, h, smooth(9, 26, q)); }
-  // the plateau the falls come off
-  { const q = Math.hypot((x + 118) / 1.25, z + 8), k = smooth(58, 46, q) * smooth(36, 28, z + noise(x * .05, 2) * 6); h = lerp(h, 38 + fbm(x * .03, z * .03) * 6, k); }
-  h = flat(h, x, z, -118, 54, 15, 6.4, 1.8); // plunge pool
-  h = flat(h, x, z, 130, 222, 44, 9.4); h = flat(h, x, z, -222, -128, 40, 31); h = flat(h, x, z, 18, 112, 32, 9); h = flat(h, x, z, 296, -118, 24, 21, 1.9); h = flat(h, x, z, -20, -418, 26, 5.5, 1.8);
-  h = flat(h, x, z, -296, 236, 74, -.15 + (noise(x * .07, z * .07) - .5) * 2.4, 1.35);
-  h = lerp(1.25 + (noise(x * .2, z * .2) - .5) * .3, h, smooth(21, 27, Math.hypot(x + 330, z - 212))); // Old Snapjaw's mud bank
-  { const q = Math.hypot(x + 396, z + 14); h = lerp(-4.5, lerp(24 + noise(x * .05, z * .05) * 9, h, smooth(62, 104, q)), smooth(36, 50, q + (x < -396 ? -40 * smooth(26, 8, Math.abs(z + 14)) : 0) + (x > -380 ? 6 : 0))); h = lerp(h, 2.1, smooth(20, 12, Math.hypot(x + 362, z + 2))); } // the cove, open to the west, with a landing beach
-  h = flat(h, x, z, 436, 28, 26, -2.2, 1.8);
-  { const q = Math.hypot(x - 318, z - 338); h = lerp(-3.6 + noise(x * .12, z * .12) * 2.6 - 3 * smooth(.62, .8, noise(x * .03, z * .03)), h, smooth(74, 112, q)); }
-  { const q = Math.hypot(x - 372, z + 346); h = lerp(Math.min(h, -8), h, smooth(80, 112, q)); }
-  // river bed
-  for (let i = 0; i < RIVER.length - 1; i++) { const [q, k] = segD(x, z, RIVER[i], RIVER[i + 1]), y = lerp(RIVER[i][2], RIVER[i + 1][2], k); if (q < 18) h = lerp(Math.min(h, y - 1.5), h, smooth(3, 17, q)); }
-  // the paths people wore between places
-  for (const [A, B] of PATHS) { const [q, k] = segD(x, z, A, B); if (q < 9 && h > 1) h -= .35 * smooth(4, 1, q); }
-  return h;
-}
-export const PATHS = [[[0, 372], [18, 300]], [[18, 300], [90, 238]], [[90, 238], [130, 222]], [[18, 300], [18, 130]], [[18, 112], [-90, 70]], [[130, 222], [240, 120]], [[240, 120], [290, -90]], [[-90, 70], [-180, 0]], [[-180, 0], [-222, -100]], [[-222, -128], [-340, -30]], [[240, 120], [400, 40]], [[296, -118], [180, -150]], [[-222, -128], [-170, -220]], [[290, -110], [40, -380]], [[-120, 80], [-250, 200]]];
-
-const H = new Float32Array(N * N);
-for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = raw(i * CELL - HALF, j * CELL - HALF);
+import { CELL, NX, NZ, X0, Z0, WORLD, outside, REGIONS, REG, RIVER, VOLC, PATHS, LAKES, LAVAS, ROADS } from './map.js';
+export { WORLD, outside, REGIONS, REG, RIVER, VOLC, PATHS, LAKES, LAVAS };
+// ---------------------------------------------------------------- unpack the baked map
+const A = NX * NZ, H = new Float32Array(A), WL = new Float32Array(A); let ZN, W1, W2, W3, W4; export let RIVERS = [], BRIDGES = [], TRAILS = [];
+{ const r = await fetch(new URL('../data/island.bin?v=1', import.meta.url)); if (!r.ok) throw new Error('island map ' + r.status); const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); const n = new DataView(b.buffer).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))); RIVERS = J.rivers; BRIDGES = J.bridges; TRAILS = J.roads; let o = 4 + n; const cut = m => b.subarray(o, o += m), hi = cut(A), lo = cut(A), wl = cut(A * 2); ZN = cut(A).slice(); W1 = cut(A); W2 = cut(A); W3 = cut(A); W4 = cut(A);
+  const Q = new Int32Array(A); for (let k = 0; k < A; k++) { const i = k % NX, z = hi[k] << 8 | lo[k], d = z >>> 1 ^ -(z & 1), a = i ? Q[k - 1] : 0, u = k >= NX ? Q[k - NX] : 0; Q[k] = d + (i && k >= NX ? a + u - Q[k - NX - 1] : a || u); H[k] = Q[k] / 50 - 100; const w = wl[k] << 8 | wl[A + k]; WL[k] = w ? (w - 1) / 50 : -999; } }
 export function hAt(x, z) { // same triangles as the mesh
-  const X = clamp((x + HALF) / CELL, 0, N - 1.001), Z = clamp((z + HALF) / CELL, 0, N - 1.001), i = X | 0, j = Z | 0, f = X - i, g = Z - j, a = H[j * N + i], b = H[j * N + i + 1], c = H[(j + 1) * N + i], d = H[(j + 1) * N + i + 1];
+  const X = clamp((x - X0) / CELL, 0, NX - 1.001), Z = clamp((z - Z0) / CELL, 0, NZ - 1.001), i = X | 0, j = Z | 0, f = X - i, g = Z - j, k = j * NX + i, a = H[k], b = H[k + 1], c = H[k + NX], d = H[k + NX + 1];
   return f + g < 1 ? a + (b - a) * f + (c - a) * g : d + (c - d) * (1 - f) + (b - d) * (1 - g);
 }
+const cellK = (x, z) => clamp(Math.round((z - Z0) / CELL), 0, NZ - 1) * NX + clamp(Math.round((x - X0) / CELL), 0, NX - 1);
 export const slopeAt = (x, z) => Math.hypot(hAt(x + 1.5, z) - hAt(x - 1.5, z), hAt(x, z + 1.5) - hAt(x, z - 1.5)) / 3;
-export const regionAt = (x, z) => { if (x > 1500) { const c = caveAt(x); return c && c.region; } for (const r of REGIONS) if (Math.hypot(x - r.x, z - r.z) < r.r) return r; return null; };
-export function biome(x, z) { if (x > 1500) return 'cave'; const r = regionAt(x, z), h = hAt(x, z); if (h < -.6 && !['reef', 'graveyard', 'swamp', 'lagoon'].includes(r && r.id)) return 'sea'; if (r && ['swamp', 'reef', 'graveyard', 'bamboo', 'volcano', 'peak', 'cove', 'village', 'temple', 'falls', 'titan', 'lab', 'lagoon'].includes(r.id)) return r.id; return h < 3.4 ? 'beach' : 'jungle'; }
+export const zoneAt = (x, z) => { const v = x > 1500 ? 255 : ZN[cellK(x, z)]; return v < 255 ? REGIONS[v] : null; }; // the region that owns this spot in the north, or null
+export const roadAt = (x, z) => x > 1500 ? 0 : (W4[cellK(x, z)] >> 4) / 15; export const wetAt = (x, z) => WL[cellK(x, z)] > -900;
+export const regionAt = (x, z) => { if (x > 1500) { const c = caveAt(x); return c && c.region; } for (const r of REGIONS) if (Math.abs(x - r.x) < r.r && Math.hypot(x - r.x, z - r.z) < r.r) return r; return null; };
+const OWN = new Set(['swamp', 'reef', 'graveyard', 'bamboo', 'volcano', 'peak', 'cove', 'village', 'temple', 'falls', 'titan', 'lab', 'lagoon']), WETB = new Set(['reef', 'graveyard', 'swamp', 'lagoon']);
+export function biome(x, z) { if (x > 1500) return 'cave'; const h = hAt(x, z), n = zoneAt(x, z); if (n) { if (h < -.6 && n.kind !== 'reef' && n.kind !== 'mangrove') return WL[cellK(x, z)] > .5 ? n.kind : 'sea'; return h < 3 && h > -.6 && !['mangrove', 'reef', 'dune', 'ash'].includes(n.kind) ? (n.kind === 'black' ? 'black' : 'beach') : n.kind; } const r = regionAt(x, z), id = r && r.old ? r.id : r && r.kind === 'reef' ? 'reef' : ''; if (h < -.6 && !WETB.has(id)) return 'sea'; if (OWN.has(id)) return id; return h < 3.4 ? 'beach' : 'jungle'; }
 // walks from the island's middle toward (x,z) and stops where the ground meets height y
 export function shore(x, z, y = 1.2) { const d = Math.hypot(x, z); for (let k = d + 80; k > 0; k -= 1) { const q = k / d; if (hAt(x * q, z * q) > y) return [x * q, z * q]; } return [x, z]; }
 
 // ---------------------------------------------------------------- fresh water
-const WF = [];
 export function waterLevel(x, z) { // the surface above this point, or -999
   if (x > 1500) { const c = caveAt(x); return c && c.water != null ? c.water : -999; }
+  const w = WL[cellK(x, z)]; if (w > -900) return Math.max(w, U.sea.value);
+  if (Math.abs(x) > 420 || z < -60 || z > 300) return U.sea.value;
   if (Math.hypot(x + 118, z - 54) < 17) return 9; let best = -999;
   for (let i = 0; i < RIVER.length - 1; i++) { const [q, k] = segD(x, z, RIVER[i], RIVER[i + 1]); if (q < 7) best = Math.max(best, lerp(RIVER[i][2], RIVER[i + 1][2], k)); }
   return Math.max(best, U.sea.value);
 }
 export const isFresh = (x, z) => x > 1500 || waterLevel(x, z) > U.sea.value + .05 || (Math.hypot(x + 250, z - 196) < 12);
+export const hotAt = (x, z) => x < 1500 && LAKES.some(L => L.hot && Math.hypot(x - L.x, z - L.z) < L.r + 1);
+
+// ---------------------------------------------------------------- how each kind of country looks: grass tint, stone tint, flowers, inner glow
+const LOOK = { meadow: [[1.25, 1.12, .9], [1, 1, 1]], flower: [[1.15, 1.2, .85], [1, 1, 1], 1], jungle: [[.78, .95, .8], [.9, .95, .88]], moss: [[.85, 1.18, .75], [.72, .92, .68]], cliff: [[1.1, 1.08, 1.1], [1.1, 1.06, 1.02]], spring: [[1.1, 1.1, .8], [1.3, 1.12, .8]], dry: [[2, 1.22, .75], [1.25, 1.05, .8]], beach: [[1, 1, 1], [1.08, 1.05, 1]], dune: [[1.6, 1.1, .7], [1.2, .98, .68]], canyon: [[2, 1.12, .7], [1.75, .84, .5]], giant: [[.8, 1.25, .85], [.95, 1, .85]], valley: [[.8, 1.4, .8], [.95, 1.05, .95]], redwood: [[.82, .85, .62], [.95, .85, .75]], cloud: [[.7, 1.05, 1], [.78, .88, .88]], snow: [[1, .95, 1.1], [1, 1.04, 1.15]], highland: [[1.3, 1, .75], [.95, .9, .88]], pine: [[.72, .88, .8], [.95, .95, 1]], crystal: [[.7, .95, 1.4], [.62, .66, 1.05], 0, 1], ash: [[.9, .7, .5], [.55, .48, .48]], black: [[.85, .95, .7], [.24, .24, .28]], mangrove: [[1, 1, .7], [.9, .85, .7]], reef: [[1, 1, 1], [1.1, 1.08, 1]], rockisle: [[1.1, 1.1, .95], [.95, .95, 1]], isle: [[1.1, 1.15, .85], [1.1, 1.05, .95]], paradise: [[.95, 1.45, .9], [1.25, 1.14, 1.1], .35] };
+function looks() { const S = 5, w = Math.ceil(NX / S), h = Math.ceil(NZ / S), a = new Float32Array(w * h * 4), b = new Float32Array(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const z = ZN[Math.min(NZ - 1, j * S + 2) * NX + Math.min(NX - 1, i * S + 2)], L = z < 255 ? LOOK[REGIONS[z].kind] || LOOK.beach : LOOK.beach, k = (j * w + i) * 4; for (let c = 0; c < 3; c++) { a[k + c] = L[0][c]; b[k + c] = z < 255 ? L[1][c] : 1; } a[k + 3] = L[2] || 0; b[k + 3] = L[3] || 0; } // soften the borders
+  const blur = q => { for (let n = 0; n < 2; n++) { const p = q.slice(); for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) for (let c = 0; c < 4; c++) { const k = (j * w + i) * 4 + c; q[k] = (p[k] * 2 + p[k - 4] + p[k + 4] + p[k - w * 4] + p[k + w * 4]) / 6; } } const o = new Uint8Array(q.length); for (let k = 0; k < q.length; k++) o[k] = clamp(k % 4 === 3 ? q[k] : q[k] / 2) * 255; const t = new THREE.DataTexture(o, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }; return [blur(a), blur(b), new THREE.Vector4(X0, Z0, w * S * CELL, h * S * CELL)]; }
 
 // ---------------------------------------------------------------- the ground
+const CH = []; const S = 40, LODS = [1, 2, 4, 8]; let gx = 1e9, gz = 1e9; const RNG = []; export const GROUND = { k: 1 };
+export function updateGround(x, z, force) { if (!force && Math.hypot(x - gx, z - gz) < 12) return; gx = x; gz = z; for (const c of CH) { const d = Math.max(0, Math.hypot(c.x - x, c.z - z) - 85) / GROUND.k, l = d < 130 ? 0 : d < 380 ? 1 : d < 900 ? 2 : 3; if (l !== c.l) { c.l = l; c.m.geometry.setDrawRange(...RNG[l]); } c.m.castShadow = d < 90 && c.hi > 12; } }
 export function buildIsland() {
-  const tex = new Float32Array(N * N * 4), W = new Float32Array(N * N * 4), W2 = new Float32Array(N * N * 3), nr = new Float32Array(N * N * 3), v = new THREE.Vector3();
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const k = j * N + i, x = i * CELL - HALF, z = j * CELL - HALF, h = H[k], g = (a, b) => H[clamp(b, 0, N - 1) * N + clamp(a, 0, N - 1)]; v.set(g(i - 1, j) - g(i + 1, j), CELL * 2, g(i, j - 1) - g(i, j + 1)).normalize(); nr.set([v.x, v.y, v.z], k * 3);
-    const n = fbm(x * .04, z * .04), dv = Math.hypot(x - 118, z + 205), dp = Math.hypot(x + 140, z + 290), sw = smooth(96, 66, Math.hypot(x + 296, z - 236));
-    let rock = smooth(.80, .64, v.y + (n - .5) * .1), sand = smooth(4.4, 2.2, h + (n - .5) * 3), ash = smooth(150, 78, dv + (n - .5) * 70) * smooth(20, 40, h), snow = smooth(92, 124, h + (n - .5) * 30) * smooth(160, 110, dp) * smooth(.55, .78, v.y), mud = sw * smooth(6, 2, h), path = 0;
-    for (const [A, B] of PATHS) path = Math.max(path, smooth(3.4, 1.2, segD(x, z, A, B)[0] + (n - .5) * 2)); path = Math.max(path, smooth(34, 14, Math.hypot(x - 130, z - 222) + (n - .5) * 18) * .8, smooth(34, 20, Math.hypot(x + 222, z + 128)) * .5); path *= smooth(2, 4, h);
-    const forest = smooth(.36, .6, fbm(x * .018 + 9, z * .018)) * smooth(4, 9, h); W.set([sand * (1 - mud), forest, rock * (1 - sand * .6), ash], k * 4); W2.set([snow, mud, path], k * 3);
-    const grass = (1 - sand) * (1 - rock) * (1 - ash) * (1 - snow) * (1 - path) * (h > 2.2 ? 1 : 0) * (1 - mud * .5); tex.set([h, grass, forest, ash], k * 4);
-  }
-  const t = new THREE.DataTexture(tex, N, N, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; U.hmap.value = t; U.hdim.value.set(-HALF, -HALF, CELL);
+  const tex = new Float32Array(A * 4), nr = new Int8Array(A * 4); const nib = (v, s) => (v >> s & 15) / 15;
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, h = H[k], a = H[k - (i > 0)] - H[k + (i < NX - 1)], b = H[k - (j > 0 ? NX : 0)] - H[k + (j < NZ - 1 ? NX : 0)], l = 127 / Math.hypot(a, 6, b); nr[k * 4] = a * l; nr[k * 4 + 1] = 6 * l; nr[k * 4 + 2] = b * l;
+    const sand = nib(W1[k], 4), rock = nib(W2[k], 4), ash = nib(W2[k], 0), grass = (1 - sand) * (1 - rock) * (1 - ash) * (1 - nib(W3[k], 4)) * (1 - nib(W4[k], 4)) * (h > 2.2 ? 1 : 0) * (1 - nib(W3[k], 0) * .5) * (WL[k] > h ? 0 : 1); tex[k * 4] = h; tex[k * 4 + 1] = grass; tex[k * 4 + 2] = nib(W1[k], 0); tex[k * 4 + 3] = ash; }
+  const t = new THREE.DataTexture(tex, NX, NZ, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; U.hmap.value = t; U.hdim.value.set(X0, Z0, CELL);
+  const [zA, zB, zd] = looks(); U.zA.value = zA; U.zd.value.copy(zd);
   const mat = new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0 });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { t: U.t, sea: U.sea, wet: U.wet, bloom: U.bloom, tS: { value: TEX.sand }, tG: { value: TEX.grass }, tF: { value: TEX.floor }, tR: { value: TEX.rock } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 w;attribute vec3 w2;varying vec4 vW;varying vec3 vW2,wP,wN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=w;vW2=w2;wP=position;wN=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vW;varying vec3 vW2,wP,wN;uniform float t,sea,wet,bloom;uniform sampler2D tS,tG,tF,tR;float gLum;${NOISE}
+    Object.assign(s.uniforms, { t: U.t, sea: U.sea, wet: U.wet, bloom: U.bloom, nightK: U.night, zA: U.zA, zB: { value: zB }, zd: U.zd, tS: { value: TEX.sand }, tG: { value: TEX.grass }, tF: { value: TEX.floor }, tR: { value: TEX.rock } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 w;attribute vec4 w2;varying vec4 vW;varying vec3 vW2,wP,wN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=w;vW2=w2.xyz;wP=position;wN=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vW;varying vec3 vW2,wP,wN;uniform float t,sea,wet,bloom,nightK;uniform sampler2D tS,tG,tF,tR,zA,zB;uniform vec4 zd;float gLum;${NOISE}
       float two(sampler2D s,vec2 p,float k){return mix(texture2D(s,p*k).g,texture2D(s,p*k*.23+.37).g,.42);}
       float tri(sampler2D s,vec3 p,vec3 n,float k){vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;return two(s,p.zy,k)*w.x+two(s,p.xz,k)*w.y+two(s,p.xy,k)*w.z;}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      {float big=fbm(wP.xz*.02),mid=fbm(wP.xz*.11);float s=two(tS,wP.xz,.30),g=two(tG,wP.xz,.26),f=two(tF,wP.xz,.24),r=tri(tR,wP,wN,.085);
-      vec3 cS=mix(vec3(.72,.58,.38),vec3(.80,.69,.50),big)*(.30+s*.86);vec3 cG=mix(vec3(.07,.22,.035),vec3(.21,.36,.07),big*.75+mid*.35)*(.45+g*1.05);cG=mix(cG,cG*vec3(1.5,1.06,.75),bloom*.35);vec3 cF=mix(vec3(.13,.18,.07),vec3(.24,.19,.10),mid)*(.45+f*1.15);
-      vec3 cR=mix(vec3(.19,.17,.145),vec3(.33,.28,.21),big)*(.12+r*1.35);cR=mix(cR,cG*.8,smoothstep(.62,.8,wN.y+mid*.2)*.55*(1.-vW.w)*step(3.,wP.y));vec3 cA=mix(vec3(.10,.09,.10),vec3(.20,.15,.14),mid)*(.3+r*1.15);
+      {vec2 zq=(wP.xz-zd.xy)/zd.zw;vec4 zg=texture2D(zA,zq),zr=texture2D(zB,zq);zg.rgb*=2.;zr.rgb*=2.;float big=fbm(wP.xz*.02),mid=fbm(wP.xz*.11);float s=two(tS,wP.xz,.30),g=two(tG,wP.xz,.26),f=two(tF,wP.xz,.24),r=tri(tR,wP,wN,.085);
+      vec3 cS=mix(vec3(.72,.58,.38),vec3(.80,.69,.50),big)*(.30+s*.86)*zr.rgb;vec3 cG=mix(vec3(.07,.22,.035),vec3(.21,.36,.07),big*.75+mid*.35)*(.45+g*1.05);cG=mix(cG,cG*vec3(1.5,1.06,.75),bloom*.35)*zg.rgb;if(zg.a>.04){float bn=fract(ns(wP.xz*.031+big*2.)*1.7+ns(wP.xz*.013+7.)*1.3)*5.;vec3 fl=bn<1.?vec3(.86,.12,.22):bn<2.?vec3(.95,.62,.08):bn<3.?vec3(.52,.22,.78):bn<4.?vec3(.92,.86,.80):vec3(.92,.32,.58);float ed=smoothstep(.0,.12,fract(bn))*smoothstep(1.,.88,fract(bn));cG=mix(cG,fl*(.35+g*.8),zg.a*ed*(.28+.22*smoothstep(20.,200.,length(vViewPosition)))*smoothstep(.3,.6,mid+g*.4));}vec3 cF=mix(vec3(.13,.18,.07),vec3(.24,.19,.10),mid)*(.45+f*1.15)*mix(vec3(1.),zg.rgb,.7);
+      vec3 cR=mix(vec3(.19,.17,.145),vec3(.33,.28,.21),big)*(.12+r*1.35)*zr.rgb;cR*=mix(1.,.72+.5*ns(vec2(wP.y*.55+big*3.,big*2.)),clamp((zr.r-zr.b)*1.1,0.,1.));cR=mix(cR,cG*.8,smoothstep(.62,.8,wN.y+mid*.2)*.55*(1.-vW.w)*step(3.,wP.y));vec3 cA=mix(vec3(.10,.09,.10),vec3(.20,.15,.14),mid)*(.3+r*1.15);
       vec3 c=mix(cG,cF,smoothstep(.25,.75,vW.y+(f-.5)*.9));c=mix(c,vec3(.30,.20,.11)*(.4+s*.8),smoothstep(.2,.75,vW2.z+(g-.5)*.6));c=mix(c,cS,smoothstep(.25,.7,vW.x+(g-.55)*.5));c=mix(c,vec3(.17,.13,.09)*(.45+f*.95),vW2.y);c=mix(c,cA,smoothstep(.2,.75,vW.w+(r-.5)*.7));c=mix(c,mix(cR,cA,vW.w*.75),smoothstep(.3,.65,vW.z+(r-.5)*.45));c=mix(c,vec3(.93,.96,1.)*(.72+s*.3),smoothstep(.35,.6,vW2.x+(r-.5)*.5));
       float cr=smoothstep(.055,.0,abs(fract(ns(wP.xz*.16)*3.)-.5))*smoothstep(.75,1.,vW.w)*smoothstep(60.,105.,wP.y);
       gLum=dot(c,vec3(.33));float und=smoothstep(sea+.15,sea-.35,wP.y),line=smoothstep(sea+1.15,sea+.2,wP.y);c*=mix(1.,.62,max(line*vW.x,wet*.45));
       if(und>0.){float dp=sea-wP.y;vec2 q=wP.xz*.5;float k1=ns(q+vec2(t*.5,t*.3)),k2=ns(q*1.7-vec2(t*.4,t*.55));float ca=pow(1.-abs(k1-k2),14.);c=mix(c,c*vec3(.55,.92,.95),clamp(dp*.12,0.,.8));c+=ca*vec3(.55,.75,.6)*.4*exp(-dp*.14)*und;}
-      diffuseColor.rgb=c;totalEmissiveRadiance+=vec3(1.6,.32,.05)*cr*(.7+.3*sin(t*1.4+wP.x));}`)
+      diffuseColor.rgb=c;if(zr.a>.04){float v=1.-abs(ns(wP.xz*.09+wP.y*.05)*2.-1.);totalEmissiveRadiance+=mix(vec3(.15,.45,1.3),vec3(.8,.25,1.3),ns(wP.xz*.03))*zr.a*(pow(v,9.)*1.6+.10)*(.4+.6*nightK)*smoothstep(.2,.6,vW.z);}totalEmissiveRadiance+=vec3(1.6,.32,.05)*cr*(.7+.3*sin(t*1.4+wP.x));}`)
       .replace('#include <normal_fragment_maps>', `{vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);float hx=dFdx(gLum)*2.4,hy=dFdy(gLum)*2.4;vec3 r1=cross(dy,normal),r2=cross(normal,dx);float de=dot(dx,r1);vec3 gr=sign(de)*(hx*r1+hy*r2);normal=normalize(abs(de)*normal+gr*smoothstep(90.,10.,-(-length(vViewPosition)))*-.35);}`);
   };
-  const S = 40, G = new THREE.Group(); G.name = 'ground';
-  for (let cj = 0; cj < N - 1; cj += S) for (let ci = 0; ci < N - 1; ci += S) {
-    const n = S + 1, p = new Float32Array(n * n * 3), no = new Float32Array(n * n * 3), w = new Float32Array(n * n * 4), w2 = new Float32Array(n * n * 3), ix = new Uint32Array(S * S * 6); let o = 0, lo = 1e9;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (cj + j) * N + ci + i, q = j * n + i; lo = Math.max(lo === 1e9 ? -1e9 : lo, H[k]); p.set([(ci + i) * CELL - HALF, H[k], (cj + j) * CELL - HALF], q * 3); for (let c = 0; c < 3; c++) { no[q * 3 + c] = nr[k * 3 + c]; w2[q * 3 + c] = W2[k * 3 + c]; } for (let c = 0; c < 4; c++) w[q * 4 + c] = W[k * 4 + c]; }
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const a = j * n + i; ix.set([a, a + n, a + 1, a + 1, a + n, a + n + 1], o); o += 6; }
-    const g = new THREE.BufferGeometry(); for (const [nm, ar, z] of [['position', p, 3], ['normal', no, 3], ['w', w, 4], ['w2', w2, 3]]) g.setAttribute(nm, new THREE.BufferAttribute(ar, z)); g.setIndex(new THREE.BufferAttribute(ix, 1)); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = lo > 25; m.matrixAutoUpdate = false; G.add(m);
+  // one index list for every piece: four levels of detail, each with a skirt that hides the seams
+  const n = S + 1, V = n * n + 4 * n, ix = [], G = new THREE.Group(); G.name = 'ground';
+  for (const s of LODS) { const o = ix.length; for (let j = 0; j < S; j += s) for (let i = 0; i < S; i += s) { const a = j * n + i, b = a + s, c = a + s * n, d = c + s; ix.push(a, c, b, b, c, d); }
+    const e = [[i => i, 0], [i => S * n + i, 1], [i => i * n, 1], [i => i * n + S, 0]]; e.forEach(([f, w], q) => { for (let i = 0; i < S; i += s) { const a = f(i), b = f(i + s), c = n * n + q * n + i, d = c + s; w ? ix.push(a, c, b, b, c, d) : ix.push(a, b, c, b, d, c); } }); RNG.push([o, ix.length - o]); }
+  const IX = new THREE.BufferAttribute(new Uint16Array(ix), 1);
+  for (let cj = 0; cj < NZ - 1; cj += S) for (let ci = 0; ci < NX - 1; ci += S) {
+    const p = new Float32Array(V * 3), no = new Int8Array(V * 4), w = new Uint8Array(V * 4), w2 = new Uint8Array(V * 4); let hi = -1e9; const put = (q, i, j, dy) => { const k = (cj + j) * NX + ci + i, h = H[k]; if (h > hi) hi = h; p[q * 3] = (ci + i) * CELL + X0; p[q * 3 + 1] = h - dy; p[q * 3 + 2] = (cj + j) * CELL + Z0; for (let c = 0; c < 3; c++) no[q * 4 + c] = nr[k * 4 + c]; w[q * 4] = (W1[k] >> 4) * 17; w[q * 4 + 1] = (W1[k] & 15) * 17; w[q * 4 + 2] = (W2[k] >> 4) * 17; w[q * 4 + 3] = (W2[k] & 15) * 17; w2[q * 4] = (W3[k] >> 4) * 17; w2[q * 4 + 1] = (W3[k] & 15) * 17; w2[q * 4 + 2] = (W4[k] >> 4) * 17; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) put(j * n + i, i, j, 0); for (let i = 0; i < n; i++) { put(n * n + i, i, 0, 12); put(n * n + n + i, i, S, 12); put(n * n + 2 * n + i, 0, i, 12); put(n * n + 3 * n + i, S, i, 12); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 4, true)); g.setAttribute('w', new THREE.BufferAttribute(w, 4, true)); g.setAttribute('w2', new THREE.BufferAttribute(w2, 4, true)); g.setIndex(IX); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; G.add(m); CH.push({ x: (ci + S / 2) * CELL + X0, z: (cj + S / 2) * CELL + Z0, m, hi, l: -1 });
   }
-  scene.add(G);
+  scene.add(G); updateGround(0, 372, 1);
   // river, plunge pool and the falls
   const pos = [], uv = [], L = []; let len = 0; const pts = new THREE.CatmullRomCurve3(RIVER.map(r => new THREE.Vector3(r[0], r[2], r[1]))).getPoints(60);
   pts.forEach((p, i) => { const q = pts[Math.min(i + 1, 60)], o = pts[Math.max(0, i - 1)], dx = q.x - o.x, dz = q.z - o.z, l = Math.hypot(dx, dz) || 1; if (i) len += p.distanceTo(o); L.push([p.x - dz / l * 9, p.y, p.z + dx / l * 9, p.x + dz / l * 9, p.y, p.z - dx / l * 9, len]); });
@@ -128,8 +86,15 @@ export function buildIsland() {
   const fg = new THREE.PlaneGeometry(13, 33, 10, 20), fp = fg.attributes.position; for (let i = 0; i < fp.count; i++) { const k = .5 - fp.getY(i) / 33; fp.setXYZ(i, -118 + fp.getX(i) * (.8 + k * .35), 8.6 + (1 - k) * 32, 31 + Math.pow(k, .55) * 7 - fp.getX(i) * fp.getX(i) * .03); }
   const fall = new THREE.Mesh(fg, fr('float n=fbm(vec2(v.x*14.,v.y*3.+t*2.6)),m=ns(vec2(v.x*34.,v.y*7.+t*5.));vec3 c=mix(vec3(.45,.78,.82),vec3(1.),smoothstep(.3,.7,n*.6+m*.45));float a=smoothstep(0.,.12,v.x+n*.1-.05)*smoothstep(1.,.88,v.x-n*.1+.05)*(.72+.28*m);')); fall.renderOrder = 3; scene.add(fall);
   const lava = new THREE.Mesh(new THREE.CircleGeometry(40, 48).rotateX(-Math.PI / 2).translate(VOLC.x, VOLC.lava, VOLC.z), lavaMat); scene.add(lava);
+  // the northern rivers: ribbons that turn white where they fall
+  const rib = fr('float st=clamp(w2*1.0,0.,1.);float n=fbm(vec2(v.x*(4.+st*9.),v.y*mix(.3,.12,st)-t*mix(.9,2.6,st))),m=ns(vec2(v.x*(9.+st*26.),v.y*mix(.8,.3,st)-t*mix(2.2,5.,st)));vec3 c=mix(vec3(.05,.36,.40),vec3(.22,.60,.60),n)+vec3(.8)*smoothstep(.62,.85,n*.6+m*.5);c=mix(c,mix(vec3(.50,.80,.84),vec3(1.),smoothstep(.3,.7,n*.6+m*.45)),st);float ed=min(v.x,1.-v.x);float a=mix(.84,smoothstep(0.,.10,ed+n*.08-.04)*(.76+.24*m),st);'); rib.vertexShader = 'attribute float fallK;varying float w2;' + rib.vertexShader.replace('v=uv;', 'v=uv;w2=fallK;'); rib.fragmentShader = 'varying float w2;' + rib.fragmentShader;
+  for (const R of RIVERS) { const P = R.p, ps = [], us = [], fs = [], id = []; let l = 0; P.forEach((p, i) => { const q = P[Math.min(i + 1, P.length - 1)], o = P[Math.max(0, i - 1)], dx = q[0] - o[0], dz = q[1] - o[1], d = Math.hypot(dx, dz) || 1, W = R.w + 2.6; if (i) l += Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); const f = clamp((Math.max(o[2] - p[2], p[2] - q[2]) - 1.6) / 2.4); ps.push(p[0] + dz / d * W, p[2] + .02 + f * .5, p[1] - dx / d * W, p[0] - dz / d * W, p[2] + .02 + f * .5, p[1] + dx / d * W); us.push(0, l, 1, l); fs.push(f, f); if (i < P.length - 1) { const k = i * 2; id.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } if (f > .8 && (!FALLS.length || Math.hypot(FALLS[FALLS.length - 1][0] - p[0], FALLS[FALLS.length - 1][1] - p[1]) > 26)) FALLS.push([p[0], p[1], q[2]]); }); const g = mk(ps, us); g.setAttribute('fallK', new THREE.BufferAttribute(new Float32Array(fs), 1)); g.setIndex(id); const m = new THREE.Mesh(g, rib); m.renderOrder = 1; scene.add(m); }
+  const lake = fr('float n=fbm(w.xz*.12+vec2(t*.05,-t*.03)),m=ns(w.xz*1.1+t*.4);vec3 V=normalize(cameraPosition-w);float F=.03+.6*pow(1.-max(V.y,0.),4.);vec3 c=mix(mix(vec3(.02,.20,.28),vec3(.10,.40,.44),n),vec3(.62,.80,.90),F);c+=vec3(.5)*smoothstep(.80,.95,m*.7+n*.5);float a=mix(.82,.96,F);'), hot = fr('float n=fbm(w.xz*.3+vec2(t*.08,-t*.05)),m=ns(w.xz*2.+t*.5);vec3 c=mix(vec3(.06,.62,.78),vec3(.45,.95,.95),n)+vec3(.35)*smoothstep(.75,.95,m);float a=.78;');
+  for (const L of LAKES) { const m = new THREE.Mesh(new THREE.CircleGeometry(L.r + (L.r > 30 ? 16 : 5), 48).rotateX(-Math.PI / 2).translate(L.x, L.y, L.z), L.hot ? hot : lake); m.renderOrder = 1; scene.add(m); }
+  scene.add(new THREE.Mesh(new THREE.CircleGeometry(29, 40).rotateX(-Math.PI / 2).translate(LAVAS[1].x, LAVAS[1].y, LAVAS[1].z), lavaMat));
   buildCaves();
 }
+export const FALLS = [];
 export const lavaMat = new THREE.ShaderMaterial({ uniforms: { t: U.t }, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w;uniform float t;${NOISE}\nvoid main(){vec2 p=w.xz*.16;float n=fbm(p+vec2(t*.05,-t*.03)+fbm(p*1.6-t*.04)),k=smoothstep(.42,.62,n);vec3 c=mix(vec3(2.6,.75,.08),vec3(.10,.03,.03),k);c=mix(c,vec3(3.2,1.7,.4),smoothstep(.36,.26,n));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}` });
 
 // ---------------------------------------------------------------- underground: rooms and tunnels at x = 2000 and beyond
@@ -141,7 +106,22 @@ export const CAVES = [
   { id: 'lab', n: 'Station Nine, Lower Level', d: 'The lights still work. Nobody turned them on.', c: [0xb8c4c4, 0x7e8c90], tex: 'metal', box: 1, rooms: [[0, 0, 7, 0, 5], [26, 0, 10, 0, 6], [56, 0, 12, 0, 7], [26, -30, 9, 0, 5], [56, 30, 9, 0, 6], [86, 0, 9, 0, 6]], links: [[0, 1, 2.6], [1, 2, 2.6], [1, 3, 2.4], [2, 4, 2.4], [2, 5, 2.6]], light: 0xbfe8ff },
   { id: 'grotto', n: 'The Drowned Grotto', d: 'There is air here. There is also breathing, which is different.', c: [0x4a7a72, 0x2a4c50], rooms: [[0, 0, 10, -3, 11], [30, 12, 12, 1.2, 11], [64, 0, 18, -4, 16], [92, 22, 10, 1.4, 9]], links: [[0, 1, 5], [1, 2, 5], [2, 3, 4]], water: 0, light: 0x5affd8 },
   { id: 'bunker', n: 'The Forgotten Bunker', d: 'Tinned peaches, 1987. Still good. Probably.', c: [0x8a8f7c, 0x5e6456], tex: 'metal', box: 1, rooms: [[0, 0, 6, 0, 4.5], [22, 0, 8, 0, 5], [22, 24, 8, 0, 5], [46, 0, 9, 0, 5]], links: [[0, 1, 2.4], [1, 2, 2.4], [1, 3, 2.4]], light: 0xffe0a0 },
-  { id: 'heart', n: 'The Heart of the Island', d: 'It is not a mountain.', c: [0x6a4a4e, 0x3c2c3a], rooms: [[0, 0, 8, 0, 9], [34, 0, 10, -5, 12], [84, 0, 36, -9, 34]], links: [[0, 1, 4.4], [1, 2, 6]], light: 0xffb050 }
+  { id: 'heart', n: 'The Heart of the Island', d: 'It is not a mountain.', c: [0x6a4a4e, 0x3c2c3a], rooms: [[0, 0, 8, 0, 9], [34, 0, 10, -5, 12], [84, 0, 36, -9, 34]], links: [[0, 1, 4.4], [1, 2, 6]], light: 0xffb050 },
+  { id: 'city', n: 'The City Below', d: 'Streets, lamps, a market square. Ten thousand capsules lived here, and they left the lamps on.', c: [0x5c6a78, 0x2c3448], rooms: [[0, 0, 9, 0, 9], [36, 0, 10, -6, 13], [104, 0, 52, -14, 46], [104, -70, 12, -13, 13], [172, 12, 14, -12, 14]], links: [[0, 1, 4], [1, 2, 6], [2, 3, 4], [2, 4, 5]], light: 0xffd08a, fog: .006 },
+  { id: 'rail', n: 'The Undertow Line', d: 'Platform one. The next train is one hundred and forty years late.', c: [0x7c7468, 0x4e4a44], tex: 'brick', box: 1, rooms: [[0, 0, 12, 0, 9], [62, 0, 9, -2, 7], [124, 0, 9, -2, 7], [186, 0, 12, 0, 9]], links: [[0, 1, 3.6], [1, 2, 3.6], [2, 3, 3.6]], light: 0xffc890, fog: .008 },
+  { id: 'lake', n: 'The Lake Nobody Drew', d: 'Black water, blue sparks, and an island with one tree on it.', c: [0x3c5060, 0x20303c], rooms: [[0, 0, 9, 1, 10], [36, 12, 14, 0, 16], [98, 0, 42, -8, 28], [98, 0, 9, .4, 28], [158, -20, 13, 1.4, 12]], links: [[0, 1, 4], [1, 2, 7], [2, 4, 6]], water: -1.2, light: 0x6ad0ff, fog: .008 },
+  { id: 'tide', n: 'The Moonwater Cave', d: 'The sea lets you in twice a day. It does not say how long you can stay.', c: [0x2c5a68, 0x183844], rooms: [[0, 0, 8, .6, 8], [30, 12, 11, -1.6, 12], [72, 0, 22, -3, 22], [104, 20, 10, 1, 10]], links: [[0, 1, 4], [1, 2, 5], [2, 3, 4]], water: -.8, light: 0x4affe0 },
+  { id: 'hollow', n: 'Inside the Mother Tree', d: 'Moss for a floor, fireflies for stars. Whole families of things live here and none of them pay rent.', c: [0x7a5a3c, 0x4e3826], tex: 'bark', rooms: [[0, 0, 8, 0, 9], [44, 0, 27, 0, 52], [88, 8, 11, -4, 11], [44, -42, 9, -2, 9]], links: [[0, 1, 4], [1, 2, 4], [1, 3, 3.6]], light: 0xbfe87a, fog: .007 },
+  { id: 'zero', n: 'Station Zero, Inside', d: 'Five clean rooms, one broken window, and a hole in the floor that hums.', c: [0xc4ccd4, 0x848e9a], tex: 'metal', box: 1, rooms: [[0, 0, 8, 0, 6], [30, 0, 11, 0, 7], [30, -32, 9, 0, 6], [62, 0, 11, 0, 7], [62, 32, 10, 0, 6], [98, 0, 13, -4, 12]], links: [[0, 1, 2.8], [1, 2, 2.4], [1, 3, 2.8], [3, 4, 2.4], [3, 5, 3]], light: 0xc8e4ff },
+  { id: 'deep', n: 'The Crowned Temple', d: 'The kings of the sea floor kept their air in here, like wine.', c: [0x5a8a84, 0x2c5058], tex: 'brick', box: 1, rooms: [[0, 0, 9, 1.2, 9], [36, 0, 12, -5, 14], [84, 0, 24, -7, 24], [84, -46, 9, 1.4, 9], [132, 0, 13, 1.4, 15]], links: [[0, 1, 4], [1, 2, 5], [2, 3, 3.6], [2, 4, 4.6]], water: 0, light: 0x5ae8d8, fog: .01 },
+  { id: 'dev', n: 'A Room That Is Not Here', d: 'Three desks, cold coffee, and a whiteboard covered in islands.', c: [0xe8dcc8, 0xc8b8a0], tex: 'wood', box: 1, rooms: [[0, 0, 7, 0, 5], [22, 0, 10, 0, 6]], links: [[0, 1, 2.4]], light: 0xfff0d0 },
+  { id: 'throat', n: 'The Third Throat', d: 'Down, and then down, and then a stair somebody cut by hand.', c: [0x5c5a4a, 0x34342c], rooms: [[0, 0, 9, 0, 11], [32, -10, 12, -9, 14], [64, 10, 13, -18, 15], [104, 0, 20, -26, 24], [104, 40, 10, -24, 10]], links: [[0, 1, 4], [1, 2, 4.4], [2, 3, 5], [3, 4, 3.6]], light: 0xa8d890 },
+  { id: 'prismc', n: 'The Heart of Prism', d: 'Light goes in white. It does not come out that way.', c: [0x5a4a8a, 0x34305e], rooms: [[0, 0, 8, 0, 9], [34, 0, 13, -3, 16], [82, 0, 27, -7, 34], [82, -46, 10, -5, 10]], links: [[0, 1, 4], [1, 2, 6], [2, 3, 3.6]], light: 0xc08aff, fog: .008 },
+  { id: 'crypt', n: 'Under the Ring', d: 'Where the champions waited to be called. One is still waiting.', c: [0x94805e, 0x5c4e3a], tex: 'brick', box: 1, rooms: [[0, 0, 7, 0, 7], [28, 0, 9, -3, 8], [28, -28, 8, -3, 7], [74, 0, 24, -6, 18], [112, 0, 9, -4, 9]], links: [[0, 1, 3], [1, 2, 2.6], [1, 3, 3.4], [3, 4, 3]], light: 0xffa860 },
+  { id: 'mine', n: 'The Redwater Mine', d: 'NINE HUNDRED DAYS WITHOUT AN ACCIDENT, says the sign, and then nothing.', c: [0x9a5a3a, 0x5c3626], rooms: [[0, 0, 7, 0, 7], [28, 8, 8, -3, 8], [58, -8, 10, -8, 10], [90, 10, 11, -12, 12], [56, -44, 10, -10, 10], [128, -6, 16, -16, 18]], links: [[0, 1, 3], [1, 2, 3], [2, 3, 3.2], [2, 4, 3], [3, 5, 3.6]], light: 0xffb878 },
+  { id: 'vault', n: 'The Verdance Cellars', d: 'Four hundred barrels. The last one is hollow.', c: [0x7a7a68, 0x4c5040], tex: 'brick', box: 1, rooms: [[0, 0, 7, 0, 6], [26, 0, 9, -2, 7], [26, 28, 8, -2, 6], [58, 0, 13, -4, 11]], links: [[0, 1, 2.8], [1, 2, 2.4], [1, 3, 3]], light: 0xffd890 },
+  { id: 'ice', n: 'The Blue Rooms', d: 'Ice so old it has gone the color of the sky it fell from.', c: [0x9ac8e0, 0x5a90b8], rooms: [[0, 0, 8, 0, 9], [30, -14, 12, -3, 14], [70, 4, 21, -7, 22], [108, -16, 11, -6, 11]], links: [[0, 1, 4], [1, 2, 5], [2, 3, 4]], light: 0xb8ecff, fog: .009 },
+  { id: 'smug', n: 'Blackgull Sea Gate', d: 'A harbor inside a cliff. The best kind, if you owe anybody money.', c: [0x5e6468, 0x363c42], rooms: [[0, 0, 9, 1.6, 9], [36, 0, 18, -3, 18], [76, 12, 11, 1.8, 10]], links: [[0, 1, 5], [1, 2, 5]], water: 0, light: 0xffc080 }
 ];
 CAVES.forEach((c, i) => { c.x = 2000 + i * 260; c.region = { n: c.n, d: c.d, id: c.id, x: c.x, z: 0, cave: 1 }; });
 export const CAVE = Object.fromEntries(CAVES.map(c => [c.id, c]));

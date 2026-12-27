@@ -6,13 +6,13 @@ import { G, act, onAct, emit, onEvent, dirty, onDirty, give, take, count, countA
 import { ITEMS, NOTES, ESCAPES, BOSSES, chestLoot, SECRETS } from './data.js';
 export const SPOTS = [], LM = []; // things to press E on; landmark groups that fade with distance
 export const spot = o => { SPOTS.push(Object.assign({ r: 2.6 }, o)); return o; };
-const place = (g, x, z, y, ry = 0, far = 620) => { g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); LM.push({ g, x, z, far }); return g; };
-const W = (x, z, ry, a, b) => [x + a * Math.cos(ry) + b * Math.sin(ry), z - a * Math.sin(ry) + b * Math.cos(ry)]; // local to world
-const lights = []; export const fires = lights; const lit = (x, y, z, c, r = 14, k = 1.4) => lights.push({ x, y, z, c, r, k });
+export const place = (g, x, z, y, ry = 0, far = 620) => { g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); LM.push({ g, x, z, far }); return g; };
+export const W = (x, z, ry, a, b) => [x + a * Math.cos(ry) + b * Math.sin(ry), z - a * Math.sin(ry) + b * Math.cos(ry)]; // local to world
+const lights = []; export const fires = lights; export const lit = (x, y, z, c, r = 14, k = 1.4) => lights.push({ x, y, z, c, r, k });
 
 // ---------------------------------------------------------------- chests
 const chestGeo = {}; const CH = []; const RAR = { common: [0x9a6a40, 0xc8a04a], rare: [0x3a6a9a, 0xd8e4ec], epic: [0x6a3a9a, 0xffd23c], lab: [0xc8d4d4, 0x2ac8b0], bunker: [0x5e6a4a, 0xd8d8c0], pirate: [0x6a2a24, 0xffc83a] };
-function chest(id, kind, x, z, y = null, ry = 0, o = {}) {
+export function chest(id, kind, x, z, y = null, ry = 0, o = {}) {
   y = y ?? SO.floorAt(x, z, groundAt(x, z) + (o.up || .6))[0]; if (!chestGeo[kind]) { const [c, d] = RAR[kind], a = new Kit().use('wood').box(1.1, .6, .7, c, 0, .3, 0).use('metal').box(.12, .64, .74, d, -.38, .3, 0).box(.12, .64, .74, d, .38, .3, 0).box(.2, .24, .06, d, 0, .5, .37), b = new Kit().use('wood').cyl(.36, .36, 1.1, c, 0, 0, .35, 0, 0, 1.57, 14).use('metal').cyl(.38, .38, .12, d, -.38, 0, .35, 0, 0, 1.57, 14).cyl(.38, .38, .12, d, .38, 0, .35, 0, 0, 1.57, 14); chestGeo[kind] = [a.done(), b.done()]; }
   const g = new THREE.Group(), lid = chestGeo[kind][1].clone(); g.add(chestGeo[kind][0].clone(), lid); lid.position.set(0, .6, -.35); place(g, x, z, y, ry, 150); const c = { id, kind, g, lid, x, y, z, o }; CH.push(c); SO.box(x, y, z, .55, .8, .38, ry);
   spot({ x, y: y + .6, z, label: () => G.W.Q.chest[id] || (o.hid && !o.hid()) ? null : o.lock && !o.lock() ? o.lockText : 'Open chest', act: () => { if (o.lock && !o.lock()) return G.ui.toast(o.lockText, 'warn'); act('chest', { id, kind }); } }); return c;
@@ -22,8 +22,9 @@ export function loot(kind, seed = Math.random() * 1e6) { const r = rng(Math.floo
 onEvent('chest', e => { const c = CH.find(q => q.id === e.id) || { x: G.S.x, z: G.S.z }; if (Math.hypot(c.x - G.S.x, c.z - G.S.z) < 60) { loot(e.kind, e.seed); G.au && G.au.play('chest'); } });
 
 // ---------------------------------------------------------------- pages
-const PGS = []; let pageGeo; function page(n) {
+const PGS = []; let pageGeo; export function page(n) {
   const [id, title, text, w] = n; let x, z, y; if (typeof w[0] === 'string') { const c = CAVE[w[0]], r = c.rooms[w[1]]; x = c.x + r[0] + r[2] * .45; z = r[1] - r[2] * .4; } else [x, z] = w; y = SO.floorAt(x, z, groundAt(x, z) + (w[0] === 'lab' ? .6 : 1.3))[0];
+  if (x < 1500) { const q = SO.push(x, z, y); const d = Math.hypot(q[0] - x, q[1] - z); if (d > .3) { x = q[0] + (q[0] - x) / d * .7; z = q[1] + (q[1] - z) / d * .7; y = SO.floorAt(x, z, groundAt(x, z) + 1.3)[0]; } }
   pageGeo = pageGeo || new Kit().use('bark').cyl(.05, .07, .9, 0x8a6238, 0, .45, 0).box(.62, .06, .5, 0x9a7044, 0, .92, 0, .35).use('plain').box(.46, .015, .36, 0xfff4d8, 0, .965, .01, .35).box(.3, .018, .02, 0x7a6a5a, 0, .99, -.06, .35).box(.34, .018, .02, 0x7a6a5a, 0, .97, 0, .35).box(.26, .018, .02, 0x7a6a5a, -.03, .95, .06, .35).done(); const g = place(pageGeo.clone(), x, z, y, 0, 130), s = glow(0xffe08a, 1.5, .5); s.position.y = 1.1; g.add(s); PGS.push({ id, g, s });
   spot({ x, y: y + 1, z, label: () => G.W.Q.notes[id] ? `Read again: ${title}` : `Read: ${title}`, act: () => { G.ui.note(title, text); if (!G.W.Q.notes[id]) act('note', { id }); } });
 }
@@ -32,18 +33,18 @@ export const pages = () => Object.keys(G.W.Q.notes).length;
 
 // ---------------------------------------------------------------- doors underground
 export const DOORS = [];
-function door(id, x, z, y, ry, o = {}) { // an entrance outside, and the way back inside room 0
-  const c = CAVE[id], [ix, iz, ir] = c.rooms[0], X = c.x + ix - ir * .55, Z = iz, iy = caveField(c, X, Z)[1]; DOORS.push({ id, x, z, y, ry });
-  spot({ x, y: y + 1, z, r: 4, label: () => o.lock && !o.lock() ? (typeof o.lockText === 'function' ? o.lockText() : o.lockText) : `Enter ${c.n}`, act: () => { if (o.lock && !o.lock()) return G.ui.toast(typeof o.lockText === 'function' ? o.lockText() : o.lockText, 'warn'); G.pl.warp(X + 1.5, iy + .1, Z, Math.PI / 2, c.n); } });
-  const k = new Kit(); k.use('rock'); for (let i = 0; i < 7; i++) { const a = -1.7 + i * .57; k.ico(1, c.c[0], 0, 2 + Math.cos(a) * 2.2, Math.sin(a) * 2.5, [.8, .9, .9], 1, .4); } k.glow(new THREE.CircleGeometry(1.9, 24), 0xffffff, .1, 1.9, 0, 0, Math.PI / 2, 0); const g = k.done(); g.position.set(X - 1.6, iy, Z); c.group.add(g); spot({ x: X - .6, y: iy + 1, z: Z, r: 3.2, label: () => 'Go back outside', act: () => G.pl.warp(x + Math.sin(ry) * 2.4, null, z + Math.cos(ry) * 2.4, ry, null) });
+export function door(id, x, z, y, ry, o = {}) { // an entrance outside, and the way back inside room 0
+  const c = CAVE[id], [ix, iz, ir] = c.rooms[o.room || 0], sd = o.room ? -1 : 1, X = c.x + ix - ir * .55 * sd, Z = iz, iy = caveField(c, X, Z)[1]; DOORS.push({ id, x, z, y, ry });
+  spot({ x, y: y + 1, z, r: 4, label: () => o.lock && !o.lock() ? (typeof o.lockText === 'function' ? o.lockText() : o.lockText) : `Enter ${c.n}`, act: () => { if (o.lock && !o.lock()) return G.ui.toast(typeof o.lockText === 'function' ? o.lockText() : o.lockText, 'warn'); G.pl.warp(X + 1.5 * sd, iy + .1, Z, Math.PI / 2 * sd, c.n); } });
+  const k = new Kit(); k.use('rock'); for (let i = 0; i < 7; i++) { const a = -1.7 + i * .57; k.ico(1, c.c[0], 0, 2 + Math.cos(a) * 2.2, Math.sin(a) * 2.5, [.8, .9, .9], 1, .4); } k.glow(new THREE.CircleGeometry(1.9, 24), 0xffffff, .1, 1.9, 0, 0, Math.PI / 2, 0); const g = k.done(); g.position.set(X - 1.6 * sd, iy, Z); c.group.add(g); spot({ x: X - .6 * sd, y: iy + 1, z: Z, r: 3.2, label: () => o.back || 'Go back outside', act: () => G.pl.warp(x + Math.sin(ry) * 2.4, o.inside ? y + .1 : o.up ? y + .1 : null, z + Math.cos(ry) * 2.4, ry, null) });
 }
-const mouth = (x, z, y, ry, c, s = 1) => { const k = new Kit().use('rock'); for (let i = 0; i < 9; i++) { const a = -1.9 + i * .475; k.ico(1.15 * s, c, Math.sin(a) * 2.9 * s, (1.6 + Math.cos(a) * 2.5) * s, (i % 2) * .3, [1, 1, 1.5], 2, .45); } k.glow(new THREE.CircleGeometry(2.4 * s, 26), 0x040a0c, 0, 1.7 * s, -.35); place(k.done(), x, z, y - .3, ry); for (const q of [-1, 1]) { const [a, b] = W(x, z, ry, q * 2.9 * s, 0); SO.add({ x: a, z: b, y0: y - 2, y1: y + 4, r: 1.1 * s }); } };
+export const mouth = (x, z, y, ry, c, s = 1) => { const k = new Kit().use('rock'); for (let i = 0; i < 9; i++) { const a = -1.9 + i * .475; k.ico(1.15 * s, c, Math.sin(a) * 2.9 * s, (1.6 + Math.cos(a) * 2.5) * s, (i % 2) * .3, [1, 1, 1.5], 2, .45); } k.glow(new THREE.CircleGeometry(2.4 * s, 26), 0x040a0c, 0, 1.7 * s, -.35); place(k.done(), x, z, y - .3, ry); for (const q of [-1, 1]) { const [a, b] = W(x, z, ry, q * 2.9 * s, 0); SO.add({ x: a, z: b, y0: y - 2, y1: y + 4, r: 1.1 * s }); } };
 
 // ---------------------------------------------------------------- six ways home
 export const ESC = {}; const escPart = id => G.W.Q.parts[id] || {};
 export const escDone = id => { const E = ESCAPES[id], P = escPart(id); return Object.entries(E.parts).every(([k, n]) => (P[k] || 0) >= n); };
 export const escFrac = id => { const E = ESCAPES[id], P = escPart(id); let a = 0, b = 0; for (const [k, n] of Object.entries(E.parts)) { b += 1; a += Math.min(1, (P[k] || 0) / n); } return a / b; };
-function way(id, x, z, y, r = 5) { ESC[id] = { x, z, y }; spot({ x, y: y + 1, z, r, pri: 1, label: () => escDone(id) ? `${ESCAPES[id].w}: ready. Leave the island` : `${ESCAPES[id].w} (${Math.round(escFrac(id) * 100)}%)`, act: () => G.ui.escape(id) }); }
+export function way(id, x, z, y, r = 5) { ESC[id] = { x, z, y }; spot({ x, y: y + 1, z, r, pri: 1, label: () => escDone(id) ? `${ESCAPES[id].w}: ready. Leave the island` : `${ESCAPES[id].w} (${Math.round(escFrac(id) * 100)}%)`, act: () => G.ui.escape(id) }); }
 export function donate(id) { const E = ESCAPES[id], P = escPart(id), o = {}; let n = 0; for (const [k, q] of Object.entries(E.parts)) { const v = Math.min(q - (P[k] || 0), countAll(k)); if (v > 0) { take(k, v); o[k] = v; n += v; } } if (n) act('part', { id, o }); return n; }
 onAct('part', a => { const P = G.W.Q.parts[a.id] = G.W.Q.parts[a.id] || {}, was = escDone(a.id); let n = 0; for (const k in a.o) { P[k] = (P[k] || 0) + a.o[k]; n += a.o[k]; } G.W.Q.xp += n * 3; dirty('Q'); if (!was && escDone(a.id)) emit('say', { m: `${ESCAPES[a.id].n} is ready to leave`, c: 'good', s: 'level' }); });
 
@@ -111,5 +112,5 @@ export const extraLights = []; // campfires, lamps and torches add themselves he
 export function tickPlaces(x, z, y, t) {
   for (const l of LM) l.g.visible = l.x > 1500 ? x > 1500 && Math.abs(l.x - x) < 200 : x < 1500 && Math.hypot(l.x - x, l.z - z) < l.far; for (const c of CAVES) c.group.visible = x > 1500 && x > c.x - 60 && x < c.x + 200;
   for (const c of CH) c.lid.rotation.x += ((G.W.Q.chest[c.id] ? -1.9 : 0) - c.lid.rotation.x) * .12; for (const p of PGS) p.s.material.opacity = G.W.Q.notes[p.id] ? 0 : .38 + Math.sin(t * 2) * .15; for (const r of RL) if (G.W.Q.sec['relic' + r.i]) r.g.visible = false; if (ESC.heartS) ESC.heartS.material.opacity = .28 + .16 * Math.sin(t * TAU / 7);
-  const L = [...lights, ...extraLights].map(l => ({ l, d: (l.x - x) ** 2 + (l.z - z) ** 2 })).filter(q => q.d < 3000).sort((a, b) => a.d - b.d); pool.forEach((p, i) => { const q = L[i]; if (!q) { p.intensity = 0; return; } const l = q.l; p.position.set(l.x, l.y, l.z); p.color.set(l.c); p.distance = l.r; p.intensity = l.k * (l.always ? 1 : .35 + U.night.value * .9) * (l.fl ? .85 + Math.sin(t * 11 + l.x) * .09 + Math.sin(t * 23) * .06 : 1); });
+  const L = []; for (const A of [lights, extraLights]) for (const l of A) { const d = (l.x - x) ** 2 + (l.z - z) ** 2 + (l.y - y) ** 2 * .5; if (d < 3000) L.push({ l, d }); } L.sort((a, b) => a.d - b.d); pool.forEach((p, i) => { const q = L[i]; if (!q) { p.intensity = 0; return; } const l = q.l; p.position.set(l.x, l.y, l.z); p.color.set(l.c); p.distance = l.r; p.intensity = l.k * (l.always ? 1 : .35 + U.night.value * .9) * (l.fl ? .85 + Math.sin(t * 11 + l.x) * .09 + Math.sin(t * 23) * .06 : 1); });
 }

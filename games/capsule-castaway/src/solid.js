@@ -20,7 +20,7 @@ export function push(x, z, y, r = .42, h = 1.7, step = .5) { // slide out of any
   for (let it = 0; it < 3; it++) {
     near(x, z, r + .1, s => { if (s.ghost || s.y0 > y + h || s.y1 < y + step) return; if (s.r) { const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz) || .01, m = s.r + r; if (d < m) { x += dx / d * (m - d); z += dz / d * (m - d); } return; }
       const [a, b] = loc(s, x, z); if (s.ramp && top(s, clamp(b, -s.hd, s.hd)) < y + step) return; const px = s.hw + r - Math.abs(a), pz = s.hd + r - Math.abs(b); if (px <= 0 || pz <= 0) return; let da = 0, db = 0; if (px < pz) da = Math.sign(a || 1) * px; else db = Math.sign(b || 1) * pz; x += da * s.c + db * s.s; z += -da * s.s + db * s.c; });
-    nodesNear(x, z, 2.4, (n, d) => { const D = PLANTS[n.type]; if (n.gone || !D.r) return; const m = D.r * n.s * (D.h > 3 ? .8 : .9) + r; if (n.y + D.h * n.s < y + step || n.y > y + h) return; if (d < m && d > .001) { x += (x - n.x) / d * (m - d); z += (z - n.z) / d * (m - d); } });
+    nodesNear(x, z, 3.6, (n, d) => { const D = PLANTS[n.type]; if (n.gone || !D.r) return; const m = D.r * n.s * (D.h > 3 ? .8 : .9) + r; if (n.y + D.h * n.s < y + step || n.y > y + h) return; if (d < m && d > .001) { x += (x - n.x) / d * (m - d); z += (z - n.z) / d * (m - d); } });
     const c = caveAt(x); if (c) { const f = caveField(c, x, z)[0] + (c.box ? r + .35 : r + 1); if (f > 0) { const e = .3, gx = caveField(c, x + e, z)[0] - caveField(c, x - e, z)[0], gz = caveField(c, x, z + e)[0] - caveField(c, x, z - e)[0], l = Math.hypot(gx, gz) || 1; x -= gx / l * f; z -= gz / l * f; } }
   } out[0] = x; out[1] = z; return out;
 }

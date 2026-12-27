@@ -1,7 +1,7 @@
 // The whole game state. W is the shared world (the host owns it); S is you.
 import { clamp, rng } from './core.js';
 import { ITEMS, BUILD, SKILLS, xpFor } from './data.js';
-export const blankWorld = (diff = 1) => ({ id: Math.random().toString(36).slice(2, 9), seed: Math.floor(Math.random() * 1e6), diff, h: 9, wx: 'clear', wxEnd: 15, ev: null, evNext: 30, B: {}, bn: 1, N: {}, V: {}, vn: 1, P: {}, Q: { xp: 0, found: {}, notes: {}, sec: {}, parts: {}, boss: {}, chest: {}, ended: {}, stat: {} } });
+export const blankWorld = (diff = 1) => ({ id: Math.random().toString(36).slice(2, 9), seed: Math.floor(Math.random() * 1e6), diff, h: 9, wx: 'clear', wxEnd: 15, ev: null, evNext: 30, B: {}, bn: 1, N: {}, V: {}, vn: 1, P: {}, Q: { xp: 0, found: {}, notes: {}, sec: {}, parts: {}, boss: {}, chest: {}, ended: {}, stat: {}, f: {}, v2: 1 } });
 export const blankSelf = () => ({ inv: Array(24).fill(null), hot: 0, wear: { head: null, body: null, feet: null, trinket: null }, pack: 0, hp: 100, food: 82, water: 78, stam: 100, temp: 0, rest: 100, breath: 1, ail: {}, buff: {}, skill: {}, pt: 0, x: 0, y: 3, z: 372, ry: Math.PI, bed: null, got: {}, made: {}, built: {}, guide: 0, slept: 0, fog: '', down: 0, first: {}, tm: 0, fish: {}, kills: 0 });
 export const G = { W: blankWorld(), S: blankSelf(), run: false, host: true, id: 'solo', name: 'Castaway', color: 0, ui: null, t: 0, dt: 0, pose: {}, ride: null, boat: null, seat: 0, zip: null, bed: false, night: 0 };
 export const DIFFS = [['Relaxed', 'Needs fall slowly and can never kill you. Animals leave you alone unless you start it.', .5, .5, .6], ['Castaway', 'The island as it was meant to be.', 1, 1, 1], ['Storm-worn', 'Hungrier, colder, wilder.', 1.5, 1.45, 1.6]];
@@ -13,13 +13,13 @@ export const peers = () => NET.party ? NET.party.peers().filter(p => p.peer !== 
 export const crew = () => 1 + peers().length;
 const AP = {}, EV = {};
 export const onAct = (k, f) => { AP[k] = f; }, onEvent = (k, f) => { (EV[k] = EV[k] || []).push(f); };
-export function act(k, d = {}) { const a = Object.assign({ k }, d); if (G.host) { AP[k] && AP[k](a, G.id); } else { a.n = ++NET.n; NET.A.push(a); if (NET.A.length > 50) NET.A.shift(); } }
-export function emit(k, d = {}) { const e = Object.assign({ k }, d); if (NET.party) { e.n = ++NET.en; NET.E.push(e); if (NET.E.length > 60) NET.E.shift(); } run(e); } // host only
+export function act(k, d = {}) { const a = Object.assign({ k }, d); if (G.host) { AP[k] && AP[k](a, G.id); } else { a._n = ++NET.n; NET.A.push(a); if (NET.A.length > 50) NET.A.shift(); } }
+export function emit(k, d = {}) { const e = Object.assign({ k }, d); if (NET.party) { e._n = ++NET.en; NET.E.push(e); if (NET.E.length > 60) NET.E.shift(); } run(e); } // host only
 const run = e => { if (e.to && e.to !== G.id) return; for (const f of EV[e.k] || []) f(e); };
 export function pull() { // read what the others sent
   if (!NET.party) return;
-  if (G.host) for (const p of NET.party.peers()) { if (p.peer === G.id) continue; const A = p.presence && p.presence.A; if (!A) continue; let last = NET.seen[p.peer] || 0; for (const a of A) if (a.n > last) { last = a.n; try { AP[a.k] && AP[a.k](a, p.peer); } catch (e) { console.error(e); } } NET.seen[p.peer] = last; }
-  else { const h = NET.party.peers().find(p => p.peer === NET.party.leaderId), r = h && h.presence; if (!r) return; NET.hp = r; for (const k of ['B', 'N', 'V', 'Q', 'P']) if (r[k] && r[k] !== NET['_' + k]) { NET['_' + k] = r[k]; G.W[k] = r[k]; dirty(k); } if (r.T) { const T = r.T; Object.assign(G.W, { id: T.id, seed: T.seed, diff: T.diff, wx: T.wx, ev: T.ev, slp: T.slp }); if (Math.abs(G.W.h - T.h) > .06) G.W.h = T.h; else G.W.h += (T.h - G.W.h) * .1; } if (r.E) for (const e of r.E) if (e.n > NET.eseen) { NET.eseen = e.n; run(e); } }
+  if (G.host) for (const p of NET.party.peers()) { if (p.peer === G.id) continue; const A = p.presence && p.presence.A; if (!A) continue; let last = NET.seen[p.peer] || 0; for (const a of A) if (a._n > last) { last = a._n; try { AP[a.k] && AP[a.k](a, p.peer); } catch (e) { console.error(e); } } NET.seen[p.peer] = last; }
+  else { const h = NET.party.peers().find(p => p.peer === NET.party.leaderId), r = h && h.presence; if (!r) return; NET.hp = r; for (const k of ['B', 'N', 'V', 'Q', 'P']) if (r[k] && r[k] !== NET['_' + k]) { NET['_' + k] = r[k]; G.W[k] = r[k]; dirty(k); } if (r.T) { const T = r.T; Object.assign(G.W, { id: T.id, seed: T.seed, diff: T.diff, wx: T.wx, ev: T.ev, slp: T.slp }); if (Math.abs(G.W.h - T.h) > .06) G.W.h = T.h; else G.W.h += (T.h - G.W.h) * .1; } if (r.E) for (const e of r.E) if (e._n > NET.eseen) { NET.eseen = e._n; run(e); } }
 }
 const DF = {}; export const onDirty = (k, f) => { (DF[k] = DF[k] || []).push(f); }; const chg = {};
 export function dirty(k) { chg[k] = 1; for (const f of DF[k] || []) f(); }
