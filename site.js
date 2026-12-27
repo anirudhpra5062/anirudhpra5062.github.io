@@ -1,4 +1,4 @@
-/* Shared by every page of the site: navigation, motion, light, buttons, medals, stats, trailers and the screenshot viewer. */
+/* Shared by every page of the site: navigation, motion, light, buttons, medals, stats, trailers and pictures. */
 window.SITE = (() => {
   const X = {}, root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [...p.querySelectorAll(s)];
@@ -40,7 +40,7 @@ window.SITE = (() => {
 
   // ---------------------------------------------------------------- light, ripples and tilt
   function feel() {
-    addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.btn,.dock-card,.tab,.shot'); if (!b || still) return; const r = b.getBoundingClientRect(), s = el('i', 'ripple'); s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px'; b.append(s); setTimeout(() => s.remove(), 700); });
+    addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.btn,.dock-card,.tab'); if (!b || still) return; const r = b.getBoundingClientRect(), s = el('i', 'ripple'); s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px'; b.append(s); setTimeout(() => s.remove(), 700); });
     if (!fine || still) return;
     const L = el('div', 'light'); L.setAttribute('aria-hidden', 'true'); document.body.append(L); const T = []; for (let i = 0; i < 9; i++) { const d = el('i', 'spark'); d.setAttribute('aria-hidden', 'true'); document.body.append(d); T.push({ d, x: -99, y: -99 }); }
     let x = -999, y = -999, lx = innerWidth / 2, ly = innerHeight / 2, live = 0, raf = 0;
@@ -69,40 +69,31 @@ window.SITE = (() => {
     pick(first || list[0]); if ('IntersectionObserver' in window) new IntersectionObserver(e => { if (!e[0].isIntersecting && v && !v.paused) v.pause(); }, { threshold: .1 }).observe(fr);
   };
 
-  // ---------------------------------------------------------------- screenshots and the full-screen viewer
-  X.shots = list => list.flatMap(g => (g.shots || []).map((c, i) => ({ g, c, src: `media/${g.key}-${i + 1}.jpg`, small: `media/${g.key}-${i + 1}-s.jpg` })));
-  let dlg, view = [], at = 0; const shut = () => { dlg.close(); root.classList.remove('locked'); }; const step = n => showShot((at + n + view.length) % view.length);
-  function showShot(i) { at = i; const s = view[i], im = $('.lb-img', dlg); im.classList.remove('in'); const n = new Image(); n.onload = () => { if (at !== i) return; im.src = s.src; im.alt = s.c; requestAnimationFrame(() => im.classList.add('in')); }; n.src = s.src; $('.lb-cap strong', dlg).textContent = s.c; $('.lb-cap span', dlg).textContent = `${s.g.title}, ${i + 1} of ${view.length}`; const nx = new Image(); nx.src = view[(i + 1) % view.length].src; }
-  X.view = (list, i) => {
-    if (!dlg) { dlg = el('dialog', 'lb'); dlg.setAttribute('aria-label', 'Screenshot viewer'); const b = (c, l, d, f) => { const q = el('button', 'lb-btn ' + c, [icon(d)]); q.type = 'button'; q.setAttribute('aria-label', l); q.onclick = f; return q; }; const cap = el('div', 'lb-cap', [el('strong'), el('span')]); cap.setAttribute('aria-live', 'polite');
-      dlg.append(el('img', 'lb-img'), cap, b('prev', 'Previous screenshot', '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/>', () => step(-1)), b('next', 'Next screenshot', '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>', () => step(1)), b('close', 'Close', '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>', shut)); document.body.append(dlg);
-      dlg.addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); }); dlg.addEventListener('click', e => { if (e.target === dlg) shut(); }); let sx = null; dlg.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true }); dlg.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); }); dlg.addEventListener('cancel', () => root.classList.remove('locked')); dlg.addEventListener('close', () => root.classList.remove('locked')); }
-    view = list; root.classList.add('locked'); dlg.showModal(); showShot(i);
-  };
-  X.gallery = (box, list) => { box.textContent = ''; list.forEach((s, i) => { const b = el('button', 'shot rv', [Object.assign(el('img'), { src: i % 6 === 0 ? s.src : s.small, alt: s.c, loading: 'lazy', decoding: 'async', width: 640, height: 360 }), el('span', '', s.c)]); b.type = 'button'; b.style.setProperty('--c', s.g.color); b.style.setProperty('--d', i % 4 * 70 + 'ms'); b.onclick = () => X.view(list, i); box.append(b); }); X.reveal(box); };
+  // ---------------------------------------------------------------- the pictures of a game, with what each one shows
+  X.shots = g => (g.shots || []).map((c, i) => ({ c, src: `media/${g.key}-${i + 1}.jpg` }));
 
   // ---------------------------------------------------------------- medals: one for everything the wardrobe can hold
   const RAR = { rare: ['Rare', '#5ab8ff'], epic: ['Epic', '#c07bff'], legendary: ['Legendary', '#ffb52e'], mythic: ['Mythic', '#ff5c8a'] };
-  const MED = { laurel: 'legendary', lantern: 'rare', crown: 'mythic', horns: 'epic', ring: 'rare', helmet: 'epic', cape: 'epic', rift: 'rare', halo: 'mythic', wings: 'legendary' };
+  const MED = { laurel: 'legendary', lantern: 'rare', crown: 'mythic', horns: 'epic', flowers: 'rare', hat: 'epic', cape: 'epic', rift: 'rare', halo: 'mythic', wings: 'legendary' };
   const GLYPH = {
     laurel: '<path d="M20 34C10 30 7 20 10 10M28 34c10-4 13-14 10-24"/><path d="M10 14l-4-3M9 20l-5-1M11 26l-5 1M15 31l-4 4M38 14l4-3M39 20l5-1M37 26l5 1M33 31l4 4"/><path d="M24 14l2.6 5.4 5.9.8-4.300 4.100 1 5.900L24 27.300l-5.200 2.900 1-5.900-4.300-4.100 5.900-.8z" fill="currentColor"/>',
     lantern: '<path d="M16 18h16l3 18H13z"/><path d="M18 18a6 6 0 0112 0M24 7v5M20 36v4h8v-4"/><path d="M24 23c4 4 3 8 0 8s-4-4 0-8z" fill="currentColor"/>',
     crown: '<path d="M9 34l-3-19 10 8 8-13 8 13 10-8-3 19z" fill="currentColor" fill-opacity=".3"/><path d="M10 39h28"/>', horns: '<path d="M18 36C8 34 6 22 11 8c1 9 5 13 11 15M30 36c10-2 12-14 7-28-1 9-5 13-11 15" fill="currentColor" fill-opacity=".3"/><path d="M18 36h12"/>',
-    ring: '<circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="7"/><path d="M13.500 13.500l5.500 5.500M34.500 13.500L29 19M13.500 34.500l5.500-5.500M34.500 34.500L29 29"/>', helmet: '<path d="M9 30a15 15 0 0130 0z" fill="currentColor" fill-opacity=".3"/><path d="M5 30h38v4H5zM24 15v-5M19 16l-1 14M29 16l1 14"/>',
+    flowers: '<path d="M8 30c4 9 28 9 32 0"/><circle cx="24" cy="20" r="3.500" fill="currentColor"/><path d="M24 16.500c-4-7 4-7 0 0M27.500 19c7-4 7 4 0 0M26 23c4 7-4 7 0 0M22 23c-4 7-8 1 0 0M20.500 19c-7-4-2-8 0 0" fill="currentColor" fill-opacity=".3"/><circle cx="10" cy="26" r="3.500" fill="currentColor" fill-opacity=".3"/><circle cx="38" cy="26" r="3.500" fill="currentColor" fill-opacity=".3"/>', hat: '<path d="M14 28c0-12 3-16 7-16 2 0 2 1.500 3 1.500S25 12 27 12c4 0 7 4 7 16z" fill="currentColor" fill-opacity=".3"/><path d="M4 29c8 6 32 6 40 0-5-2-7-2-10-1-6 2-14 2-20 0-3-1-5-1-10 1zM14 24c6 2 14 2 20 0"/>',
     cape: '<path d="M16 8h16l8 32-8-4-8 5-8-5-8 4z" fill="currentColor" fill-opacity=".3"/><path d="M16 8c2 5 14 5 16 0M21 16l-3 18M27 16l3 18"/>', rift: '<path d="M24 5l9 19-9 19-9-19z" fill="currentColor" fill-opacity=".3"/><path d="M24 5v38M15 24h18M8 12l4 4M40 12l-4 4M8 36l4-4M40 36l-4-4"/>',
     halo: '<ellipse cx="24" cy="14" rx="14" ry="5"/><path d="M17 27a7 7 0 0114 0v8a7 7 0 01-14 0zM17 31h14" fill="currentColor" fill-opacity=".3"/>', wings: '<path d="M24 34C20 22 14 14 4 11c1 6 3 9 6 11l-2 1c2 4 5 6 8 6l-1 2c3 2 6 3 9 3zM24 34c4-12 10-20 20-23-1 6-3 9-6 11l2 1c-2 4-5 6-8 6l1 2c-3 2-6 3-9 3z" fill="currentColor" fill-opacity=".3"/>'
   };
   X.medal = (w, s) => {
-    const n = Object.keys(s.pages).length, got = w.feat ? !!s.feats[w.feat] : n >= w.pages, part = got ? 1 : w.pages ? n / w.pages : 0, [rn, rc] = RAR[MED[w.id] || 'rare'];
-    const m = el('div', 'medal rv' + (got ? ' got' : '')); m.style.setProperty('--c', rc); const d = icon(`<circle class="track" cx="60" cy="60" r="54"/><circle class="arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>`, 120), g = icon(`<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${GLYPH[w.id] || GLYPH.ring}</g>`, 48); d.classList.add('m-ring'); g.classList.add('m-glyph');
+    const n = Object.keys(s.pages).length, got = w.feat ? !!s.feats[w.feat] : n >= w.pages || !!s.feats['pages' + w.pages], part = got ? 1 : w.pages ? n / w.pages : 0, [rn, rc] = RAR[MED[w.id] || 'rare'];
+    const m = el('div', 'medal rv' + (got ? ' got' : '')); m.style.setProperty('--c', rc); const d = icon(`<circle class="track" cx="60" cy="60" r="54"/><circle class="arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>`, 120), g = icon(`<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${GLYPH[w.id] || GLYPH.crown}</g>`, 48); d.classList.add('m-ring'); g.classList.add('m-glyph');
     const disc = el('div', 'm-disc', [d, el('i', 'm-face'), g, el('i', 'm-shine')]); m.append(disc, el('b', '', w.n), el('small', '', got ? rn + ', earned' : w.pages ? `${n} of ${w.pages} pages` : rn), el('p', '', w.how)); X.when(m, () => setTimeout(() => $('.arc', m).style.strokeDashoffset = 100 - part * 100, 250)); if (!part) $('.arc', d).style.display = 'none';
     let seen = J('capsule-medals-seen'); if (got && !seen[w.id]) { m.classList.add('fresh'); X.when(m, () => { seen = J('capsule-medals-seen'); seen[w.id] = 1; try { localStorage.setItem('capsule-medals-seen', JSON.stringify(seen)); } catch (e) { } if (!still) for (let i = 0; i < 14; i++) { const q = el('i', 'burst'); q.style.setProperty('--a', i / 14 * 360 + 'deg'); disc.append(q); setTimeout(() => q.remove(), 1500); } }); } return m;
   };
 
   // ---------------------------------------------------------------- the player's own numbers, from each game's saved career
   X.career = () => {
-    const s = UNI.sync(), r = J('cr3-career'), u = J('cundead-career'), o = J('capsule-origins-lives-v1'), st = g => s.stats[g] || {}, c = st('catastrophe'), og = st('origins'), n = v => +v || 0, ends = J('ccEndings').length || 0;
-    return { s, pages: Object.keys(s.pages).length, medals: UNI.owned().length, games: { royale: [['Matches played', n(r.matches)], ['Crowns won', n(r.wins)], ['Best finish', n(r.matches) ? '#' + r.best : 'None yet'], ['Capsules popped', n(r.kills)]], undead: [['Best round', n(u.best)], ['Nights survived', n(st('undead').nights)], ['Zombies put to rest', n(u.kills)], ['Escapes', n(u.esc)]], catastrophe: [['Nights at the hotel', n(c.runs)], ['Escapes', n(c.escapes)], ['People brought out', n(c.saved)], ['Endings seen', ends + ' of 15']], origins: [['Lives finished', n(o.runs)], ['Emergencies handled', n(og.saves)], ['Villain plans stopped', n(og.schemes)], ['Districts that trust you', n(og.trusted)]] } };
+    const s = UNI.sync(), r = J('cr3-career'), u = J('cundead-career'), o = J('capsule-origins-lives-v1'), st = g => s.stats[g] || {}, c = st('castaway'), og = st('origins'), n = v => +v || 0;
+    return { s, pages: Object.keys(s.pages).length, medals: UNI.owned().length, games: { royale: [['Matches played', n(r.matches)], ['Crowns won', n(r.wins)], ['Best finish', n(r.matches) ? '#' + r.best : 'None yet'], ['Capsules popped', n(r.kills)]], undead: [['Best round', n(u.best)], ['Nights survived', n(st('undead').nights)], ['Zombies put to rest', n(u.kills)], ['Escapes', n(u.esc)]], castaway: [['Journeys started', n(c.journeys)], ['Longest stay in days', n(c.days)], ['Legends beaten', n(c.legends)], ['Times you got home', n(c.escapes)]], origins: [['Lives finished', n(o.runs)], ['Emergencies handled', n(og.saves)], ['Villain plans stopped', n(og.schemes)], ['Districts that trust you', n(og.trusted)]] } };
   };
   X.stat = (k, v) => { const b = el('b'), d = el('div', 'stat rv', [b, el('span', '', k)]); if (typeof v === 'number') { b.textContent = v.toLocaleString('en-US'); X.when(d, () => X.count(b, v)); } else b.textContent = v; return d; };
 

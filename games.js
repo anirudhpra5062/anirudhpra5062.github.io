@@ -26,8 +26,9 @@
     age      – which age of the 3D background it uses, 0 to 3
     color    – accent colour
     line     – the big line on its page
-    features – [title, text, screenshot number]
-    shots    – captions for screenshots 1 to 5
+    features – [title, text, picture number]
+    facts    – (optional) [label, text] rows for its page
+    shots    – what pictures 1 to 5 show
   ================================================================
 */
 const GAMES = [
@@ -62,19 +63,29 @@ const GAMES = [
     shots: ["The dead reach the castle gate", "The cathedral burns", "The rift opens over the kingdom", "A wizard holds the rampart", "Dragonspire on its last evening"],
   },
   {
-    title: "Capsule Catastrophe",
-    description: "A tsunami is about to hit a seaside resort. Solve your way up through the flooding hotel and decide who you can save.",
-    tags: ["Escape Puzzle", "Co-op 1-8", "Party + Voice"],
-    thumbnail: "images/capsule-catastrophe.jpg",
-    folder: "capsule-catastrophe",
-    key: "catastrophe", page: "catastrophe.html", age: 2, color: "#7fd8ff",
-    line: "The water is coming. Get everyone out.",
+    title: "Capsule Castaway",
+    description: "Escape a mysterious island where every choice matters.",
+    tags: ["Open-World Survival", "Co-op 1-8", "Party + Voice"],
+    thumbnail: "images/capsule-castaway.jpg",
+    folder: "capsule-castaway",
+    featured: true,
+    key: "castaway", page: "castaway.html", age: 2, color: "#35d6c4",
+    line: "The ship is gone. The island is awake.",
     features: [
-      ["The hotel is the puzzle", "Restore the power, find the codes and keep moving up. Rooms flood, stairs collapse and doors jam while you think.", 2],
-      ["Four people are still inside", "A child, a worker, a couple and a manager who won't leave the desk. Each one needs something different from you.", 3],
-      ["Five ways out", "Helicopter, boat, zip line, gantry or storm drain. There are fifteen endings, and the hotel changes every night.", 4],
+      ["An island worth getting lost on", "Swim the reef, climb to the snow, follow the river to the falls. Under all of it are caves, ruins and a laboratory somebody left in a hurry.", 2],
+      ["Make yourself at home", "Start with driftwood and a sharp stone. End with a tree house, a farm, a tame panther and a boat of your own.", 4],
+      ["Eight legends are still here", "The Kraken holds the ship graveyard. Something older guards the temple. Beat one and it leaves you a new way to cross the island.", 3],
+      ["Six ways home", "Fix a cargo ship, a seaplane or a very old gate. Lash together a raft, call for rescue, or stay and find out what the island is.", 5],
     ],
-    shots: ["The first wave reaches the pool", "The Azure Cove lobby, before", "The parking level, after", "The sea takes the ground floor", "The Azure Cove Resort"],
+    facts: [
+      ["Players", "1 to 8, online co-op with voice chat"],
+      ["Genre", "Open-world survival adventure"],
+      ["World", "Jungles, volcanoes, pirate coves, underwater ruins and ancient capsule temples"],
+      ["Survival", "Build shelters, craft tools, farm, fish, hunt and live through the weather"],
+      ["Adventure", "Hidden secrets, legendary bosses and the island's own mystery"],
+      ["Escape", "Build your own way home, with a different ending for each"],
+    ],
+    shots: ["Sunset over the island", "Silver Falls, in the middle of the jungle", "The Kraken in the ship graveyard", "A camp on the beach at dusk", "The long raft sets out for home"],
   },
   {
     title: "Capsule: Origins",
@@ -82,7 +93,6 @@ const GAMES = [
     tags: ["Open World", "Superhero RPG", "Solo or 2 players"],
     thumbnail: "images/capsule-origins.jpg",
     folder: "capsule-origins",
-    featured: true,
     key: "origins", page: "origins.html", age: 3, color: "#ff8fd0",
     line: "Every legend begins ordinary.",
     features: [

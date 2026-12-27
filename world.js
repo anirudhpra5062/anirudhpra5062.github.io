@@ -1,5 +1,5 @@
 /* The living background: one valley, seen in four ages.
-   0 = Royale (Dragonspire standing), 1 = Undead (burning), 2 = Catastrophe (drowned), 3 = Origins (a city on top).
+   0 = Royale (Dragonspire standing), 1 = Undead (burning), 2 = Castaway (the sea came in, and an island sleeps in it), 3 = Origins (a city on top).
    WORLD.era(n) moves through time, WORLD.lift(0..1) looks up into the sky, WORLD.start(canvas).
    Everything is built from simple shapes here: no models or textures to download. */
 window.WORLD = (() => {
@@ -8,10 +8,10 @@ window.WORLD = (() => {
   let seed = 7; const R = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
 
   const AGES = [
-    { top: 0x1a1450, mid: 0x7d3a86, hor: 0xffa24e, sun: 0xffdf96, lit: 0xffbf8a, dark: 0x3f2a6a, fog: 0xb8688a, amb: 0x9a7ac0, key: 0xffc890, water: 0x3a3a78, sp: [-.27, .2], cover: .5, stars: .35, aurora: .0, vortex: 0, sea: -1.6, sink: 0, city: 0, fire: 0, rain: 0, wave: 0, land: 0x4a6a4a, near: 0x2a1c3c, stone: 0x8a7a9c, far: 330, moon: 0 },
-    { top: 0x030609, mid: 0x0a1a1a, hor: 0x1f6b48, sun: 0xd9f5e4, lit: 0x2f7a5a, dark: 0x05090c, fog: 0x12382c, amb: 0x2c5648, key: 0x8affc0, water: 0x08201a, sp: [.3, .36], cover: .72, stars: .1, aurora: .35, vortex: 0, sea: -2.2, sink: 0, city: 0, fire: 1, rain: .8, wave: 0, land: 0x15261e, near: 0x050b0a, stone: 0x2e3b3a, far: 260, moon: 1 },
-    { top: 0x050b14, mid: 0x123247, hor: 0x7fb0ba, sun: 0xffd2a0, lit: 0x8fb8c4, dark: 0x0b1824, fog: 0x3f6b7c, amb: 0x5c8aa0, key: 0xbfe8ff, water: 0x0e4258, sp: [-.5, .07], cover: .82, stars: 0, aurora: 0, vortex: 0, sea: 2.6, sink: 25, city: .16, fire: 0, rain: 1, wave: 1, land: 0x22343c, near: 0x07131b, stone: 0x4a606c, far: 270, moon: 0 },
-    { top: 0x0c0830, mid: 0x4b2a92, hor: 0xff7d55, sun: 0xffd9a8, lit: 0xd77ab8, dark: 0x241a58, fog: 0x6e3f8e, amb: 0x8a74d8, key: 0xffb090, water: 0x2a1f62, sp: [.42, .06], cover: .42, stars: .7, aurora: .25, vortex: 1, sea: -.6, sink: 34, city: 1, fire: 0, rain: 0, wave: 0, land: 0x2c2650, near: 0x100a26, stone: 0x5a4a86, far: 360, moon: 0 }
+    { top: 0x1a1450, mid: 0x7d3a86, hor: 0xffa24e, sun: 0xffdf96, lit: 0xffbf8a, dark: 0x3f2a6a, fog: 0xb8688a, amb: 0x9a7ac0, key: 0xffc890, water: 0x3a3a78, sp: [-.27, .2], cover: .5, stars: .35, aurora: .0, vortex: 0, sea: -1.6, sink: 0, city: 0, fire: 0, rain: 0, swell: .08, land: 0x4a6a4a, near: 0x2a1c3c, stone: 0x8a7a9c, far: 330, moon: 0 },
+    { top: 0x030609, mid: 0x0a1a1a, hor: 0x1f6b48, sun: 0xd9f5e4, lit: 0x2f7a5a, dark: 0x05090c, fog: 0x12382c, amb: 0x2c5648, key: 0x8affc0, water: 0x08201a, sp: [.3, .36], cover: .72, stars: .1, aurora: .35, vortex: 0, sea: -2.2, sink: 0, city: 0, fire: 1, rain: .8, swell: .08, land: 0x15261e, near: 0x050b0a, stone: 0x2e3b3a, far: 260, moon: 1 },
+    { top: 0x0b3f6e, mid: 0x2489a4, hor: 0xffc58a, sun: 0xffe6b4, lit: 0xffe2c4, dark: 0x4a6f8c, fog: 0x86b8b4, amb: 0xa8d0d0, key: 0xffe0b0, water: 0x0f8f9c, sp: [-.36, .1], cover: .46, stars: 0, aurora: 0, vortex: 0, sea: 1.4, sink: 34, city: 0, fire: 0, rain: 0, swell: .42, land: 0x4a9a48, near: 0x3a4a3c, stone: 0x4a606c, far: 420, moon: 0 },
+    { top: 0x0c0830, mid: 0x4b2a92, hor: 0xff7d55, sun: 0xffd9a8, lit: 0xd77ab8, dark: 0x241a58, fog: 0x6e3f8e, amb: 0x8a74d8, key: 0xffb090, water: 0x2a1f62, sp: [.42, .06], cover: .42, stars: .7, aurora: .25, vortex: 1, sea: -.6, sink: 34, city: 1, fire: 0, rain: 0, swell: .08, land: 0x2c2650, near: 0x100a26, stone: 0x5a4a86, far: 360, moon: 0 }
   ];
   const COLS = ['top', 'mid', 'hor', 'sun', 'lit', 'dark', 'fog', 'amb', 'key', 'water', 'land', 'near', 'stone'];
 
@@ -73,7 +73,7 @@ window.WORLD = (() => {
     // the valley floor and castle hill
     const g = new T.PlaneGeometry(420, 170, 84, 40); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) - 85; p.setZ(i, z); const d = Math.hypot((x - 22) / 40, (z + 92) / 30); p.setY(i, -4.6 + sm(-18, -60, z) * 5.2 + (n1(x + z, 2.2) + n1(z * 1.7, 3)) * 1.5 + 13 * sm(1.25, .25, d) + sm(70, 190, Math.abs(x)) * 12); }
-    g.computeVertexNormals(); U.land = M(0xffffff); const land = new T.Mesh(g, U.land); scene.add(land);
+    g.computeVertexNormals(); U.land = M(0xffffff); const land = U.valley = new T.Mesh(g, U.land); scene.add(land);
     // pine trees on the valley floor
     const tr = new T.InstancedMesh(merge([[new T.ConeGeometry(1.1, 2.6, 6), 0, 2, 0], [new T.ConeGeometry(.8, 2.2, 6), 0, 3.4, 0]]), U.tree = M(0x1f3a2c), 220), o = new T.Object3D(); let n = 0;
     for (let i = 0; i < 900 && n < 220; i++) { const x = R(-150, 150), z = R(-150, -34); if (Math.hypot((x - 22) / 44, (z + 92) / 32) < 1.05) continue; const k = R(.7, 1.6); o.position.set(x, -4.2 + sm(-18, -60, z) * 5.2 + (n1(x + z, 2.2) + n1(z * 1.7, 3)) * 1.5 + sm(70, 190, Math.abs(x)) * 12, z); if (o.position.y < -1.3) continue; o.scale.setScalar(k); o.updateMatrix(); tr.setMatrixAt(n++, o.matrix); }
@@ -144,13 +144,6 @@ window.WORLD = (() => {
         col+=vec3(.85,.95,1.)*smoothstep(.9,1.8,h+n2*1.1)*step(.4,rough)*.42;col+=flash*vec3(.3,.4,.5)*n2;
         float k=1.-exp(-pow(vD/210.,2.));gl_FragColor=vec4(mix(col,fog,k*.9),.96);}` });
     U.sea = new T.Mesh(g, m); scene.add(U.sea);
-    // the wave
-    U.wave = { t: { value: 0 }, k: { value: 0 }, c: { value: cur.water }, hor: { value: cur.hor }, fog: { value: cur.fog }, flash: { value: 0 } };
-    const wg = new T.PlaneGeometry(520, 1, 150, 34); const wm = new T.ShaderMaterial({ uniforms: U.wave, side: T.DoubleSide, transparent: true,
-      vertexShader: `uniform float t,k;varying vec2 q;varying float cr;${NOISE} void main(){vec3 p=position;float v=p.y+.5;float x=p.x;float H=(58.+10.*sin(x*.022+t*.16)+7.*sin(x*.06-t*.3))*k*(.55+.45*smoothstep(250.,60.,abs(x+40.)));float cu=pow(v,3.);p.y=v*H-6.*pow(v,7.)*k;p.z=(1.-v)*(1.-v)*38.+cu*17.*k+ns(vec2(x*.12,v*5.-t))*2.5;q=vec2(x,v);cr=H;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader: `uniform float t,k,flash;uniform vec3 c,hor,fog;varying vec2 q;varying float cr;${NOISE}
-        void main(){float v=q.y;float st=fbm(vec2(q.x*.085+sin(v*3.)*.4,v*7.-t*1.1)),f2=fbm(vec2(q.x*.3,v*11.-t*2.));vec3 col=mix(c*.55,mix(c*1.5,hor,.45),v*v);col+=hor*smoothstep(.48,.72,st)*.34*v;float foam=smoothstep(.80,.97,v+f2*.22-.06);col=mix(col,vec3(.90,.97,1.),foam*.92);col+=vec3(.8,.9,1.)*smoothstep(.62,.8,f2)*v*.3;col+=flash*.4;col=mix(col,fog,.30*(1.-v)+.12);gl_FragColor=vec4(col,smoothstep(0.,.05,k)*(1.-smoothstep(.965,1.,v+f2*.05)));}` });
-    U.waveMesh = new T.Mesh(wg, wm); U.waveMesh.position.set(-30, 0, -150); U.waveMesh.frustumCulled = false; scene.add(U.waveMesh);
   }
 
   function capsuleGeo(s = 12) { const pts = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; pts.push(new T.Vector2(Math.max(.0001, Math.sin(a) * .5), .5 - Math.cos(a) * .5)); } for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; pts.push(new T.Vector2(Math.max(.0001, Math.cos(a) * .5), 1.4 + Math.sin(a) * .5)); } const g = new T.LatheGeometry(pts, s), p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) c.set(p.getY(i) > .95 ? [1, .3, .5] : [.98, .97, 1], i * 3); g.setAttribute('color', new T.BufferAttribute(c, 3)); return g; }
@@ -199,6 +192,28 @@ window.WORLD = (() => {
     tick.push(dt => { B.visible = wgt(1) < .9; bs.forEach((b, i) => { b[0] += b[4] * dt; if (b[0] > 95) b[0] = -95; const f = Math.sin(t * 8 + b[3]) * .55, x = b[0], y = b[1] + Math.sin(t * .7 + b[3]), z = b[2]; bp.set([x, y, z - .35, x + .7, y, z, x - .2, y + f, z - 1.6, x, y, z + .35, x + .7, y, z, x - .2, y + f, z + 1.6], i * 18); }); bg.attributes.position.needsUpdate = true; });
   }
 
+  // the sleeping island: a volcano, a jungle, a white beach and a raft going round it
+  function palmGeo(h, lean) { const tr = [], lf = []; for (let i = 0; i < 6; i++) { const k = i / 5, g = new T.CylinderGeometry(.17 - k * .05, .22 - k * .05, h / 5, 6); g.rotateZ(-lean * k * .16); tr.push([g, lean * k * k * h * .16, k * h * .9 + h * .05, 0]); }
+    const tx = lean * h * .16, ty = h * .98; for (let i = 0; i < 9; i++) { const g = new T.PlaneGeometry(.95, 3.3, 2, 6), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const v = (p.getY(j) + 1.65) / 3.3, x = p.getX(j) * Math.sin(Math.PI * Math.min(1, v * .86 + .14)); p.setXYZ(j, x, .95 * v - 2.1 * v * v - Math.abs(x) * .55, v * 3); } g.rotateX(0); lf.push([g, tx, ty, 0, 0]); g.rotateY(i / 9 * 6.283 + (i % 2) * .2); }
+    for (let i = 0; i < 3; i++) lf.push([new T.IcosahedronGeometry(.2, 0), tx + Math.sin(i * 2) * .25, ty - .25, Math.cos(i * 2) * .25]); return [merge(tr), merge(lf)]; }
+  function buildIsle() {
+    const G = U.isle = new T.Group(); scene.add(G); const ox = -8, oz = -122, hill = (x, z) => { const d = Math.hypot(x / 92, z / 34), v = Math.hypot((x + 14) / 34, (z + 6) / 26), e = 1 + n1(Math.atan2(z, x) * 60, 1.3) * .22; let h = 9.5 * sm(1, .5, d / e) + (n1(x * 2 + z, 2) + n1(z * 3, 1.4)) * 1.7 * sm(.95, .6, d) + 3.4 * sm(1.16, .86, d / e) - 3.4; h += Math.pow(Math.max(0, 1 - v), 1.25) * 52; if (v < .13) h = Math.min(h, 40 + v * 30); const w = Math.hypot((x - 62) / 26, (z + 8) / 20); return h + Math.pow(Math.max(0, 1 - w), 1.5) * 20; };
+    const g = new T.PlaneGeometry(230, 96, 130, 54).toNonIndexed(); g.rotateX(-Math.PI / 2); const p = g.attributes.position, c = new Float32Array(p.count * 3), col = new T.Color(); for (let i = 0; i < p.count; i++) p.setY(i, hill(p.getX(i), p.getZ(i)));
+    for (let i = 0; i < p.count; i += 3) { const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3; col.setHex(y < 1.7 ? 0xffeccb : y < 15 ? 0x3fa050 : y < 25 ? 0x5a8a4a : y < 36 ? 0x7c6a5c : 0x5a4442); col.offsetHSL(0, 0, R(-.025, .025)); for (let k = 0; k < 3; k++) c.set([col.r, col.g, col.b], (i + k) * 3); }
+    g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals(); const isle = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })); isle.position.set(ox, 1.1, oz); G.add(isle);
+    const bark = M(0x8a6844), leaf = M(0x2f9a4a, { side: 2 }), [tg, lg] = palmGeo(5.4, 1), n = 150, A = new T.InstancedMesh(tg, bark, n), B = new T.InstancedMesh(lg, leaf, n), o = new T.Object3D(); let k = 0;
+    for (let i = 0; i < 2600 && k < n; i++) { const x = R(-90, 90), z = R(-20, 33), y = hill(x, z); if (y < 1.2 || y > 13 || (y > 4 && R() > .6)) continue; o.position.set(x + ox, y + .9, z + oz); o.rotation.set(0, R(0, 6.283), 0); o.scale.setScalar(R(.75, 1.35)); o.updateMatrix(); A.setMatrixAt(k, o.matrix); B.setMatrixAt(k++, o.matrix); } A.count = B.count = k; A.frustumCulled = B.frustumCulled = false; G.add(A, B);
+    const bush = new T.InstancedMesh(new T.IcosahedronGeometry(1.7, 1), M(0x2c8444), 260); k = 0; for (let i = 0; i < 3000 && k < 260; i++) { const x = R(-88, 88), z = R(-24, 30), y = hill(x, z); if (y < 3 || y > 19) continue; o.position.set(x + ox, y + 1.2, z + oz); o.rotation.set(R(0, 6), R(0, 6), 0); o.scale.set(R(.7, 1.5), R(.6, 1), R(.7, 1.5)); o.updateMatrix(); bush.setMatrixAt(k++, o.matrix); } bush.count = k; bush.frustumCulled = false; G.add(bush);
+    // it breathes: a warm mouth and slow smoke
+    const sp = (hex, x, y, z, s, add) => { const q = new T.Sprite(new T.SpriteMaterial({ map: glow(), color: hex, transparent: true, depthWrite: false, fog: false, blending: add ? T.AdditiveBlending : T.NormalBlending })); q.position.set(x, y, z); q.scale.setScalar(s); G.add(q); return q; };
+    const warm = sp(0xff7a3a, ox - 14, 43, oz - 4, 20, 1), sm2 = []; for (let i = 0; i < 9; i++) sm2.push(sp(0xf4ddd2, ox - 14, 44, oz - 6, 6)); tick.push(() => { if (!G.visible) return; warm.material.opacity = .42 + Math.sin(t * .8) * .16; sm2.forEach((q, i) => { const a = (t * .045 + i / 9) % 1; q.position.set(ox - 14 + a * a * 30 + Math.sin(i * 9 + t * .2) * 1.2, 43 + a * 26, oz - 6); q.scale.setScalar(5 + a * 20); q.material.opacity = Math.sin(a * Math.PI) * .34; }); });
+    // a raft with somebody on it
+    const raft = new T.Group(), lg2 = []; for (let i = 0; i < 6; i++) { const q = new T.CylinderGeometry(.34, .34, 6.4, 7); q.rotateX(Math.PI / 2); lg2.push([q, (i - 2.5) * .7, 0, 0]); } lg2.push([new T.CylinderGeometry(.12, .15, 7, 6), 0, 3.5, .4]); raft.add(new T.Mesh(merge(lg2), M(0x9a7448))); const sail = new T.PlaneGeometry(4, 4, 8, 6), q = sail.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.cos(q.getX(i) / 4 * 3) * .8); sail.computeVertexNormals(); const sl = new T.Mesh(sail, M(0xfff0d4, { side: 2 })); sl.position.set(0, 4.5, .6); raft.add(sl); const dot = new T.Mesh(new T.CircleGeometry(.95, 20), new T.MeshBasicMaterial({ color: 0xf0664a, side: 2 })); dot.position.set(0, 4.6, 1.46); raft.add(dot); const cp = new T.Mesh(capsuleGeo(16), new T.MeshPhongMaterial({ vertexColors: true, shininess: 80 })); cp.position.set(0, .3, -1.8); raft.add(cp); raft.scale.setScalar(1.25); G.add(raft);
+    tick.push(() => { if (!G.visible) return; const x = -44 + ((t * 1.3) % 120); raft.position.set(x, 1.7 + Math.sin(t * 1.1) * .22, -46 + Math.sin(t * .1) * 5); raft.rotation.set(Math.sin(t * 1.1) * .04, .75, Math.sin(t * .9) * .05); });
+    // and a palm of our own on the cliff
+    const N = U.nearPalm = new T.Group(), [a2, b2] = palmGeo(8.6, 1.5), T1 = new T.Mesh(a2, M(0x7a5a3c)), L1 = new T.Mesh(b2, M(0x2a8a48, { side: 2 })); N.add(T1, L1); N.position.set(5.6, -1.1, -1.6); N.rotation.y = -.35; U.hero.add(N); tick.push(() => { N.rotation.z = Math.sin(t * .9) * .018; });
+  }
+
   function buildAir() {
     // capsules drifting through the foreground: the studio's own snowfall
     const n = 44, C = new T.InstancedMesh(capsuleGeo(14), U.capM = new T.MeshPhongMaterial({ vertexColors: true, shininess: 100, specular: 0xffffff }), n), o = new T.Object3D(), cs = []; C.frustumCulled = false; for (let i = 0; i < n; i++) cs.push({ x: R(-34, 34), y: R(-4, 34), z: R(-34, 7), s: R(.14, .42), v: R(.12, .5), r: R(0, 6), w: R(-.5, .5) }); scene.add(C);
@@ -223,15 +238,15 @@ window.WORLD = (() => {
     U.ridges.forEach(r => r.m.color.copy(cur.mid).lerp(cur.near, .25).lerp(cur.fog, r.k * .75).lerp(cur.hor, r.k * r.k * .42)); U.ridges.forEach(r => r.m.fog = false);
     U.land.color.copy(cur.land); U.tree.color.copy(cur.land).multiplyScalar(.62); U.near.color.copy(cur.near); U.grass.color.copy(cur.land).multiplyScalar(.9); U.stone.color.copy(cur.stone); U.roof.color.setHex(0x3f51b0).lerp(cur.near, sm(.3, 1, era)); U.flag.uniforms.c.value.setHex(0xe03048).lerp(tmp.c.setHex(0x3a1420), wgt(1));
     U.amb.color.copy(cur.amb); U.key.color.copy(cur.key); U.key.position.set(S.sp.value.x * 90, 26 + S.sp.value.y * 60, -60); U.rim.color.copy(cur.hor);
-    const sink = n('sink'), city = n('city'); U.castle.position.y = 7.6 - sink; U.castle.visible = sink < 33.5; U.castle.rotation.z = sm(1.2, 2, era) * .05; U.trees.position.y = -sm(1.5, 2, era) * 6 - sm(2.2, 3, era) * 6; U.win.opacity = (1 - sm(1.4, 1.9, era)) * 1; U.gate.color.setHex(0xffb050).lerp(tmp.c.setHex(0xff5a20), wgt(1));
+    const sink = n('sink'), city = n('city'); U.castle.position.y = 7.6 - sink; U.castle.visible = sink < 33.5; U.castle.rotation.z = sm(1.2, 2, era) * .05; U.trees.position.y = -sm(1.3, 1.9, era) * 19 * (1 - sm(2.1, 2.75, era)) - sm(2.1, 2.75, era) * 12; U.win.opacity = (1 - sm(1.4, 1.9, era)) * 1; U.gate.color.setHex(0xffb050).lerp(tmp.c.setHex(0xff5a20), wgt(1));
     U.city.k.value = city; U.cityMesh.visible = city > .001; U.city.lit.value = sm(2.05, 2.6, era); U.city.far.value = n('far') * .9; U.carM.opacity = sm(2.5, 3, era);
-    U.sea.position.y = n('sea'); U.water.rough.value = mix(.08, 1.15, n('wave')); U.water.sx.value = S.sp.value.x * 1.35; U.water.city.value = sm(2.4, 3, era);
-    U.wave.k.value = n('wave') * (.86 + .14 * Math.sin(t * .23)); U.waveMesh.visible = n('wave') > .02; U.waveMesh.position.z = -168 + n('wave') * 26 + Math.sin(t * .23) * 8; U.waveMesh.position.y = n('sea') - 3;
+    U.sea.position.y = n('sea'); U.water.rough.value = n('swell'); U.water.sx.value = S.sp.value.x * 1.35; U.water.city.value = sm(2.4, 3, era);
+    U.valley.position.y = -13 * sm(1.3, 1.9, era) * (1 - sm(2.1, 2.75, era)); U.isle.position.y = -46 * (1 - sm(1.35, 1.95, era)) - 46 * sm(2.08, 2.7, era); U.isle.visible = U.isle.position.y > -45; U.nearPalm.scale.setScalar(Math.max(.001, sm(.62, .98, wgt(2)))); U.nearPalm.visible = wgt(2) > .62;
     const fire = n('fire'); for (const f of U.fires) { f.f.visible = fire > .02; const s = f.s * (1 + Math.sin(t * 9 + f.p) * .09 + Math.sin(t * 23 + f.p) * .05); f.f.scale.set(s, s * 1.35, 1); f.f.material.opacity = fire; }
-    U.rain.o.value = n('rain'); U.rainM.visible = n('rain') > .02; U.dust.c.value.setHex([0xffd890, 0x4dffa0, 0x9fdcf0, 0xffa8e0][a]).lerp(tmp.c.setHex([0xffd890, 0x4dffa0, 0x9fdcf0, 0xffa8e0][b]), k); if (fire > .5) U.dust.c.value.lerp(tmp.c.setHex(0xff9a4a), .35); U.dust.up.value = mix(1, 2.2, fire);
-    U.fogs.forEach((u, i) => u.o.value = [.42, .85, .55, .4][a] * (1 - k) + [.42, .85, .55, .4][b] * k); U.zomM.color.setHex(0x0b1613);
-    // lightning in the two storms
-    const storm = Math.max(wgt(1), wgt(2)); if (!still && (nextFlash -= tmp.dt) < 0 && storm > .5) { flash = 1; nextFlash = 5 + Math.random() * 9; W.onflash && W.onflash(era); } flash = Math.max(0, flash - tmp.dt * 1.7); const fl = flash > .62 ? 1 : flash > .5 ? .25 : flash * 1.4; S.flash.value = U.water.flash.value = U.wave.flash.value = fl * storm * .7; U.amb.intensity = .75 + fl * storm * .8;
+    U.rain.o.value = n('rain'); U.rainM.visible = n('rain') > .02; U.dust.c.value.setHex([0xffd890, 0x4dffa0, 0xfff0c0, 0xffa8e0][a]).lerp(tmp.c.setHex([0xffd890, 0x4dffa0, 0xfff0c0, 0xffa8e0][b]), k); if (fire > .5) U.dust.c.value.lerp(tmp.c.setHex(0xff9a4a), .35); U.dust.up.value = mix(1, 2.2, fire);
+    U.fogs.forEach((u, i) => u.o.value = [.42, .85, .16, .4][a] * (1 - k) + [.42, .85, .16, .4][b] * k); U.zomM.color.setHex(0x0b1613);
+    // lightning in the storm
+    const storm = wgt(1); if (!still && (nextFlash -= tmp.dt) < 0 && storm > .5) { flash = 1; nextFlash = 5 + Math.random() * 9; W.onflash && W.onflash(era); } flash = Math.max(0, flash - tmp.dt * 1.7); const fl = flash > .62 ? 1 : flash > .5 ? .25 : flash * 1.4; S.flash.value = U.water.flash.value = fl * storm * .7; U.amb.intensity = .75 + fl * storm * .8;
   }
 
   function size() { const w = innerWidth, h = innerHeight; aspect = w / h; ren.setPixelRatio(Math.min(devicePixelRatio, q)); ren.setSize(w, h, false); cam.aspect = aspect; cam.fov = aspect < 1 ? 58 : 44; cam.updateProjectionMatrix(); U.sky.asp.value = aspect; U.dust.px.value = h / 700 * Math.min(devicePixelRatio, q); const p = aspect < 1; U.heroX = p ? 2.2 : clamp(aspect * 4.7, 4, 10); if (still) draw(0); }
@@ -245,7 +260,7 @@ window.WORLD = (() => {
     tmp.v.set(mx * 3.4 - slide * 3, 13.2 - my * 1.6 + y0 * 1.05 + lift * 16 + (aspect < 1 ? -3.5 : 0), -60); cam.lookAt(tmp.v); cam.updateMatrixWorld();
     U.sky.look.value.set(mx * .02 + travel * .03, .085 + lift * .34 + (1 - e) * .3 + my * -.012 + (aspect < 1 ? -.02 : 0)); tmp.ray.set(mx * 17, 9 - my * 10 + y0);
     U.hero.position.set(U.heroX + slide * 3, 4.1 + sm(2, 3, era) * .4, 14); U.body.position.y = .02 + Math.abs(Math.sin(t * 1.1)) * .03; U.body.scale.y = 1.5 + Math.sin(t * 2.2) * .012; U.body.rotation.z = Math.sin(t * .7) * .015; U.crown.visible = era < 1.7; U.hero.visible = W.hero !== false;
-    for (const u of [U.sky, U.water, U.wave, U.city, U.dust, U.rain, U.cape, U.flag.uniforms, ...U.fogs]) u.t.value = t;
+    for (const u of [U.sky, U.water, U.city, U.dust, U.rain, U.cape, U.flag.uniforms, ...U.fogs]) u.t.value = t;
     blend(); for (const f of tick) f(dt); ren.render(scene, cam); if (!W.on) { W.on = true; document.documentElement.classList.add('world-on'); }
   }
   function loop(now) {
@@ -261,7 +276,7 @@ window.WORLD = (() => {
     if (innerWidth < 760) q = 1.25; ren.outputEncoding = T.LinearEncoding; T.ColorManagement && (T.ColorManagement.enabled = false); scene = new T.Scene(); scene.fog = new T.Fog(0, 30, 300); cam = new T.PerspectiveCamera(44, 1, .5, 700); tmp.v = new T.Vector3(); tmp.c = new T.Color(); tmp.ray = new T.Vector2(0, 9); tmp.dt = 0;
     for (const c of COLS) cur[c] = new T.Color(AGES[0][c]);
     U.amb = new T.HemisphereLight(0xffffff, 0x1a1430, .75); U.key = new T.DirectionalLight(0xffffff, 1.05); U.rim = new T.DirectionalLight(0xffffff, .35); U.rim.position.set(-8, 14, 40); scene.add(U.amb, U.key, U.rim);
-    buildSky(); buildLand(); buildCastle(); buildCity(); buildWater(); buildLife(); buildHero(); buildAir();
+    buildSky(); buildLand(); buildCastle(); buildCity(); buildWater(); buildLife(); buildHero(); buildIsle(); buildAir();
     if (still) { intro = 1; t = 8; } if (matchMedia('(pointer: fine)').matches) addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; }, { passive: true });
     addEventListener('resize', size); size(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); document.documentElement.classList.remove('world-on'); });
     if (still) { draw(0); return true; }

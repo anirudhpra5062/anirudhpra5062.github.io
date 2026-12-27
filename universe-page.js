@@ -35,7 +35,7 @@
   wardrobe();
 
   // ---- journal
-  for (const g of ["royale", "undead", "catastrophe", "origins"]) { const G = U.GAMES[g], P = U.PAGES.filter(p => p[1] === g), a = el("div", "era rv"), h = el("h3", "", G.age), n = P.filter(p => s.pages[p[0]]).length, ul = el("ul", "pages"); a.style.setProperty("--c", G.c); h.append(el("small", "", `${G.n}, ${n} of ${P.length} found`)); for (const p of P) { const li = el("li", s.pages[p[0]] ? "" : "lost"); if (s.pages[p[0]]) li.append(el("h4", "", p[2]), el("p", "", p[3])); else li.append(el("h4", "", "A missing page"), el("p", "", p[4])); ul.append(li); } a.append(h, ul); $("ages").append(a); }
+  for (const g of ["royale", "undead", "castaway", "origins"]) { const G = U.GAMES[g], P = U.PAGES.filter(p => p[1] === g), a = el("div", "era rv"), h = el("h3", "", G.age), n = P.filter(p => s.pages[p[0]]).length, ul = el("ul", "pages"); a.style.setProperty("--c", G.c); h.append(el("small", "", `${G.n}, ${n} of ${P.length} found`)); for (const p of P) { const li = el("li", s.pages[p[0]] ? "" : "lost"); if (s.pages[p[0]]) li.append(el("h4", "", p[2]), el("p", "", p[3])); else li.append(el("h4", "", "A missing page"), el("p", "", p[4])); ul.append(li); } a.append(h, ul); $("ages").append(a); }
 
   // ---- reading down the journal moves the world behind it through the same four ages
   const eras = [...document.querySelectorAll(".era")];

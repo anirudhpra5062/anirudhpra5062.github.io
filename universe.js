@@ -4,14 +4,15 @@
 window.UNI = (() => {
   const KEY = 'capsule-universe', U = {};
   const blank = () => ({ v: 1, pages: {}, feats: {}, stats: {}, wear: null });
-  const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return Object.assign(blank(), o); } catch (e) { return blank(); } };
+  // version 2: Capsule Castaway took the place of an earlier game, so its six pages are no longer in the book. Looks won with them are kept.
+  const load = () => { try { const o = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); if (o.v < 2) { const n = Object.keys(o.pages).length; for (const k of [12, 24]) if (n >= k) o.feats['pages' + k] = 1; for (const k in o.pages) if (/^c[1-6]$/.test(k)) delete o.pages[k]; delete o.stats.catastrophe; if (o.wear === 'ring' || o.wear === 'helmet') o.wear = null; o.v = 2; } return o; } catch (e) { return blank(); } };
   const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } };
   U.load = load;
 
   U.GAMES = {
     royale: { n: 'Capsule Royale', age: 'The Age of Crowns', c: '#ffd23f', dir: 'capsule-royale' },
     undead: { n: 'Capsule Undead', age: 'The Fall', c: '#7dff9a', dir: 'capsule-undead' },
-    catastrophe: { n: 'Capsule Catastrophe', age: 'The Drowned Coast', c: '#6cc8ff', dir: 'capsule-catastrophe' },
+    castaway: { n: 'Capsule Castaway', age: 'The Sleeping Isle', c: '#35d6c4', dir: 'capsule-castaway' },
     origins: { n: 'Capsule: Origins', age: 'The New Light', c: '#c99bff', dir: 'capsule-origins' }
   };
   // the global journal, in the order it happened: [id, game, title, text, where to look]
@@ -28,12 +29,12 @@ window.UNI = (() => {
     ['u4', 'undead', 'The Rebuilders', 'Every dawn they lost the kingdom, and every dusk they picked up the hammers again. Their marks are cut into the walls: one line for each night survived.', 'Raise the kingdom to level 5'],
     ['u5', 'undead', 'The Cult of the Green Hour', 'They believed the dead were not a curse but a rehearsal. Their rituals were never aimed at the kingdom. They were aimed at the sky, to make it open again, later, for somebody else.', 'Stop a cult ritual'],
     ['u6', 'undead', 'Goodbye, Old Friend', 'At the summit he knew the King for one moment. He put his head down in the snow the way he used to. After that the mountain fell, and the sea came in to cover it.', 'Escape Dragon\'s Peak'],
-    ['c1', 'catastrophe', 'Azure Cove, Est. 1987', 'The surveyors noted "old masonry of no value" along the cliff. The architect kept one carved stone for the lobby because the guests would like it. It shows a dragon carrying ninety-nine small shapes.', 'Read a staff note in the hotel'],
-    ['c2', 'catastrophe', 'The Porter\'s Theory', 'The night porter believed the maintenance tunnel was older than the hotel. "Nobody builds a drain with a throne at the end of it," he wrote. He was asked to stop writing in the logbook.', 'Reach the maintenance tunnel'],
-    ['c3', 'catastrophe', 'Why the Sea Came', 'The wave did not start with an earthquake. The instruments agree on that and on nothing else. Something very large, very deep, and very old had turned over in its sleep.', 'Survive the first wave'],
-    ['c4', 'catastrophe', 'Four People', 'A child, a worker, two people who had been married fifty-one years, a manager who stayed at the desk. Whoever you brought out that night, somebody tells the story at their table.', 'Bring a survivor out'],
-    ['c5', 'catastrophe', 'What the Water Uncovered', 'When it drew back there were battlements on the beach. Dragonspire had been under the bay the whole time. The city sent a museum. A company called Hale sent divers.', 'Escape the hotel'],
-    ['c6', 'catastrophe', 'The Diver\'s Photograph', 'It is out of focus. There is a green light in it, and a shape around the light like a hand around a candle. On the back: "It isn\'t dead. It\'s waiting for the sky."', 'Escape with three survivors'],
+    ['k1', 'castaway', 'The Island That Was Not There', 'No chart shows it. Three ships logged it in three different places, and all three were right. It drifts the way a sleeper turns over. The crew of the liner saw it for eleven seconds before the whirlpool.', 'Start a journey on the island'],
+    ['k2', 'castaway', 'Notes in Other Hands', 'A pirate, a botanist, a radio operator and a child all wrote on the same kind of paper and hid it in the same kind of place. None of them met. Each one mentions the smell of apples.', 'Read a page on the island'],
+    ['k3', 'castaway', 'The Temple Knew', 'Capsules built it before Dragonspire had a name. The doors face inward. It was never made to keep anyone out. It was made to keep somebody company.', 'Find the Temple of the Sleeper'],
+    ['k4', 'castaway', 'The Legends', 'The Kraken, the great ape, the captain who would not sink. The island dreams, and some dreams are strong enough to bite. They always come back. They never seem to mind losing.', 'Beat one of the island\'s legends'],
+    ['k5', 'castaway', 'The Ones Who Left', 'Everyone who got away tells it differently: a ship, a seaplane, a raft, a door made of light. All of them say that when they looked back, the mountain had moved a little, as if to see them off.', 'Escape the island'],
+    ['k6', 'castaway', 'What the Island Is', 'It is not a mountain. The cult wanted the sky to open again, and he has been lying across the place where it would, keeping it shut with his own weight, asleep, for a thousand years. His name is Vorgath. He was fed apples once.', 'Uncover the island\'s secret'],
     ['o1', 'origins', 'Halden Bay', 'They built the city on the bay the sea gave back. Every deep foundation hits the same black stone. The engineers have a form for it.', 'Start a life in Halden Bay'],
     ['o2', 'origins', 'The Sky Opens Again', 'It was the same crack, in the same place, over the same mountain that is no longer there. Some of them could fly afterward. The temple had said so.', 'Live through the Event'],
     ['o3', 'origins', 'The Dragonspire Ruins', 'A tower stands in the east of the city with a fence around it. School trips are bored by it. Put your hand on the north wall: one line for each night survived.', 'Visit the Dragonspire Ruins'],
@@ -48,14 +49,14 @@ window.UNI = (() => {
     { id: 'lantern', n: 'Miner\'s Lamp', g: 'royale', how: 'Open an underground vault in Capsule Royale', feat: 'royaleVault' },
     { id: 'crown', n: 'Aldric\'s Crown', g: 'undead', how: 'Escape Dragon\'s Peak in Capsule Undead', feat: 'undeadWin' },
     { id: 'horns', n: 'Dragon Horns', g: 'undead', how: 'Survive to round 10 in Capsule Undead', feat: 'undead10' },
-    { id: 'ring', n: 'Rescue Ring', g: 'catastrophe', how: 'Bring a survivor out of the Azure Cove', feat: 'catSave' },
-    { id: 'helmet', n: 'Coastguard Helmet', g: 'catastrophe', how: 'Escape the Azure Cove', feat: 'catEscape' },
+    { id: 'flowers', n: 'Flower Crown', g: 'castaway', how: 'Tame an animal in Capsule Castaway', feat: 'castTame' },
+    { id: 'hat', n: 'Explorer\'s Hat', g: 'castaway', how: 'Escape the island in Capsule Castaway', feat: 'castEscape' },
     { id: 'cape', n: 'Hero\'s Cape', g: 'origins', how: 'Become a hero in any district of Halden Bay', feat: 'originsHero' },
     { id: 'rift', n: 'Shard of the Rift', g: 'origins', how: 'Live through the Event in Capsule: Origins', feat: 'originsEvent' },
     { id: 'halo', n: 'Halo of the First Light', g: null, how: 'Find every page of the journal', pages: 24 },
     { id: 'wings', n: 'Vorgath\'s Wings', g: null, how: 'Find 12 pages of the journal', pages: 12 }
   ];
-  const has = (s, w) => w.feat ? !!s.feats[w.feat] : Object.keys(s.pages).length >= w.pages;
+  const has = (s, w) => w.feat ? !!s.feats[w.feat] : Object.keys(s.pages).length >= w.pages || !!s.feats['pages' + w.pages];
   U.owned = () => { const s = load(); return U.WEAR.filter(w => has(s, w)).map(w => w.id); };
   U.setWear = id => { const s = load(); s.wear = id && U.owned().includes(id) ? id : null; save(s); return s.wear; };
 
@@ -104,8 +105,8 @@ window.UNI = (() => {
     if (id === 'crown') { m(new THREE.CylinderGeometry(r * .82, r * .78, h * .07, 16, 1, true), gold, 0, h * .97).material.side = 2; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; m(new THREE.ConeGeometry(r * .15, h * .12, 4), gold, Math.sin(a) * r * .8, h * 1.05, Math.cos(a) * r * .8); m(new THREE.SphereGeometry(r * .07, 6, 5), L(0xd8283c, 0x40060c), Math.sin(a + .39) * r * .82, h * .97, Math.cos(a + .39) * r * .82); } }
     if (id === 'horns') for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const q = m(new THREE.ConeGeometry(r * (.24 - i * .045), h * .14, 7), L(i > 2 ? 0xe8dcc0 : 0x3a2430), s * r * (.62 + i * .13 - (i === 3 ? .05 : 0)), h * (.93 + i * .075), 0); q.rotation.z = -s * (.75 - i * .28); }
     if (id === 'lantern') { const q = m(new THREE.TorusGeometry(r * .96, r * .07, 6, 20), L(0x4a3423), 0, top); q.rotation.x = Math.PI / 2; m(new THREE.CylinderGeometry(r * .2, r * .24, r * .16, 10), L(0x8a8f98), 0, top, r * 1.02).rotation.x = Math.PI / 2; m(new THREE.CircleGeometry(r * .16, 12), B(0xfff0b0), 0, top, r * 1.12).rotation.y = z < 0 ? Math.PI : 0; }
-    if (id === 'ring') for (let i = 0; i < 8; i++) { const q = m(new THREE.TorusGeometry(r * 1.12, r * .2, 7, 6, Math.PI / 4), L(i % 2 ? 0xf6f3ea : 0xf0552a), 0, h * .4); q.rotation.set(Math.PI / 2, 0, i * Math.PI / 4); }
-    if (id === 'helmet') { m(new THREE.SphereGeometry(r * 1.08, 16, 8, 0, 6.283, 0, 1.5), L(0xf0f3f6), 0, h * .8); const q = m(new THREE.TorusGeometry(r * 1.06, r * .07, 5, 20), L(0xe2442e), 0, h * .82); q.rotation.x = Math.PI / 2; m(new THREE.BoxGeometry(r * .3, r * .1, r * 1.6), L(0xe2442e), 0, h * .8 + r * 1.06, 0); }
+    if (id === 'flowers') { const q = m(new THREE.TorusGeometry(r * .98, r * .07, 6, 24), L(0x4a9a4a), 0, top); q.rotation.x = Math.PI / 2; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .2, c = [0xff5a7a, 0xffffff, 0xffb02a][i % 3], x = Math.sin(a) * r * 1.02, zz = Math.cos(a) * r * 1.02; for (let k = 0; k < 5; k++) { const b = k / 5 * 6.283, u = Math.cos(b) * r * .13, p = m(new THREE.SphereGeometry(r * .1, 6, 5), L(c), x + Math.cos(a) * u, top + Math.sin(b) * r * .13, zz - Math.sin(a) * u); p.scale.setScalar(.9); } m(new THREE.SphereGeometry(r * .08, 6, 5), L(0xffd84a, 0x402c00), x * 1.08, top, zz * 1.08); } }
+    if (id === 'hat') { const s1 = L(0xc8a468), br = m(new THREE.CylinderGeometry(r * 1.62, r * 1.7, h * .025, 24), s1, 0, h * .84); br.rotation.x = -.04 * z; m(new THREE.CylinderGeometry(r * .84, r * 1.06, h * .2, 20), s1, 0, h * .94); m(new THREE.SphereGeometry(r * .84, 18, 8, 0, 6.283, 0, 1.57), s1, 0, h * 1.04).scale.y = .35; m(new THREE.CylinderGeometry(r * 1.0, r * 1.09, h * .055, 20), L(0x7a3a24), 0, h * .885); const f = m(new THREE.ConeGeometry(r * .13, h * .24, 5), L(0x35c8b4), r * .98, h * .99, -r * .1); f.rotation.z = -.5; f.scale.z = .35; }
     if (id === 'cape') { const geo = new THREE.PlaneGeometry(r * 2.1, h * .74, 6, 5), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const v = .5 - p.getY(i) / (h * .74), x = p.getX(i) * (.72 + v * .5); p.setX(i, x); p.setZ(i, (-(r * 1.02 + v * r * .5) + Math.abs(x) * .32) * z); } geo.computeVertexNormals(); const q = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xc8283c, emissive: 0x2a0408, side: 2 })); q.position.y = h * .46; G.add(q); m(new THREE.SphereGeometry(r * .13, 8, 6), gold, 0, h * .8, -r * 1.05); }
     if (id === 'rift') { G.userData.spin = 1; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283, q = m(new THREE.OctahedronGeometry(r * .2, 0), B(0x6cffb0, .85), Math.sin(a) * r * 1.65, h * (.62 + (i % 2) * .16), Math.cos(a) * r * 1.65); q.scale.y = 1.9; } }
     if (id === 'halo') { const q = m(new THREE.TorusGeometry(r * .78, r * .08, 8, 28), B(0xfff0a8), 0, h * 1.18); q.rotation.x = Math.PI / 2; const q2 = m(new THREE.TorusGeometry(r * .78, r * .2, 8, 28), B(0xffd860, .25), 0, h * 1.18); q2.rotation.x = Math.PI / 2; }

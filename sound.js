@@ -1,5 +1,5 @@
 /* Optional ambience, made in the browser: nothing plays until the visitor turns it on, and there is nothing to download.
-   SOUND.toggle(), SOUND.mix([royale, undead, catastrophe, origins], home) */
+   SOUND.toggle(), SOUND.mix([royale, undead, castaway, origins], home) */
 window.SOUND = (() => {
   const S = { on: false }, KEY = 'capsule-site-sound'; let A, out, chan = null, noise, want = [1, 0, 0, 0], timer;
   const buf = brown => { const b = A.createBuffer(2, A.sampleRate * 5, A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = brown ? (l + .02 * w) / 1.02 : w; d[i] = brown ? l * 3.4 : w; } } return b; };
@@ -13,7 +13,7 @@ window.SOUND = (() => {
     const white = buf(false); noise = buf(true);
     bed(chan[0], noise, 'bandpass', 420, .5, .10, .09, .5); pad(chan[0], [146.8, 220, 293.7, 370], .035);
     bed(chan[1], white, 'lowpass', 900, .3, .012, 0, 0); bed(chan[1], noise, 'bandpass', 260, 1.2, .2, .07, .6); pad(chan[1], [73.4, 110, 130.8, 155.6], .035, 'sine');
-    bed(chan[2], noise, 'lowpass', 520, .3, .36, .11, .75); bed(chan[2], white, 'lowpass', 1100, .3, .011, .11, .6); pad(chan[2], [98, 146.8, 174.6], .022, 'sine');
+    bed(chan[2], noise, 'lowpass', 640, .3, .24, .09, .8); bed(chan[2], white, 'lowpass', 1500, .3, .008, .09, .8); pad(chan[2], [130.8, 196, 246.9, 329.6], .024, 'sine');
     bed(chan[3], noise, 'lowpass', 210, .4, .22, .05, .25); bed(chan[3], noise, 'bandpass', 700, .5, .03, .13, .7); pad(chan[3], [138.6, 207.7, 277.2, 349.2, 415.3], .03);
     let n = 0; timer = setInterval(() => { if (!S.on || A.state !== 'running') return; const t = A.currentTime + .05; n++; if (want[0] > .4 && n % 8 === 0) { drum(t, .14); drum(t + .34, .09); } if (want[1] > .4 && Math.random() < .10) moan(t); if (want[3] > .4 && Math.random() < .08) hit(chan[3], 900, t, .035, 3); }, 700);
   }
