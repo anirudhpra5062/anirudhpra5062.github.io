@@ -1,4 +1,4 @@
-// The eight legends. One engine: they pick a move, draw it on the ground, then do it. Every move can be walked, rolled or jumped out of.
+// The legends. One engine: they pick a move, draw it on the ground, then do it. Every move can be walked, rolled or jumped out of.
 import { THREE, scene, Kit, U, TAU, clamp, lerp, smooth, pick, glow, kindMat } from './core.js';
 import { groundAt, waterLevel, CAVE, caveField, REG, hAt } from './island.js';
 import * as FX from './fx.js';

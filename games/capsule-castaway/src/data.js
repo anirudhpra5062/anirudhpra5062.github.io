@@ -136,7 +136,7 @@ export const BEASTS = {
 }; for (const k in BEASTS) BEASTS[k].loot = words(BEASTS[k].loot);
 for (const [z, L] of Object.entries({ u_shroom: 'frog salamander rabbit deer spider', u_jungle: 'monkey boar panther parrot snake frog', u_crystal: 'spider geode shade', u_lava: 'salamander imp', u_metro: 'drone shade spider', u_capital: 'shade drone golem', u_sea: 'croc shark dolphin crab' })) for (const b of L.split(' ')) if (BEASTS[b]) BEASTS[b].hab.push(z); else console.warn('no beast', b);
 
-// ---------------------------------------------------------------- the eight legends
+// ---------------------------------------------------------------- the legends
 export const BOSSES = {
   kraken: { n: 'The Kraken', t: 'It has been collecting ships for four hundred years.', at: 'graveyard', hp: 1500, r: 24, moves: ['slam', 'slam', 'sweep', 'volley', 'rain'], c: 0x5a2a6a, drop: 'krakenink:1 ink:6 meat:6 gold:20', gift: 'tide', gn: 'Deep Lungs', gd: 'You hold your breath three times as long.' },
   ember: { n: 'Guardian of Mount Ember', t: 'It was asked to keep the fire in. Nobody told it to stop.', at: 'volcano', hp: 2200, r: 21, moves: ['slam', 'nova', 'rain', 'charge', 'beam'], c: 0xff5a1a, drop: 'heartfire:1 ember:8 obsidian:8 gold:20', gift: 'fire', gn: 'Fireblood', gd: 'Heat and fire do you no lasting harm.' },
