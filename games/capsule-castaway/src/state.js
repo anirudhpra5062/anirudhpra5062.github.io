@@ -74,4 +74,4 @@ export const saves = () => [0, 1, 2].map(i => { try { return JSON.parse(localSto
 export let slot = 0; export const setSlot = i => { slot = i; };
 export function save() { if (!G.run) return; G.S.tm = Math.round(G.S.tm); try { if (G.host) localStorage.setItem(K + slot, JSON.stringify({ W: G.W, S: G.S, at: Date.now() })); else { const o = JSON.parse(localStorage.getItem(K + 'visits') || '{}'); o[G.W.id] = { S: G.S, at: Date.now() }; const ks = Object.keys(o).sort((a, b) => o[b].at - o[a].at); for (const k of ks.slice(4)) delete o[k]; localStorage.setItem(K + 'visits', JSON.stringify(o)); } } catch (e) { console.warn('save failed', e); } }
 export const visit = id => { try { const o = JSON.parse(localStorage.getItem(K + 'visits') || '{}'); return o[id] && o[id].S; } catch (e) { return null; } };
-export const wipe = i => localStorage.removeItem(K + i);
+export const wipe = i => localStorage.removeItem(K + i), wipeAll = () => { for (const k of [0, 1, 2, 'visits']) wipe(k); }, hasSaves = () => [0, 1, 2, 'visits'].some(k => localStorage.getItem(K + k));
