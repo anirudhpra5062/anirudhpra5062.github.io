@@ -97,7 +97,7 @@ function build() {
 build(); export const PLANTS = D;
 
 // ---------------------------------------------------------------- where everything stands. Same island for everyone.
-export const NODES = []; const GRID = new Map(), GC = 40, key = (x, z) => Math.floor(x / GC) * 4096 + Math.floor(z / GC);
+export const LATE = []; export const NODES = []; const GRID = new Map(), GC = 40, key = (x, z) => Math.floor(x / GC) * 4096 + Math.floor(z / GC);
 const put = (type, x, z, y, s, ry, tint) => { const n = { i: NODES.length, type, x, y, z, s, ry, tint: tint || null, gone: false }; NODES.push(n); const k = key(x, z); if (!GRID.has(k)) GRID.set(k, []); GRID.get(k).push(n); return n; };
 export const nodesNear = (x, z, r, fn) => { for (let a = Math.floor((x - r) / GC); a <= Math.floor((x + r) / GC); a++) for (let b = Math.floor((z - r) / GC); b <= Math.floor((z + r) / GC); b++) { const L = GRID.get(a * 4096 + b); if (L) for (const n of L) { const d = Math.hypot(n.x - x, n.z - z); if (d < r) fn(n, d); } } };
 const KEEP = [['village', 40], ['temple', 34], ['titan', 27], ['lab', 21], ['station', 20], ['cove', 30]];
@@ -129,7 +129,7 @@ export function plant() {
   cave('lava', 'ember', 13, .7, 1.1); cave('lava', 'obsidian', 12, .7, 1); cave('lava', 'sulfur', 8, .7, 1); cave('crystal', ['crystal', 'amethyst'], 40, .6, 1.8); cave('crystal', 'glowcap', 22, .6, 1.6); cave('crystal', 'silver', 6, .7, 1); cave('ruins', 'glowcap', 8, .5, 1); cave('grotto', ['coralC', 'sponge', 'clam'], 22, .6, 1.4); cave('grotto', 'glowcap', 14, .6, 1.3); cave('heart', ['crystal', 'glowcap', 'ember'], 34, .8, 2);
   for (const n of ['lab', 'bunker']) cave(n, 'scrap', 8, .6, .9);
   cave('lake', ['glowcap', 'crystal'], 44, .6, 1.6); cave('tide', ['coralC', 'glowcap', 'sponge', 'clam'], 40, .6, 1.6); cave('hollow', ['fern', 'glowcap', 'mushroom', 'moonpetal'], 90, .7, 1.8); cave('hollow', 'bigshroom', 7, .5, 1); cave('throat', ['fern', 'glowcap', 'mushroom'], 60, .7, 1.6); cave('throat', 'treefern', 8, .7, 1.2); cave('prismc', ['crystal', 'amethyst'], 46, .7, 2.2); cave('prismc', 'spire', 6, .5, 1); cave('mine', ['copper', 'iron', 'sunstone'], 26, .7, 1.2); cave('ice', ['crystal', 'silver', 'frostlily'], 34, .6, 1.5); cave('city', ['glowcap', 'fern'], 26, .7, 1.4); cave('deep', ['coralA', 'coralC', 'sponge'], 26, .6, 1.3); cave('smug', 'scrap', 8, .7, 1.2); cave('vault', 'mushroom', 14, .7, 1.2); cave('crypt', 'glowcap', 10, .6, 1); cave('rail', 'scrap', 6, .7, 1.1);
-  plantNorth();
+  plantNorth(); for (const f of LATE) f(put, r);
 }
 // ---------------------------------------------------------------- the north: a planting recipe for every kind of country
 // [plants, how many per 30 m square, smallest, largest, { lo, hi: height; sl: slope; cl: clumping 0..1; tint; sink; sea }]

@@ -12,7 +12,7 @@ import { ESCAPES } from './data.js';
 export const SEC = id => !!G.W.Q.sec[id];
 export const secret = (id, v = 25, o = null, m = null) => { if (!SEC(id)) act('sec', { id, v, o, m }); };
 onAct('sec', (a, f) => { if (G.W.Q.sec[a.id]) return; G.W.Q.sec[a.id] = 1; G.W.Q.xp += a.v; dirty('Q'); if (a.o) emit('give', { to: f, o: a.o }); if (a.m) emit('say', { m: a.m, c: 'good' }); });
-const MOVE = []; // things that turn: fn(t, dt, player distance)
+export const MOVE = []; // things that turn: fn(t, dt, player distance)
 const clear = (x, z, r) => clearings.push([x, z, r]);
 
 // ---------------------------------------------------------------- a building site: draws and makes solid at the same time
@@ -43,7 +43,7 @@ export function zipline(a, b, name) { // from a down to b
   const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), k = new Kit().use('metal'), m = [(b[0] - a[0]) / 2, (b[1] - a[1]) / 2 - L * .025, (b[2] - a[2]) / 2]; k.tube([[0, 0, 0], m, [b[0] - a[0], b[1] - a[1], b[2] - a[2]]], .05, 0x4a4e52, 24, 5); for (const [p, q] of [[[0, 0, 0], a], [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], b]]) { void q; k.use('bark').cyl(.14, .18, 3.4, 0x6a4e34, p[0], p[1] - 1.5, p[2]).use('metal'); } place(k.done(), a[0], a[2], a[1], 0, 700);
   spot({ x: a[0], y: a[1] - 1, z: a[2], r: 3, label: () => `Ride the zip line${name ? ' to ' + name : ''}`, act: () => { G.zip = { a, b, k: 0, v: 4, L }; G.au.play('whoosh'); } });
 }
-const ride = (path, o) => { G.zip = Object.assign({ path, v: 6 }, o); G.au.play('door'); G.ui.hint('E to get off'); };
+export const ride = (path, o) => { G.zip = Object.assign({ path, v: 6 }, o); G.au.play('door'); G.ui.hint('E to get off'); };
 export const updraft = (x, z, r, top, y0 = -99) => { LIFTS.push({ x, z, r, y: top, y0 }); MOVE.push((t, dt, f) => { if (Math.hypot(f.x - x, f.z - z) < 130 && Math.random() < dt * 14) FX.burst(x + (Math.random() - .5) * r * 1.4, Math.max(hAt(x, z), y0, 0) + Math.random() * 14, z + (Math.random() - .5) * r * 1.4, { n: 1, c: 0xffffff, sp: .3, up: 9, g: 0, s: .16, a: .5, life: 2.4, soft: 1, r: 2 }); }); };
 // repeated shapes
 const S1 = [0xb0a88c, 0xa49a80, 0xbab296], col = (s, a, b, h, r = .9, c = 0xb8b094) => { s.use('brick').c(r, r * 1.14, h, c, a, h / 2, b, 12); s.k.box(r * 2.5, .5, r * 2.5, c, a, .2, b); if (h > 4) s.k.box(r * 2.4, .5, r * 2.4, c, a, h, b); return s; };

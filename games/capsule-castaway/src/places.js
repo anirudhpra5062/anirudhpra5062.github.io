@@ -110,7 +110,7 @@ const RL = []; export const relics = RL;
 const pool = []; export function initLights(n = 5) { for (let i = 0; i < n; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 1.5); scene.add(l); pool.push(l); } }
 export const extraLights = []; // campfires, lamps and torches add themselves here
 export function tickPlaces(x, z, y, t) {
-  for (const l of LM) l.g.visible = l.x > 1500 ? x > 1500 && Math.abs(l.x - x) < 200 : x < 1500 && Math.hypot(l.x - x, l.z - z) < l.far; for (const c of CAVES) c.group.visible = x > 1500 && x > c.x - 60 && x < c.x + 200;
+  for (const l of LM) l.g.visible = l.x > 1500 ? x > 1500 && Math.abs(l.x - x) < 200 && Math.abs(l.z - z) < 280 : x < 1500 && Math.hypot(l.x - x, l.z - z) < l.far; for (const c of CAVES) c.group.visible = x > 1500 && x > c.x - 60 && x < c.x + 200;
   for (const c of CH) c.lid.rotation.x += ((G.W.Q.chest[c.id] ? -1.9 : 0) - c.lid.rotation.x) * .12; for (const p of PGS) p.s.material.opacity = G.W.Q.notes[p.id] ? 0 : .38 + Math.sin(t * 2) * .15; for (const r of RL) if (G.W.Q.sec['relic' + r.i]) r.g.visible = false; if (ESC.heartS) ESC.heartS.material.opacity = .28 + .16 * Math.sin(t * TAU / 7);
   const L = []; for (const A of [lights, extraLights]) for (const l of A) { const d = (l.x - x) ** 2 + (l.z - z) ** 2 + (l.y - y) ** 2 * .5; if (d < 3000) L.push({ l, d }); } L.sort((a, b) => a.d - b.d); pool.forEach((p, i) => { const q = L[i]; if (!q) { p.intensity = 0; return; } const l = q.l; p.position.set(l.x, l.y, l.z); p.color.set(l.c); p.distance = l.r; p.intensity = l.k * (l.always ? 1 : .35 + U.night.value * .9) * (l.fl ? .85 + Math.sin(t * 11 + l.x) * .09 + Math.sin(t * 23) * .06 : 1); });
 }

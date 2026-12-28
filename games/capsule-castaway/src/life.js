@@ -1,6 +1,6 @@
 // Animals. The host thinks for them; everyone draws them.
 import { THREE, scene, camera, mergeGeos, paint, U, TAU, clamp, lerp, smooth, pick, glow, label } from './core.js';
-import { groundAt, waterLevel, biome, caveAt, caveField, regionAt, REG, outside } from './island.js';
+import { groundAt, waterLevel, biome, caveAt, caveField, underZone, regionAt, REG, outside } from './island.js';
 import * as SO from './solid.js';
 import * as FX from './fx.js';
 import { G, NET, EXTRA, act, onAct, emit, onEvent, dirty, give, take, count, peers, crew, xp, once, wears, buff, gift, sk, dif, level, held } from './state.js';
@@ -12,7 +12,7 @@ const scaleF = () => 1 + (crew() - 1) * .35; const petMax = () => 1 + (sk('bond'
 export const people = () => [{ id: G.id, x: G.S.x, y: G.S.y, z: G.S.z, dn: G.S.down > 0 || G.cine, ri: G.ride, bo: G.boat, inw: P.inWater }, ...peers().map(p => ({ id: p.peer, x: p.presence.p.x, y: p.presence.p.y, z: p.presence.p.z, dn: p.presence.p.dn, ri: p.presence.p.ri, bo: p.presence.p.bo, inw: p.presence.p.s === 'swim' ? 2 : 0 }))];
 export function spawn(t, x, z, o = {}) { const B = BEASTS[t]; const m = Object.assign({ id: 'm' + L.n++, t, x, z, y: 0, ry: Math.random() * TAU, hp: B.hp * scaleF(), mhp: B.hp * scaleF(), s: 0, v: 0, cd: 1 + Math.random(), tx: x, tz: z, nt: 0, ag: null, sz: .85 + Math.random() * .35 }, o); if (o.pet) { m.hp = m.mhp = B.hp * 2; } m.y = level0(m); L.list.push(m); return m; }
 const level0 = m => { const B = BEASTS[m.t], g = SO.floorAt(m.x, m.z, (m.y || groundAt(m.x, m.z)) + 1)[0], w = waterLevel(m.x, m.z); if (B.swim === 2) return Math.max(g + .5, w - .7 - (m.dp || 0)); if (w > g + .6) return B.swim ? w - .45 : w - .55; if (B.fly) return g + (m.al || 0); return g; };
-const okAt = (B, x, z, t) => { if (x > 1500) { const c = caveAt(x); return c && B.hab.includes(c.id) && caveField(c, x, z)[0] < -2; } const d = waterLevel(x, z) - groundAt(x, z); if (B.swim === 2) { const b = biome(x, z); return d > 2.4 && !outside(x, z, 12) && (B.hab.includes('deep') || (B.hab.includes('reef') && b === 'reef')); } if (d > .8 && !B.swim) return false; const r = regionAt(x, z), b = biome(x, z); return B.hab.includes(b) || (r && B.hab.includes(r.id)) || (B.hab.includes('islet') && r && /^islet/.test(r.id)); };
+const okAt = (B, x, z, t) => { if (x > 1500) { const c = caveAt(x); return c && B.hab.includes(c.zones ? underZone(z).id : c.id) && caveField(c, x, z)[0] < -2 && (!c.ly || !(z < -396 && z > -540) || caveField(c, x, z)[1] > c.ly + 1) && (c.wz == null || z > c.wz || (caveField(c, x, z)[1] < c.water - 1) === !!B.swim); } const d = waterLevel(x, z) - groundAt(x, z); if (B.swim === 2) { const b = biome(x, z); return d > 2.4 && !outside(x, z, 12) && (B.hab.includes('deep') || (B.hab.includes('reef') && b === 'reef')); } if (d > .8 && !B.swim) return false; const r = regionAt(x, z), b = biome(x, z); return B.hab.includes(b) || (r && B.hab.includes(r.id)) || (B.hab.includes('islet') && r && /^islet/.test(r.id)); };
 let sp = 0;
 function populate() {
   const ng = U.night.value > .5, pp = people(); for (let i = L.list.length - 1; i >= 0; i--) { const m = L.list[i]; if (m.pet || m.keep) continue; const d = Math.min(...pp.map(p => Math.hypot(p.x - m.x, p.z - m.z))); if (d > 150 || (BEASTS[m.t].night === 2 && !ng && m.x < 1500 && d > 14)) L.list.splice(i, 1); }
