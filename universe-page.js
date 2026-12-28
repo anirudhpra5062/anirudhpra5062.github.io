@@ -35,12 +35,12 @@
   wardrobe();
 
   // ---- journal
-  for (const g of ["royale", "undead", "castaway", "origins"]) { const G = U.GAMES[g], P = U.PAGES.filter(p => p[1] === g), a = el("div", "era rv"), h = el("h3", "", G.age), n = P.filter(p => s.pages[p[0]]).length, ul = el("ul", "pages"); a.style.setProperty("--c", G.c); h.append(el("small", "", `${G.n}, ${n} of ${P.length} found`)); for (const p of P) { const li = el("li", s.pages[p[0]] ? "" : "lost"); if (s.pages[p[0]]) li.append(el("h4", "", p[2]), el("p", "", p[3])); else li.append(el("h4", "", "A missing page"), el("p", "", p[4])); ul.append(li); } a.append(h, ul); $("ages").append(a); }
+  for (const g of ["castaway", "royale", "undead", "origins"]) { const G = U.GAMES[g], P = U.PAGES.filter(p => p[1] === g), a = el("div", "era rv"), h = el("h3", "", G.age), n = P.filter(p => s.pages[p[0]]).length, ul = el("ul", "pages"); a.style.setProperty("--c", G.c); h.append(el("small", "", `${G.n}, ${n} of ${P.length} found`)); for (const p of P) { const li = el("li", s.pages[p[0]] ? "" : "lost"); if (s.pages[p[0]]) li.append(el("h4", "", p[2]), el("p", "", p[3])); else li.append(el("h4", "", "A missing page"), el("p", "", p[4])); ul.append(li); } a.append(h, ul); $("ages").append(a); }
 
-  // ---- reading down the journal moves the world behind it through the same four ages
+  // ---- reading down the journal moves the world behind it through the same ages
   const eras = [...document.querySelectorAll(".era")];
-  WORLD.hero = false;
-  SITE.world(0, y => { let e = 0; eras.forEach((n, i) => { const t = n.getBoundingClientRect().top + n.offsetHeight / 2 - innerHeight * 0.5; if (i && t < n.offsetHeight / 2 + innerHeight * 0.3) e = i - Math.min(1, Math.max(0, (t - n.offsetHeight / 2 + innerHeight * 0.3) / (innerHeight * 0.6))); }); return { e, lift: 0.12, veil: Math.min(0.75, y / innerHeight) }; });
+  WORLD.hero = false; const AGE = [0, 2, 3, 4], ageAt = e => { const a = Math.floor(e), b = Math.min(3, a + 1); return AGE[a] + (AGE[b] - AGE[a]) * (e - a); };
+  SITE.world(0, y => { let e = 0; eras.forEach((n, i) => { const t = n.getBoundingClientRect().top + n.offsetHeight / 2 - innerHeight * 0.5; if (i && t < n.offsetHeight / 2 + innerHeight * 0.3) e = i - Math.min(1, Math.max(0, (t - n.offsetHeight / 2 + innerHeight * 0.3) / (innerHeight * 0.6))); }); return { e: ageAt(e), lift: 0.12, veil: Math.min(0.75, y / innerHeight) }; });
   SITE.start();
 
   // ---- your capsule, turning slowly

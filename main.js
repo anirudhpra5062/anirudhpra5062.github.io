@@ -1,21 +1,29 @@
-// The home page: hero dock, one chapter per game, trailers and your record. Built from the GAMES list in games.js.
+// The home page: hero dock, the timeline (one age per game), trailers and your record. Built from the GAMES list in games.js.
 (function () {
-  const X = SITE, el = X.el, $ = s => document.querySelector(s), cine = GAMES.filter(g => g.key), hot = GAMES.find(g => g.featured) || GAMES[0], open = g => g.status !== 'coming-soon';
+  const X = SITE, el = X.el, $ = s => document.querySelector(s), cine = GAMES.filter(g => g.key && g.trailer !== false), hot = GAMES.find(g => g.featured) || GAMES[0], open = g => g.status !== 'coming-soon';
 
   // ---- hero
   const cta = $('#hero-cta'); cta.append(X.button('Play ' + hot.title, X.play(hot), 'gold big', X.PLAY));
   if (hot.key) { const t = X.button('Watch the trailer', '#trailers', 'glass big'); t.onclick = e => { e.preventDefault(); $('#trailers').scrollIntoView({ behavior: X.still ? 'auto' : 'smooth' }); setTimeout(() => X.playTrailer(hot.key), X.still ? 0 : 900); }; cta.append(t); }
-  for (const g of GAMES) { const a = el('a', 'dock-card', [Object.assign(el('img'), { src: g.key ? `media/${g.key}-1-s.jpg` : g.thumbnail, alt: '', width: 640, height: 360 }), el('span', '', [el('b', '', g.title), el('small', '', g.tags[0] || '')])]); a.href = '#' + g.folder; a.style.setProperty('--c', g.color || '#c99bff'); $('#dock').append(a); }
+  for (const g of GAMES) { const a = el('a', 'dock-card', [Object.assign(el('img'), { src: g.key ? `media/${g.key}-1-s.jpg` : g.thumbnail, alt: '', width: 640, height: 360 }), el('span', '', [el('b', '', g.title), el('small', '', g.when || g.tags[0] || '')])]); a.href = '#' + g.folder; a.style.setProperty('--c', g.color || '#c99bff'); $('#dock').append(a); }
 
-  // ---- chapters
-  const box = $('#games');
+  // ---- the timeline: you arrive in an age, then meet the game that is set in it
+  const box = $('#timeline');
   GAMES.forEach((g, i) => {
-    const s = el('section', 'chapter'), age = g.key && UNI.GAMES[g.key] ? UNI.GAMES[g.key].age : 'Coming next'; s.id = g.folder; s.dataset.key = g.key || ''; s.style.setProperty('--c', g.color || '#c99bff'); s.setAttribute('aria-labelledby', 'h-' + g.folder);
-    const card = el('article', 'panel rv'), top = el(open(g) ? 'a' : 'div', 'panel-top'); if (open(g)) { top.href = g.page || X.play(g); top.tabIndex = -1; top.setAttribute('aria-hidden', 'true'); } top.append(X.scene(g, { host: card, auto: true, alt: '', eager: i === 0 }));
-    const h = el('h2', 'game-title', g.title); h.id = 'h-' + g.folder; const tags = el('ul', 'tags', g.tags.map(t => el('li', '', t))), row = el('div', 'row');
-    if (open(g)) { row.append(X.button('Play now', X.play(g), 'game', X.PLAY)); if (g.page) row.append(X.button('Enter its world', g.page, 'glass')); } else row.append(el('span', 'soon', 'In development'));
-    card.append(top, el('div', 'panel-body', [el('p', 'age', age), h, el('p', 'desc', g.description), tags, row])); s.append(card); box.append(s); card.dataset.tilt = '';
-    const li = el('li'), a = el('a', '', [el('i'), el('span', '', age)]); a.href = '#' + g.folder; li.append(a); $('#rail').append(li);
+    const s = el('section', 'epoch'), page = g.page || X.play(g); s.id = g.folder; s.style.setProperty('--c', g.color || '#c99bff'); s.setAttribute('aria-labelledby', 'h-' + g.folder);
+    const name = el('a', '', g.era || g.title), h2 = el('h2', 'epoch-name rv', [name]); name.href = page; h2.id = 'h-' + g.folder;
+    const arrive = el('div', 'arrive', [el('p', 'age rv', g.when || ''), h2, el('p', 'epoch-lore rv', g.lore || g.description)]); if (g.relic) arrive.append(el('p', 'relic rv', [X.mark(), el('span', '', g.relic)]));
+    const card = el('article', 'panel rv'), top = el('div', 'panel-top'), link = el('a'), scene = X.scene(g, { host: card, auto: true, alt: '', eager: i === 0 }), pic = scene.querySelector('img'), cap = el('p', 'shot-cap'); link.href = page; link.tabIndex = -1; link.setAttribute('aria-hidden', 'true'); link.append(scene); top.append(link);
+    const h3 = el('h3', 'game-title', g.title), into = X.button('Step into this age', page, open(g) ? 'glass' : ''); X.enter(into, h3); X.enter(link, h3); X.enter(name, h3);
+    // pictures: the key art first, then what the features talk about
+    if (g.key) { const thumbs = el('div', 'thumbs'), list = [{ c: open(g) ? 'Key art' : 'Concept art', src: `media/${g.key}-key.webp`, sm: `media/${g.key}-key-s.webp` }, ...[...new Set(g.features.map(f => f[2]))].slice(0, 3).map(n => ({ c: g.shots[n - 1], src: `media/${g.key}-${n}.jpg`, sm: `media/${g.key}-${n}-t.jpg` }))];
+      const pick = k => { stop(); pic.src = list[k].src; cap.textContent = list[k].c; scene.classList.toggle('held', k > 0); [...thumbs.children].forEach((b, q) => b.setAttribute('aria-pressed', q === k)); };
+      list.forEach((q, k) => { const b = el('button', '', [Object.assign(el('img'), { src: q.sm, alt: '', loading: 'lazy', width: 240, height: 135 })]); b.type = 'button'; b.setAttribute('aria-label', `${g.title}: ${q.c}`); b.setAttribute('aria-pressed', k === 0); b.onclick = () => pick(k); thumbs.append(b); }); cap.textContent = list[0].c; card.append(top, thumbs, cap); } else card.append(top);
+    // the trailer plays right here, in the frame
+    let v = null; const stop = () => { if (!v) return; v.pause(); v.remove(); v = null; SOUND.duck(false); };
+    const row = el('div', 'row'); if (open(g)) row.append(X.button('Play', X.play(g), '', X.PLAY)); if (g.key && g.trailer !== false) { const b = X.button('Trailer', '', 'glass'); b.setAttribute('aria-label', 'Play the ' + g.title + ' trailer'); b.onclick = () => { if (v) return stop(); v = el('video', 'here'); v.controls = v.playsInline = true; v.poster = `media/${g.key}-key.webp`; v.src = `media/${g.key}-trailer.mp4`; v.setAttribute('aria-label', g.title + ' trailer'); v.onended = stop; top.append(v); SOUND.duck(true); const p = v.play(); if (p) p.catch(() => { }); }; row.append(b); if ('IntersectionObserver' in window) new IntersectionObserver(e => { if (!e[0].isIntersecting && v && !v.paused) v.pause(); }, { threshold: .15 }).observe(top); } row.append(into);
+    card.append(el('div', 'panel-body', [el('p', 'status' + (open(g) ? ' live' : ''), open(g) ? 'Out now, free to play' : 'Coming soon'), h3, el('p', 'desc', g.description), el('ul', 'tags', (open(g) ? g.tags : []).map(t => el('li', '', t))), row])); card.dataset.tilt = ''; s.append(arrive, card); box.append(s);
+    const li = el('li'), a = el('a', '', [el('i'), el('span', '', g.era || g.title)]); a.href = '#' + g.folder; li.append(a); $('#line').append(li);
   });
 
   // ---- trailers
@@ -27,11 +35,16 @@
   for (const [k, v] of [['Crowns won', G.royale[1][1]], ['Zombies put to rest', G.undead[2][1]], ['Nights survived', G.undead[1][1]], ['Island legends beaten', G.castaway[2][1]], ['Emergencies handled', G.origins[1][1]], ['Journal pages found', C.pages]]) $('#stats').append(X.stat(k, v));
   UNI.WEAR.forEach(w => $('#medals').append(X.medal(w, C.s)));
 
-  // ---- scrolling is time travel: each chapter holds its age, and the gaps between them are the years passing
-  const ch = [...document.querySelectorAll('.chapter')], rail = [...document.querySelectorAll('#rail a')]; let pos = [];
-  const measure = () => { pos = ch.map((c, i) => ({ y: c.offsetTop + c.offsetHeight / 2 - innerHeight / 2, e: GAMES[i].age == null ? 3 : GAMES[i].age, h: c.offsetHeight })); }; measure(); addEventListener('resize', measure); addEventListener('load', measure);
-  X.onscroll = [y => { let n = -1; pos.forEach((p, i) => { if (y > p.y - p.h * .5) n = i; }); if (y > pos[pos.length - 1].y + innerHeight * .7) n = -2; rail.forEach((a, i) => a.classList.toggle('on', i === n)); $('.rail').classList.toggle('show', n >= 0); const t = $('#trailers').offsetTop - innerHeight * .4; X.spy(y > t && y < $('#record').offsetTop - innerHeight * .4 ? 'trailers' : n >= 0 ? 'games' : ''); document.documentElement.style.setProperty('--hero', Math.min(1, y / (innerHeight * .8)).toFixed(3)); }];
-  X.world(0, y => { let e = pos[0].e; for (let i = 0; i < pos.length - 1; i++) { const a = pos[i], b = pos[i + 1], k = (y - a.y) / (b.y - a.y); if (k > 0) { const q = Math.min(1, Math.max(0, (k - .22) / .56)); e = a.e + (b.e - a.e) * (q * q * (3 - 2 * q)); } } const last = pos[pos.length - 1].y; return { e, lift: Math.max(0, Math.min(1, (y - last - innerHeight * .5) / (innerHeight * 1.6))) }; });
+  // ---- scrolling is time travel: an age holds still while you are in it, and the gaps between ages are the years going by
+  const ep = [...document.querySelectorAll('.epoch')], dots = [...document.querySelectorAll('#line a')], bar = $('#years'), now = $('#year-now'), last = GAMES.length - 1, age = i => GAMES[i].age == null ? i : GAMES[i].age, root = document.documentElement; let pos = [];
+  const measure = () => { const mid = n => n.getBoundingClientRect().top + scrollY + n.offsetHeight / 2 - innerHeight / 2; pos = ep.map(s => ({ in: mid(s.querySelector('.arrive')), out: mid(s.querySelector('.panel')) })); }; measure(); addEventListener('resize', measure); addEventListener('load', measure); if (document.fonts) document.fonts.ready.then(measure);
+  const place = y => { let p = 0; for (let i = 0; i < last; i++) { const k = (y - pos[i].out) / (pos[i + 1].in - pos[i].out); if (k > 0) { const q = Math.min(1, Math.max(0, (k - .2) / .72)); p = i + q * q * (3 - 2 * q); } } return p; }; // 0 = first age, 1 = second, halfway = between them
+  const year = p => { const a = Math.floor(p), b = Math.min(last, a + 1), k = p - a, A = GAMES[a], B = GAMES[b]; if (A.year && B.year) return `${(Math.round((A.year + (B.year - A.year) * k) / 5) * 5).toLocaleString('en-US')} years ago`; if (k < .3 || a === b) return A.year ? A.year + ' years ago' : A.when; if (k > .8) return B.when; return A.year ? 'The calendar stops' : 'Centuries pass'; };
+  X.onscroll = [y => {
+    const p = place(y), on = y > pos[0].in - innerHeight * .55 && y < pos[last].out + innerHeight * .6, n = Math.round(p); bar.classList.toggle('show', on); bar.style.setProperty('--p', (p / last).toFixed(4)); const t = year(p); if (now.textContent !== t) now.textContent = t; dots.forEach((a, i) => { a.classList.toggle('on', i === n); a.classList.toggle('past', i < n); if (on && i === n) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
+    const tr = $('#trailers').offsetTop - innerHeight * .4; X.spy(y > tr && y < $('#record').offsetTop - innerHeight * .4 ? 'trailers' : on ? 'timeline' : ''); root.style.setProperty('--hero', Math.min(1, y / (innerHeight * .8)).toFixed(3));
+  }];
+  X.world(age(0), y => { const p = place(y), a = Math.floor(p), b = Math.min(last, a + 1); return { e: age(a) + (age(b) - age(a)) * (p - a), lift: Math.max(0, Math.min(1, (y - pos[last].out - innerHeight * .5) / (innerHeight * 1.6))) }; });
   X.start();
-  if (location.hash) { const t = document.getElementById({ play: hot.folder }[location.hash.slice(1)] || location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 60); }
+  if (location.hash) { const t = document.getElementById({ play: hot.folder, games: 'timeline' }[location.hash.slice(1)] || location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 60); }
 })();

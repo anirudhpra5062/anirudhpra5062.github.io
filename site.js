@@ -27,7 +27,7 @@ window.SITE = (() => {
     const c = el('canvas', 'world'); c.setAttribute('aria-hidden', 'true'); document.body.prepend(c); root.dataset.age = Math.round(age);
     const go = () => { if (!WORLD.start(c)) { c.remove(); root.classList.add('no-world'); return; } WORLD.jump(age); if (still) WORLD.era(age); WORLD.onflash = () => SOUND.thunder(); };
     if (window.THREE) go(); else { const s = el('script'); s.src = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'; s.onload = go; s.onerror = () => { c.remove(); root.classList.add('no-world'); }; document.head.append(s); }
-    const w = e => [0, 1, 2, 3].map(i => Math.max(0, 1 - Math.abs(e - i)));
+    const w = e => [0, 1, 2, 3, 4].map(i => Math.max(0, 1 - Math.abs(e - i)));
     const put = y => { const q = map ? map(y) : { e: age, lift: Math.min(1, y / (innerHeight * 2.2)) }; WORLD.era(q.e); WORLD.lift(q.lift || 0); root.style.setProperty('--veil', (q.veil == null ? q.lift || 0 : q.veil).toFixed(3)); const a = Math.round(q.e); if (+root.dataset.age !== a) root.dataset.age = a; const W = w(q.e).join(); if (W !== X._w) { X._w = W; SOUND.mix(w(q.e)); } };
     (X.onscroll = X.onscroll || []).push(put); put(scrollY);
   };
@@ -53,7 +53,7 @@ window.SITE = (() => {
   // ---------------------------------------------------------------- a picture that starts moving when you point at it
   X.scene = (g, o = {}) => {
     const f = el('div', 'scene'), im = el('img'); im.src = g.key ? (o.shot ? `media/${g.key}-${o.shot}.jpg` : `media/${g.key}-key.webp`) : g.thumbnail; im.alt = o.alt == null ? g.title + ' key art' : o.alt; im.decoding = 'async'; if (!o.eager) im.loading = 'lazy'; im.width = 1280; im.height = 720; f.append(im);
-    if (g.key && !still) { let v, hold; const host = () => o.host || f, on = () => { if (!v) { v = el('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.src = `media/${g.key}-loop.mp4`; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; f.append(v); } hold = 1; const p = v.play(); if (p) p.then(() => { if (hold) f.classList.add('live'); }).catch(() => { }); }, off = () => { hold = 0; f.classList.remove('live'); if (v) setTimeout(() => { if (!hold) v.pause(); }, 500); };
+    if (g.key && g.loop !== false && !still) { let v, hold; const host = () => o.host || f, on = () => { if (!v) { v = el('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.src = `media/${g.key}-loop.mp4`; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; f.append(v); } hold = 1; const p = v.play(); if (p) p.then(() => { if (hold) f.classList.add('live'); }).catch(() => { }); }, off = () => { hold = 0; f.classList.remove('live'); if (v) setTimeout(() => { if (!hold) v.pause(); }, 500); };
       setTimeout(() => { const h = host(); if (fine) { h.addEventListener('pointerenter', on); h.addEventListener('pointerleave', off); h.addEventListener('focusin', on); h.addEventListener('focusout', off); } else if (o.auto && 'IntersectionObserver' in window) new IntersectionObserver(e => e[0].isIntersecting ? on() : off(), { threshold: .6 }).observe(h); }, 0); }
     const m = el('div', 'motes'); m.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) { const q = el('i'); q.style.cssText = `left:${(i * 37 + 9) % 100}%;animation-delay:${-i * 1.1}s;animation-duration:${6 + i % 4 * 1.7}s;--s:${3 + i % 3 * 2}px`; m.append(q); } f.append(m); return f;
   };
@@ -63,7 +63,7 @@ window.SITE = (() => {
     let cur = null; const bg = el('div', 'tr-bg'), fr = el('div', 'tr-frame'), im = el('img'), pb = el('button', 'tr-play', [icon(PLAY)]), cap = el('div', 'tr-cap'), nm = el('strong'), ln = el('span'); im.alt = ''; pb.type = 'button'; cap.append(nm, ln); fr.append(im, pb, cap); box.append(bg, fr); let v = null; const tabs = [];
     const stop = () => { if (v) { v.pause(); v.remove(); v = null; fr.classList.remove('playing'); SOUND.duck(false); } };
     const pick = g => { if (cur === g) return; stop(); cur = g; fr.classList.add('swap'); setTimeout(() => { im.src = `media/${g.key}-key.webp`; bg.style.backgroundImage = `url(media/${g.key}-key-s.webp)`; nm.textContent = g.title; ln.textContent = g.line; pb.setAttribute('aria-label', 'Play the ' + g.title + ' trailer'); box.style.setProperty('--c', g.color); fr.classList.remove('swap'); }, still || !im.src ? 0 : 260); tabs.forEach(t => t.setAttribute('aria-pressed', t._g === g)); };
-    const start = () => { if (v) return; const g = cur; v = el('video'); v.controls = true; v.playsInline = true; v.poster = `media/${g.key}-key.webp`; v.src = `media/${g.key}-trailer.mp4`; v.setAttribute('aria-label', g.title + ' trailer'); v.onended = stop; fr.append(v); requestAnimationFrame(() => fr.classList.add('playing')); SOUND.mix([0, 1, 2, 3].map(i => i === g.age ? 1 : 0)); SOUND.duck(true); const p = v.play(); if (p) p.catch(() => { }); v.focus({ preventScroll: true }); };
+    const start = () => { if (v) return; const g = cur; v = el('video'); v.controls = true; v.playsInline = true; v.poster = `media/${g.key}-key.webp`; v.src = `media/${g.key}-trailer.mp4`; v.setAttribute('aria-label', g.title + ' trailer'); v.onended = stop; fr.append(v); requestAnimationFrame(() => fr.classList.add('playing')); SOUND.mix([0, 1, 2, 3, 4].map(i => i === g.age ? 1 : 0)); SOUND.duck(true); const p = v.play(); if (p) p.catch(() => { }); v.focus({ preventScroll: true }); };
     pb.onclick = start; X.playTrailer = k => { pick(X.byKey(k)); setTimeout(start, 300); };
     if (list.length > 1) { const t = el('div', 'tr-tabs'); for (const g of list) { const b = el('button', 'tab', [Object.assign(el('img'), { src: `media/${g.key}-key-s.webp`, alt: '', loading: 'lazy', width: 320, height: 180 }), el('span', '', g.title.replace('Capsule: ', '').replace('Capsule ', ''))]); b.type = 'button'; b.setAttribute('aria-label', g.title + ' trailer'); b._g = g; b.style.setProperty('--c', g.color); b.onclick = () => pick(g); tabs.push(b); t.append(b); } box.append(t); }
     pick(first || list[0]); if ('IntersectionObserver' in window) new IntersectionObserver(e => { if (!e[0].isIntersecting && v && !v.paused) v.pause(); }, { threshold: .1 }).observe(fr);
@@ -71,6 +71,11 @@ window.SITE = (() => {
 
   // ---------------------------------------------------------------- the pictures of a game, with what each one shows
   X.shots = g => (g.shots || []).map((c, i) => ({ c, src: `media/${g.key}-${i + 1}.jpg` }));
+
+  // ---------------------------------------------------------------- the mark on the black stone, which turns up in every age
+  X.mark = () => icon('<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="9.5"/><path d="M25 12.500l-3 8 4 5-4 11M24 5v4M24 39v4M5 24h4M39 24h4M10.600 10.600l2.800 2.800M34.600 34.600l2.800 2.800M37.400 10.600l-2.800 2.800M13.400 34.600l-2.800 2.800"/></g>', 48);
+  // walking through a picture into the game's own page: the title travels with you (browsers without view transitions just open the page)
+  X.enter = (a, title) => a.addEventListener('click', () => { document.querySelectorAll('.going').forEach(n => n.classList.remove('going')); title.classList.add('going'); }); addEventListener('pageshow', () => document.querySelectorAll('.going').forEach(n => n.classList.remove('going')));
 
   // ---------------------------------------------------------------- medals: one for everything the wardrobe can hold
   const RAR = { rare: ['Rare', '#5ab8ff'], epic: ['Epic', '#c07bff'], legendary: ['Legendary', '#ffb52e'], mythic: ['Mythic', '#ff5c8a'] };

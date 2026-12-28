@@ -10,13 +10,19 @@ window.UNI = (() => {
   U.load = load;
 
   U.GAMES = {
-    royale: { n: 'Capsule Royale', age: 'The Age of Crowns', c: '#ffd23f', dir: 'capsule-royale' },
-    undead: { n: 'Capsule Undead', age: 'The Fall', c: '#7dff9a', dir: 'capsule-undead' },
-    castaway: { n: 'Capsule Castaway', age: 'The Sleeping Isle', c: '#35d6c4', dir: 'capsule-castaway' },
-    origins: { n: 'Capsule: Origins', age: 'The New Light', c: '#c99bff', dir: 'capsule-origins' }
+    royale: { n: 'Capsule Royale', age: 'Age of Champions', c: '#ffd23f', dir: 'capsule-royale' },
+    undead: { n: 'Capsule Undead', age: 'Age of Darkness', c: '#7dff9a', dir: 'capsule-undead' },
+    castaway: { n: 'Capsule Castaway', age: 'Age of Discovery', c: '#35d6c4', dir: 'capsule-castaway' },
+    origins: { n: 'Capsule: Origins', age: 'Modern Era', c: '#c99bff', dir: 'capsule-origins' }
   };
   // the global journal, in the order it happened: [id, game, title, text, where to look]
   U.PAGES = [
+    ['k1', 'castaway', 'The Island That Was Not There', 'No chart shows it. Three ships logged it in three different places, and all three were right. It drifts through the years as well as the water, the way a sleeper turns over. The crew of the liner saw it for eleven seconds before the whirlpool.', 'Start a journey on the island'],
+    ['k2', 'castaway', 'Notes in Other Hands', 'A pirate, a botanist, a radio operator and a child all wrote on the same kind of paper and hid it in the same kind of place. None of them met. Each one mentions the smell of apples.', 'Read a page on the island'],
+    ['k3', 'castaway', 'The Temple Knew', 'Capsules built it before Dragonspire had a name. The doors face inward. It was never made to keep anyone out. It was made to keep somebody company.', 'Find the Temple of the Sleeper'],
+    ['k4', 'castaway', 'The Legends', 'The Kraken, the great ape, the captain who would not sink. The island dreams, and some dreams are strong enough to bite. They always come back. They never seem to mind losing.', 'Beat one of the island\'s legends'],
+    ['k5', 'castaway', 'The Ones Who Left', 'Everyone who got away tells it differently: a ship, a seaplane, a raft, a door made of light. All of them say that when they looked back, the mountain had moved a little, as if to see them off.', 'Escape the island'],
+    ['k6', 'castaway', 'What the Island Is', 'It is not a mountain. The cult wanted the sky to open again, and he has been lying across the place where it would, keeping it shut with his own weight, asleep, in every century at once. The first explorers built him a temple hundreds of years before he was born. His name is Vorgath. He was fed apples once.', 'Uncover the island\'s secret'],
     ['r1', 'royale', 'The Tournament of Crowns', 'Dragonspire never chose its rulers by blood. Every spring ninety-nine champions dropped from the sky, and the last one standing kept the peace for a year. Nobody died of it. A popped capsule wakes at home with a headache.', 'In the Old King\'s Mine'],
     ['r2', 'royale', 'The Egg Under the Mountain', 'The miners of Dragonspire dug too well. Beneath the silver they found an egg as tall as a door, warm as bread. Prince Aldric, nine years old, named what was inside it Vorgath, and fed it apples.', 'In the Old King\'s Mine'],
     ['r3', 'royale', 'Vorgath, Friend of the Crown', 'For thirty years he carried the champions up to the clouds on his back. Children were allowed to slide down his tail on feast days. It is important to remember this.', 'In the Sunken Keep'],
@@ -29,12 +35,6 @@ window.UNI = (() => {
     ['u4', 'undead', 'The Rebuilders', 'Every dawn they lost the kingdom, and every dusk they picked up the hammers again. Their marks are cut into the walls: one line for each night survived.', 'Raise the kingdom to level 5'],
     ['u5', 'undead', 'The Cult of the Green Hour', 'They believed the dead were not a curse but a rehearsal. Their rituals were never aimed at the kingdom. They were aimed at the sky, to make it open again, later, for somebody else.', 'Stop a cult ritual'],
     ['u6', 'undead', 'Goodbye, Old Friend', 'At the summit he knew the King for one moment. He put his head down in the snow the way he used to. After that the mountain fell, and the sea came in to cover it.', 'Escape Dragon\'s Peak'],
-    ['k1', 'castaway', 'The Island That Was Not There', 'No chart shows it. Three ships logged it in three different places, and all three were right. It drifts the way a sleeper turns over. The crew of the liner saw it for eleven seconds before the whirlpool.', 'Start a journey on the island'],
-    ['k2', 'castaway', 'Notes in Other Hands', 'A pirate, a botanist, a radio operator and a child all wrote on the same kind of paper and hid it in the same kind of place. None of them met. Each one mentions the smell of apples.', 'Read a page on the island'],
-    ['k3', 'castaway', 'The Temple Knew', 'Capsules built it before Dragonspire had a name. The doors face inward. It was never made to keep anyone out. It was made to keep somebody company.', 'Find the Temple of the Sleeper'],
-    ['k4', 'castaway', 'The Legends', 'The Kraken, the great ape, the captain who would not sink. The island dreams, and some dreams are strong enough to bite. They always come back. They never seem to mind losing.', 'Beat one of the island\'s legends'],
-    ['k5', 'castaway', 'The Ones Who Left', 'Everyone who got away tells it differently: a ship, a seaplane, a raft, a door made of light. All of them say that when they looked back, the mountain had moved a little, as if to see them off.', 'Escape the island'],
-    ['k6', 'castaway', 'What the Island Is', 'It is not a mountain. The cult wanted the sky to open again, and he has been lying across the place where it would, keeping it shut with his own weight, asleep, for a thousand years. His name is Vorgath. He was fed apples once.', 'Uncover the island\'s secret'],
     ['o1', 'origins', 'Halden Bay', 'They built the city on the bay the sea gave back. Every deep foundation hits the same black stone. The engineers have a form for it.', 'Start a life in Halden Bay'],
     ['o2', 'origins', 'The Sky Opens Again', 'It was the same crack, in the same place, over the same mountain that is no longer there. Some of them could fly afterward. The temple had said so.', 'Live through the Event'],
     ['o3', 'origins', 'The Dragonspire Ruins', 'A tower stands in the east of the city with a fence around it. School trips are bored by it. Put your hand on the north wall: one line for each night survived.', 'Visit the Dragonspire Ruins'],
