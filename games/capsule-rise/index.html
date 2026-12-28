@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capsule: Rise</title>
+<link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Cinzel:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","./src/arena.js":"./src/arena.js?v=1","./src/audio.js":"./src/audio.js?v=1","./src/bout.js":"./src/bout.js?v=1","./src/capital.js":"./src/capital.js?v=1","./src/capsule.js":"./src/capsule.js?v=1","./src/core.js":"./src/core.js?v=1","./src/crown.js":"./src/crown.js?v=1","./src/fight.js":"./src/fight.js?v=1","./src/fx.js":"./src/fx.js?v=1","./src/input.js":"./src/input.js?v=1","./src/life.js":"./src/life.js?v=1","./src/menu.js":"./src/menu.js?v=1","./src/monu.js":"./src/monu.js?v=1","./src/people.js":"./src/people.js?v=1","./src/phys.js":"./src/phys.js?v=1","./src/place.js":"./src/place.js?v=1","./src/places.js":"./src/places.js?v=1","./src/player.js":"./src/player.js?v=1","./src/rivals.js":"./src/rivals.js?v=1","./src/sky.js":"./src/sky.js?v=1","./src/spectacle.js":"./src/spectacle.js?v=1","./src/state.js":"./src/state.js?v=1","./src/story.js":"./src/story.js?v=1","./src/ui.js":"./src/ui.js?v=1","./src/war.js":"./src/war.js?v=1","./src/weapons.js":"./src/weapons.js?v=1"}}</script>
+</head>
+<body class="menu">
+<canvas id="view" aria-label="Capsule: Rise"></canvas>
+<div id="hud" hidden>
+  <div id="hurt"></div><div id="floats" aria-hidden="true"></div>
+  <div id="me"><div class="bar hp"><i></i><b></b></div><div class="bar st"><i></i></div><div id="wpn"></div></div>
+  <div id="crowd"><div class="cr"><i></i></div><span id="crowdSay" aria-live="polite"></span></div>
+  <div id="foes"></div>
+  <div id="stand"></div>
+  <div id="goal"></div>
+  <div id="orders"></div>
+  <div id="prompt"></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="bark"></div>
+  <canvas id="mini" width="300" height="300" aria-hidden="true"></canvas>
+  <div id="keys"></div>
+</div>
+<div id="cine" aria-live="polite"><div class="bt"></div><div class="bb"></div><p id="narr"></p><button id="skip" type="button">Skip scene</button></div>
+<div id="card"><small></small><strong></strong><span></span></div>
+<div id="dlg" role="dialog" aria-labelledby="dWho" aria-describedby="dText"><div class="dbox"><div id="dWho"></div><div id="dText"></div><div id="dOpts"></div></div></div>
+<div id="panel" role="dialog" aria-modal="true"></div>
+<div id="fade"></div>
+<div id="menu"><div class="mbox">
+  <h1><small>Capsule</small>Rise</h1>
+  <p class="lead">From a chain to a crown. One life, and the whole empire remembers it.</p>
+  <div id="mBtns"></div>
+</div></div>
+<div id="loading"><div><b>Rise</b><i><em></em></i><span>Quarrying marble</span></div></div>
+<script src="../../universe.js?v=5"></script>
+<script type="module" src="src/main.js?v=1"></script>
+<script src="../../back-button.js"></script>
+</body>
+</html>

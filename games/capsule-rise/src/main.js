@@ -1,0 +1,4 @@
+// Boot: make the textures, load the story, show the menu.
+import * as C from './core.js'; import { G } from './state.js'; import './places.js'; import './capital.js'; import './arena.js'; import './story.js'; import './life.js'; import './war.js'; import './crown.js'; import { mainMenu } from './menu.js';
+await C.prewarm(k => { document.querySelector('#loading em').style.width = k * 100 + '%'; }); C.start(); const off = () => document.getElementById('loading').classList.add('off');
+if (new URLSearchParams(location.search).has('dev')) { const M = await Promise.all(['sky', 'place', 'state', 'fight', 'arena', 'people', 'bout', 'rivals', 'capital', 'story', 'life', 'war', 'crown', 'menu', 'input', 'weapons'].map(m => import(`./${m}.js`))); window.D = Object.assign({}, C, ...M, { PL: await import('./player.js'), UI: await import('./ui.js'), PC: M[1], ST: M[2], FT: M[3] }); off(); window.READY = 1; } else { mainMenu(); setTimeout(off, 900); void G; }

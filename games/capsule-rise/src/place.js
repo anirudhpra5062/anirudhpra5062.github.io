@@ -1,0 +1,22 @@
+// One place at a time: build it, light it, fill it, and clear it away again. Also the named people who live in them.
+import { THREE, scene, Kit, onTick, hyp, angDiff, lerp, damp, clamp, U, rnd } from './core.js'; import { PH, resetPhys, ground, collide } from './phys.js'; import { setSky, clearTorches, SKY } from './sky.js'; import { clearPeople, WATCH } from './people.js'; import { clearFight, F } from './fight.js'; import { P, SPOTS, makePlayer, teleport, camBack, CAM, battle } from './player.js'; import { makeCapsule, dress, arm, animate } from './capsule.js'; import { G, S, emit } from './state.js'; import { amb, mood, AU } from './audio.js'; import { fade, clearBarks, prompt } from './ui.js';
+export const PLACES = {}; export let HERE = null; let stage = null;
+export async function goTo(id, o = {}) {
+  if (o.fade !== false) await fade(true, .4); if (stage) { scene.remove(stage); stage.traverse(m => { if (m.geometry && !m.userData.keep) m.geometry.dispose(); }); } if (P?.mount) { P.mount = null; } for (const a of [...ACTORS]) a.leave(); clearBarks(); clearTorches(); clearPeople(); resetPhys(); SPOTS.length = 0; camBack(); clearFight(null); U.cheer.value = 0; AU.stadium = false; G.walk = null; G.freeze = false; prompt('');
+  stage = new THREE.Group(); scene.add(stage); const k = new Kit(), h = HERE = { id, k, add: m => { stage.add(m); return m; }, o, tick: [], amb: {}, sky: {} }; PLACES[id](k, h, o); stage.add(k.done(h.kit || {})); if (h.late) h.late(); setSky(Object.assign({}, h.sky, o.sky || {})); F.dust = h.dust ?? 0xd8bc8c; const sp = o.at || h.spawn || [0, 0, 0]; G.place = id; makePlayer(sp[0], sp[1], sp[2] || 0); CAM.dist = h.camDist || 5.4; CAM.far = h.camFar || 1; CAM.pitch = h.pitch ?? .18; AU.stadium = !!h.stadium; amb(h.amb); mood(o.mood || h.mood || 'none'); emit('place', id, h); if (o.fade !== false && !o.dark) await fade(false, .35); return h;
+}
+onTick((dt, now) => { if (HERE) for (const f of HERE.tick) f(dt, now); }, 40);
+// ---- somebody with a name
+export const ACTORS = [];
+export class Actor {
+  constructor(o) { Object.assign(this, { x: 0, z: 0, ry: 0, act: 'idle', sp: 0, sc: 1 }, o); this.g = makeCapsule(o.look || {}); this.y = o.y ?? ground(this.x, this.z, 999); this.g.position.set(this.x, this.y, this.z); this.g.rotation.y = this.ry; this.sc = this.g.scale.x; scene.add(this.g); ACTORS.push(this); }
+  leave() { if (this.gone) return; this.gone = true; scene.remove(this.g); const i = ACTORS.indexOf(this); if (i >= 0) ACTORS.splice(i, 1); this.wr && this.wr(); }
+  walk(x, z, sp = 1.7, act) { this.to = [x, z]; this.sp = sp; this.wact = act || null; if (this.wr) this.wr(); return new Promise(r => { this.wr = r; }); }
+  face(o) { this.fy = typeof o === 'number' ? o : Math.atan2(o.x - this.x, o.z - this.z); return this; }
+  put(x, z, ry) { this.x = x; this.z = z; this.y = ground(x, z, 999); if (ry != null) { this.ry = ry; this.fy = null; } this.g.position.set(x, this.y, z); this.g.rotation.y = this.ry; return this; }
+  pose(a) { this.act = a; return this; }
+}
+export const actor = o => new Actor(o);
+onTick((dt, now) => { for (const a of [...ACTORS]) { let v = 0; if (a.follow && P) { const t = a.follow, d = hyp(P.x - a.x, P.z - a.z); if (d > 28) { a.x = P.x - Math.sin(P.ry) * 3; a.z = P.z - Math.cos(P.ry) * 3; a.y = P.y; } a.to = d > (t.d || 3) ? [P.x, P.z] : null; a.sp = d > 6 ? 6 : 3.2; } if (a.to) { const dx = a.to[0] - a.x, dz = a.to[1] - a.z, d = hyp(dx, dz); if (d < .25) { a.to = null; const r = a.wr; a.wr = null; r && r(); } else { a.ry += angDiff(a.ry, Math.atan2(dx, dz)) * (1 - Math.exp(-9 * dt)); v = a.sp; const s = Math.min(d, v * dt); a.x += dx / d * s; a.z += dz / d * s; if (a.follow) collide(a, .4); a.y = damp(a.y, ground(a.x, a.z, a.y + .5), 14, dt); } } else { if (a.watch && P && hyp(P.x - a.x, P.z - a.z) < 6) a.fy = Math.atan2(P.x - a.x, P.z - a.z); if (a.fy != null) a.ry += angDiff(a.ry, a.fy) * (1 - Math.exp(-7 * dt)); } if (a.brain) a.brain(a, dt, now); a.g.position.set(a.x, a.y + (a.up || 0), a.z); a.g.rotation.y = a.ry; animate(a.g, dt, now, { sp: v, act: v ? a.wact || 'idle' : a.act, stance: a.stance, dead: a.act === 'down' }); } }, 32);
+// the player walks by themselves in scenes
+export const walkMe = (x, z, sp = 1.6, act) => new Promise(r => { let last = 0; G.walk = p => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); if (d < .3 || (last += 1 / 60) > 30) { G.walk = null; p.act = null; r(); return; } p.mx = dx / d * sp / 3; p.mz = dz / d * sp / 3; p.act = act || null; p.ry += angDiff(p.ry, Math.atan2(dx, dz)) * .15; }; });
