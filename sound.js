@@ -1,5 +1,5 @@
 /* Optional ambience, made in the browser: nothing plays until the visitor turns it on, and there is nothing to download.
-   SOUND.toggle(), SOUND.mix([discovery, kingdoms, champions, darkness, modern]) */
+   SOUND.toggle(), SOUND.mix([discovery, empire, champions, darkness, modern]) */
 window.SOUND = (() => {
   const S = { on: false }, KEY = 'capsule-site-sound'; let A, out, chan = null, noise, want = [1, 0, 0, 0, 0], timer;
   const buf = brown => { const b = A.createBuffer(2, A.sampleRate * 5, A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = brown ? (l + .02 * w) / 1.02 : w; d[i] = brown ? l * 3.4 : w; } } return b; };

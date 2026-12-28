@@ -16,8 +16,8 @@
     thumbnail   – path to the image (relative to the site root)
     folder      – the folder name inside games/
     featured    – (optional) true puts this game on the main Play button
-    status      – (optional) "coming-soon" shows an "In development" badge
-                  instead of a Play button, so it can't be opened yet
+    status      – (optional) "coming-soon" keeps it as a chapter of the story only:
+                  no Play button, no page and no card at the top of the site
 
   Extra fields for a full cinematic page (all optional):
     key      – short name; also the file names in media/ (key-trailer.mp4,
@@ -67,23 +67,16 @@ const GAMES = [
     shots: ["Evening over the Thousand Flower Field", "The Unmoored, where the stones float", "The Kraken in the ship graveyard", "A camp on the beach at dusk", "The long raft sets out for home", "Castle Verdance, slowly being taken back"],
   },
   {
-    title: "Capsule Chronicles",
-    description: "The story of the first sailors, the first kingdom and the first dragons. It is not playable yet.",
-    tags: ["Coming soon"],
-    thumbnail: "media/chronicles-1.jpg",
-    folder: "capsule-chronicles",
+    title: "Capsule: Rise",
+    description: "From nameless prisoner to Emperor. We are building this one now, so there is nothing to play yet.",
+    tags: [],
+    thumbnail: "media/rise-1.jpg",
+    folder: "capsule-rise",
     status: "coming-soon",
-    key: "chronicles", page: "chronicles.html", age: 1, color: "#ffd98a", loop: false, trailer: false,
-    era: "Age of Kingdoms", when: "About 700 years ago", year: 700,
-    lore: "The capsules leave the island and take its relics with them. Villages become harbors and harbors become kingdoms. Somebody climbs a mountain and finds out that dragons are real. On one green hill, the first stones of Dragonspire go down.",
-    relic: "They build the kingdom around the stone. It is easier than moving it.",
-    line: "Before the crown, somebody had to build the castle.",
-    features: [
-      ["The sea is full of sails", "Every family that leaves the island picks a different direction. Trade routes are only the paths where enough of them met.", 1],
-      ["Dragonspire, unfinished", "The great castle starts as three towers, a crane and an argument about stairs.", 2],
-      ["Older than all of it", "The relics came with them from the island. They light lamps, turn mills and worry the people who look at them too long.", 3],
-    ],
-    shots: ["The fleet comes into the harbor below Dragonspire", "The first towers, still in scaffolding", "The black stone above the bay"],
+    key: "rise", age: 1, color: "#ffd98a", loop: false, trailer: false,
+    era: "Age of Empire", when: "About 800 years ago", year: 800,
+    lore: "The explorers' descendants settle the mainland, and their harbor towns grow into one great empire of white marble, straight roads and arenas that hold a whole city. Its crown goes to whoever is born to it, buys it or takes it. Then a prisoner with no name walks out onto the sand, and the crowd stands up.",
+    shots: ["The Grand Colosseum, from the game so far", "The capital, from the game so far"],
   },
   {
     title: "Capsule Royale",
@@ -93,8 +86,8 @@ const GAMES = [
     folder: "capsule-royale",
     key: "royale", page: "royale.html", age: 2, color: "#ffc24a",
     era: "Age of Champions", when: "About 650 years ago", year: 650,
-    lore: "Dragonspire is at its height. Every spring ninety-nine champions drop from a dragon's back, and the last one standing keeps the peace for a year. Under the streets, the miners have started to hear something.",
-    relic: "Champions touch the stone for luck before they jump.",
+    lore: "No empire lasts forever. On one green hill in the north, its people start again and build Dragonspire. They remember the arenas, and they make one rule: nobody is born to this crown. Every spring ninety-nine champions drop from a dragon's back, and the last one standing keeps the peace for a year. Under the streets, the miners have started to hear something.",
+    relic: "The settlers brought the black stone with them and built the castle around it. Champions touch it for luck before they jump.",
     line: "99 drop in. One wears the crown.",
     features: [
       ["Watch the sky", "A dragon carries you in, and it isn't the only one up there. Meteors, portals, caravans and world bosses turn up in the middle of a match.", 1],
