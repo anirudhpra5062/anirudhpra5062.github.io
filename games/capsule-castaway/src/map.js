@@ -68,7 +68,11 @@ const NEW = [
   ['Castaway\'s Rest', -620, 570, 46, 'rest', 'Someone lived here a long time and was, by the look of it, quite happy.', 'isle'],
   ['Hermit Rock', -1290, -1800, 56, 'hermit', 'One house. One chair. Two cups.', 'rockisle'],
   ['The Sisters', 1270, -2010, 66, 'sisters', 'Three rocks in a row, leaning in, as if they were talking.', 'rockisle'],
-  ['Frostbite Skerry', -640, -2260, 52, 'skerry', 'Ice in the rock pools. Eggs the size of buckets.', 'snow']
+  ['Frostbite Skerry', -640, -2260, 52, 'skerry', 'Ice in the rock pools. Eggs the size of buckets.', 'snow'],
+  ['Lantern Isle', -650, -40, 66, 'lanterns', 'They kept the lights on in the fog, in case anybody was coming.', 'flower'],
+  ['The Clockwork Atoll', 640, 60, 64, 'clockwork', 'It still tells the time. Nobody has asked it for three thousand years.', 'dry'],
+  ['The Bone Isle', -900, -2100, 82, 'bones', 'Something lay down here once. The island grew up around it.', 'giant'],
+  ['The Unfinished Island', 560, -2262, 70, 'draft', 'Please excuse the mess.', 'paradise']
 ];
 export const REGIONS = [...OLD, ...NEW].map(([n, x, z, r, id, d, kind], i) => ({ n, x, z, r, id, d, kind: kind || id, old: i < OLD.length, i }));
 export const REG = Object.fromEntries(REGIONS.map(r => [r.id, r]));

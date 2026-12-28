@@ -47,6 +47,6 @@ onEvent('star', e => { const y = hAt(e.x, e.z); FX.beam([e.x + 40, y + 130, e.z]
 const bolt = (x, z) => { let y = 130, px = x, pz = z; const g = Math.max(hAt(x, z), 0); for (let i = 0; i < 7; i++) { const nx = x + (R() - .5) * 16, nz = z + (R() - .5) * 16, ny = lerp(130, g, (i + 1) / 7); FX.beam([px, y, pz], [i === 6 ? x : nx, ny, i === 6 ? z : nz], 0xdff0ff, .28, .34); px = nx; pz = nz; y = ny; } };
 onEvent('say', e => { G.ui.toast(e.m, e.c); if (e.s) G.au.play(e.s); }); onEvent('level', e => { G.ui.level(e.l); G.au.play('level'); FX.burst(G.S.x, G.S.y + 1, G.S.z, { n: 40, c: [0xffe08a, 0xffffff, 0x7affd8], sp: 3, up: 4, s: .24, soft: 1, g: 3, life: 1.3 }); });
 // growing back / being taken, from the shared list
-export const syncNodes = () => { const N = G.W.N; for (const n of NODES) n.gone = !!N[n.i]; markFlora(); };
+export const syncNodes = () => { const N = G.W.N; for (const n of NODES) n.gone = !!N[n.i] || !!n.hid; markFlora(); };
 // ---- leaving
 onAct('leave', a => { if (!escDone(a.id)) return; if (a.id === 'rescue' && !(G.W.ev && G.W.ev.k === 'siege')) { start('siege'); return; } emit('end', { id: a.id }); G.W.Q.ended[a.id] = +G.W.h.toFixed(1); dirty('Q'); }); onAct('leave2', a => { emit('end', { id: a.id }); G.W.Q.ended[a.id] = +G.W.h.toFixed(1); dirty('Q'); });

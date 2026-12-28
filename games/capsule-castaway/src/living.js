@@ -24,7 +24,7 @@ const LV = G.lv = {
   later(h, f, d = {}) { const q = Qd(); (q.due = q.due || []).push(Object.assign({ at: +(H() + h).toFixed(1), f }, d)); dirty('Q'); },
   rep: k => (Qd().rep || {})[k] || 0,
   addRep(k, v) { const q = Qd(); q.rep = q.rep || {}; q.rep[k] = +clamp((q.rep[k] || 0) + v, -60, 100).toFixed(2); dirty('Q'); },
-  weight: t => ['merchant', 'caravan', 'explorer'].includes(t) ? clamp(1 + LV.rep('folk') * .06, .25, 3) : t === 'pirates' ? clamp(1 - LV.rep('folk') * .02 + LV.of('camp').length * .3, .4, 3) : t === 'migrate' ? clamp(1 - LV.rep('hunt') * .03, .1, 1) : 1,
+  weight: t => ['merchant', 'caravan', 'explorer'].includes(t) ? clamp(1 + LV.rep('folk') * .06, .25, 3) * (Object.values(G.W.B).some(b => b.t === 'lighthouse') ? 1.6 : 1) : t === 'pirates' ? clamp(1 - LV.rep('folk') * .02 + LV.of('camp').length * .3, .4, 3) : t === 'migrate' ? clamp(1 - LV.rep('hunt') * .03, .1, 1) : 1,
   price: () => clamp(1 - LV.rep('folk') * .012, .55, 1.5),
   say: (m, c = '', s) => emit('say', { m, c, s })
 };
@@ -39,7 +39,7 @@ export function plume(c, h = 150, w = 24, o = .55, add = 0) {
 // ---------------------------------------------------------------- one drawn place. Coordinates (a, height, b) are its own, turned by its heading
 function open(e) {
   const K = KIND[e.t]; if (K.dig && !shaped(e.id)) { const [r, d] = K.dig; reshape(e.id, e.x, e.z, r * 1.7, (x, z, h, q) => { const k = q / r; return k < 1.7 ? { h: h + (k < 1 ? -d * (1 - k * k) : 0) + d * .3 * Math.exp(-((k - 1.1) ** 2) * 14), sand: 0, rock: k < 1.25 ? .5 : .1, ash: smooth(1.7, .9, k), floor: 0 } : null; }); }
-  const y = e.y ?? (K.sea ? 0 : groundAt(e.x, e.z)), S = { id: e.id, e, t: e.t, x: e.x, z: e.z, y, s: e.s, a: e.ry, ry: e.ry || 0, g: new THREE.Group(), spots: [], sol: [], lt: [], k: new Kit(), age: 0, kk: K.key ? K.key(e) : e.k || 0, r: rng(e.s + 1) }, k = S.k;
+  if (K.pre) K.pre(e); const y = e.y ?? (K.sea ? 0 : groundAt(e.x, e.z)), S = { id: e.id, e, t: e.t, x: e.x, z: e.z, y, s: e.s, a: e.ry, ry: e.ry || 0, g: new THREE.Group(), spots: [], sol: [], lt: [], k: new Kit(), age: 0, kk: K.key ? K.key(e) : e.k || 0, r: rng(e.s + 1) }, k = S.k;
   S.at = (a, b) => W(S.x, S.z, S.ry, a, b); S.use = q => { k.use(q); return S; };
   S.solid = (hw, h, hd, a, q, b, r = 0, o) => { const [X, Z] = S.at(a, b); S.sol.push(SO.box(X, y + q, Z, hw, h, hd, S.ry + r, o)); return S; };
   S.b = (w, h, d, c, a, q, b, r = 0) => { k.box(w, h, d, c, a, q, b, 0, r); return S.solid(w / 2, h, d / 2, a, q - h / 2, b, r); };

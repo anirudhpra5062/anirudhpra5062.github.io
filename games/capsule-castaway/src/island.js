@@ -14,7 +14,7 @@ const cellK = (x, z) => clamp(Math.round((z - Z0) / CELL), 0, NZ - 1) * NX + cla
 export const slopeAt = (x, z) => Math.hypot(hAt(x + 1.5, z) - hAt(x - 1.5, z), hAt(x, z + 1.5) - hAt(x, z - 1.5)) / 3;
 export const zoneAt = (x, z) => { const v = x > 1500 ? 255 : ZN[cellK(x, z)]; return v < 255 ? REGIONS[v] : null; }; // the region that owns this spot in the north, or null
 export const roadAt = (x, z) => x > 1500 ? 0 : (W4[cellK(x, z)] >> 4) / 15; export const wetAt = (x, z) => WL[cellK(x, z)] > -900;
-export const regionAt = (x, z) => { if (x > 1500) { const c = caveAt(x); return c && (c.zones ? z > -12 ? c.region : underZone(z) : c.region); } for (const r of REGIONS) if (Math.abs(x - r.x) < r.r && Math.hypot(x - r.x, z - r.z) < r.r) return r; return null; };
+export const regionAt = (x, z) => { if (x > 1500) { const c = caveAt(x); return c && (c.zones ? z > -12 ? c.region : underZone(z) : c.region); } for (const r of REGIONS) if (!r.hid && Math.abs(x - r.x) < r.r && Math.hypot(x - r.x, z - r.z) < r.r) return r; return null; };
 const OWN = new Set(['swamp', 'reef', 'graveyard', 'bamboo', 'volcano', 'peak', 'cove', 'village', 'temple', 'falls', 'titan', 'lab', 'lagoon']), WETB = new Set(['reef', 'graveyard', 'swamp', 'lagoon']);
 export function biome(x, z) { if (x > 1500) return 'cave'; const h = hAt(x, z), n = zoneAt(x, z); if (n) { if (h < -.6 && n.kind !== 'reef' && n.kind !== 'mangrove') return WL[cellK(x, z)] > .5 ? n.kind : 'sea'; return h < 3 && h > -.6 && !['mangrove', 'reef', 'dune', 'ash'].includes(n.kind) ? (n.kind === 'black' ? 'black' : 'beach') : n.kind; } const r = regionAt(x, z), id = r && r.old ? r.id : r && r.kind === 'reef' ? 'reef' : ''; if (h < -.6 && !WETB.has(id)) return 'sea'; if (OWN.has(id)) return id; return h < 3.4 ? 'beach' : 'jungle'; }
 // walks from the island's middle toward (x,z) and stops where the ground meets height y
@@ -53,13 +53,14 @@ export function reshape(id, x, z, r, fn) { if (SHAPED.has(id)) return; const i0 
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = i * CELL + X0, pz = j * CELL + Z0, d = Math.hypot(px - x, pz - z); if (d > r) continue; const k = j * NX + i, o = fn(px, pz, H[k], d); if (!o) continue; old.push([k, H[k], W1[k], W2[k], W3[k], W4[k], ZN[k], WL[k]]); H[k] = o.h; W1[k] = q(o.sand) << 4 | q(o.floor); W2[k] = q(o.rock) << 4 | q(o.ash); if (o.zone != null) { ZN[k] = o.zone; WL[k] = -999; W3[k] = q(o.snow) << 4; W4[k] = 0; } }
   SHAPED.set(id, [old, i0, i1, j0, j1]); redraw(i0, i1, j0, j1); }
 export function restore(id) { const s = SHAPED.get(id); if (!s) return; SHAPED.delete(id); for (const [k, h, a, b, c, d, z, w] of s[0]) { H[k] = h; W1[k] = a; W2[k] = b; W3[k] = c; W4[k] = d; ZN[k] = z; WL[k] = w; } redraw(...s.slice(1)); }
+const zBu = { value: null }; export const relook = () => { const [a, b] = looks(); U.zA.value = a; zBu.value = b; };
 export function buildIsland() {
   tex = new Float32Array(A * 4); nr = new Int8Array(A * 4); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) look1(j, i);
   const t = hmT = new THREE.DataTexture(tex, NX, NZ, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; U.hmap.value = t; U.hdim.value.set(X0, Z0, CELL);
-  const [zA, zB, zd] = looks(); U.zA.value = zA; U.zd.value.copy(zd);
+  const [zA, zB, zd] = looks(); U.zA.value = zA; zBu.value = zB; U.zd.value.copy(zd);
   const mat = new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0 });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { t: U.t, sea: U.sea, wet: U.wet, bloom: U.bloom, win: U.win, nightK: U.night, zA: U.zA, zB: { value: zB }, zd: U.zd, tS: { value: TEX.sand }, tG: { value: TEX.grass }, tF: { value: TEX.floor }, tR: { value: TEX.rock } });
+    Object.assign(s.uniforms, { t: U.t, sea: U.sea, wet: U.wet, bloom: U.bloom, win: U.win, nightK: U.night, zA: U.zA, zB: zBu, zd: U.zd, tS: { value: TEX.sand }, tG: { value: TEX.grass }, tF: { value: TEX.floor }, tR: { value: TEX.rock } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 w;attribute vec4 w2;varying vec4 vW;varying vec3 vW2,wP,wN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=w;vW2=w2.xyz;wP=position;wN=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vW;varying vec3 vW2,wP,wN;uniform float t,sea,wet,bloom,win,nightK;uniform sampler2D tS,tG,tF,tR,zA,zB;uniform vec4 zd;float gLum;${NOISE}
       float two(sampler2D s,vec2 p,float k){return mix(texture2D(s,p*k).g,texture2D(s,p*k*.23+.37).g,.42);}
