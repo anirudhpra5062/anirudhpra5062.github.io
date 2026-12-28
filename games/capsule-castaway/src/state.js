@@ -62,7 +62,7 @@ export const wearTool = n => { const s = G.S.inv[G.S.hot]; if (!s || s.d == null
 
 // ---- shared experience: what one person learns, the whole crew learns
 export const level = () => { let l = 1, x = G.W.Q.xp; while (x >= xpFor(l) && l < 40) { x -= xpFor(l); l++; } return [l, x, xpFor(l)]; };
-export const xp = (n, why) => act('xp', { v: Math.round(n), why });
+export const xp = (n, why) => act('xp', { v: Math.round(n * (G.xpK ? G.xpK() : 1)), why });
 onAct('xp', a => { const l = level()[0]; G.W.Q.xp += a.v * (gift('mind') ? 1.25 : 1); dirty('Q'); if (level()[0] > l) emit('level', { l: level()[0] }); });
 export const points = () => level()[0] - 1 - Object.values(G.S.skill).reduce((a, b) => a + b, 0);
 export const once = (k, n, why) => { if (G.S.first[k]) return; G.S.first[k] = 1; xp(n, why); };
