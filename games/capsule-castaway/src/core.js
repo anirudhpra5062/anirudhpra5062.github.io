@@ -21,7 +21,7 @@ export function resize() { renderer.setPixelRatio(Math.min(devicePixelRatio, Q.r
 addEventListener('resize', resize); resize();
 
 // uniforms shared by every shader in the world
-export const U = { t: { value: 0 }, sea: { value: 0 }, wind: { value: 1 }, night: { value: 0 }, wet: { value: 0 }, hmap: { value: null }, hdim: { value: new THREE.Vector3(0, 0, 0) }, zA: { value: null }, zd: { value: new THREE.Vector4() }, cam: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(0, 1, 0) }, bloom: { value: 0 } };
+export const U = { t: { value: 0 }, sea: { value: 0 }, wind: { value: 1 }, night: { value: 0 }, wet: { value: 0 }, hmap: { value: null }, hdim: { value: new THREE.Vector3(0, 0, 0) }, zA: { value: null }, zd: { value: new THREE.Vector4() }, cam: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(0, 1, 0) }, bloom: { value: 0 }, win: { value: 0 }, flood: { value: 0 } };
 export const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return s;}`;
