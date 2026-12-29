@@ -4,11 +4,14 @@
 
   // ---- hero
   $('#hero-cta').append(X.button('Choose a game', '#games', 'gold big'), X.button('See the timeline', '#timeline', 'glass big'));
-  // a poster per game. Point at one and the valley behind the page travels to its age
+  // a poster per game, in two layers. Point at one and it opens and plays its trailer, while the valley behind the page travels to its age
   let peek = null; const listed = GAMES.filter(open);
   for (const g of listed) {
-    const im = Object.assign(el('img'), { src: g.key ? `media/poster-${g.key}.webp` : g.thumbnail, alt: '', loading: 'lazy', decoding: 'async', width: 1000, height: 900 }), a = el('a', 'poster', [im, X.motes(), el('span', 'poster-in', [el('small', '', g.when || g.tags[0] || ''), X.logo(g, 'b'), el('span', 'poster-more', [el('span', '', g.line || g.description), el('em', '', 'See the game')])])]);
-    a.href = '#' + g.folder; a.style.setProperty('--c', g.color || '#e6b65a'); a.dataset.tilt = ''; const go = v => { peek = v; X.scrolled(); }; a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(g.age); }); a.addEventListener('pointerleave', () => go(null)); a.addEventListener('focus', () => go(g.age)); a.addEventListener('blur', () => go(null)); $('#dock').append(el('li', 'rv', [a]));
+    const im = Object.assign(el('img'), { src: g.key ? `media/poster-${g.key}.webp` : g.thumbnail, alt: '', loading: 'lazy', decoding: 'async', width: 1200, height: 1200 }), hero = g.key ? Object.assign(el('img', 'hero-cut'), { src: `media/poster-${g.key}-hero.webp`, alt: '', loading: 'lazy', decoding: 'async', width: 1200, height: 1200 }) : '', a = el('a', 'poster', [im, hero, X.motes(), el('span', 'poster-in', [el('small', '', g.when || g.tags[0] || ''), X.logo(g, 'b'), el('span', 'poster-more', [el('span', '', g.line || g.description), el('em', '', 'See the game')])])]);
+    a.href = '#' + g.folder; a.style.setProperty('--c', g.color || '#e6b65a'); a.dataset.tilt = '';
+    let v = null, wait = 0; const roll = () => { if (v || !g.key || g.trailer === false || X.still || (navigator.connection || {}).saveData) return; v = el('video'); v.loop = v.playsInline = true; v.muted = !SOUND.on; v.volume = .5; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.src = `media/${g.key}-trailer.mp4`; const me = v; v.onplaying = () => { if (v === me) { a.classList.add('rolling'); if (!me.muted) SOUND.duck(true); } }; im.after(v); v.play().catch(() => { if (v === me && !me.muted) { me.muted = true; me.play().catch(() => { }); } }); };
+    const cut = () => { clearTimeout(wait); a.classList.remove('rolling'); if (!v) return; const o = v; v = null; if (!o.muted) SOUND.duck(false); o.muted = true; setTimeout(() => { o.pause(); o.removeAttribute('src'); o.load(); o.remove(); }, 450); };
+    const go = age => { peek = age; X.scrolled(); cut(); if (age != null) wait = setTimeout(roll, 180); }; a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') go(g.age); }); a.addEventListener('pointerleave', () => go(null)); a.addEventListener('focus', () => go(g.age)); a.addEventListener('blur', () => go(null)); $('#dock').append(el('li', 'rv', [a]));
   }
 
   // ---- the timeline: you arrive in an age, then meet the game that is set in it

@@ -21,7 +21,8 @@
   Extra fields for a full cinematic page (all optional):
     key      – short name; also the file names in media/ (key-trailer.mp4,
                key-loop.mp4, key-1.jpg to key-5.jpg, key-key.webp,
-               poster-key.webp for the home page poster)
+               poster-key.webp and poster-key-hero.webp, the two
+               layers of the home page poster; the trailer plays on it)
     page     – the game's own page on this site
     age      – which age of the 3D background it uses, 0 (oldest) to 4
     color    – accent colour
