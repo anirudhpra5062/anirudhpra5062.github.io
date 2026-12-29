@@ -87,7 +87,7 @@ const GAMES = [
       ["Players", "1"],
       ["Genre", "Story-driven action RPG"],
       ["Controls", "Keyboard and mouse, on a computer"],
-      ["Arenas", "Nine, from a pit under a tannery to a Colosseum with 100,000 seats"],
+      ["Arenas", "Nine, from a cellar under a gladiator school to a Colosseum with 100,000 seats"],
       ["The capital", "Fifteen districts, twelve hidden places, and streets that change with the hour"],
       ["War", "Six campaigns, with a shield wall, a charge and archers to command"],
       ["Endings", "Twelve, decided by how you ruled"],
