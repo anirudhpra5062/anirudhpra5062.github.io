@@ -10,6 +10,13 @@ window.SITE = (() => {
   X.PLAY = PLAY;
   X.button = (label, href, kind, ic) => { const b = el(href ? 'a' : 'button', 'btn ' + (kind || '')); if (href) b.href = href; else b.type = 'button'; if (ic) b.append(icon(ic)); b.append(el('span', '', label)); return b; };
 
+  // a game's name in its own lettering
+  X.logo = (g, tag, kid) => { const n = el(tag, 'gt', kid || g.title); n.dataset.g = g.key || ''; return n; };
+  X.rule = () => { const n = el('div', 'rule rv'); n.setAttribute('aria-hidden', 'true'); n.append(el('i')); return n; };
+  X.motes = () => { const m = el('span', 'motes'); m.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) { const q = el('i'); q.style.cssText = `left:${(i * 37 + 9) % 100}%;animation-delay:${-i * 1.1}s;animation-duration:${6 + i % 4 * 1.7}s;--s:${2 + i % 3}px`; m.append(q); } return m; };
+  // big titles arrive letter by letter, like a film title. Screen readers get the whole sentence
+  X.split = h => { let n = 0; const t = h.innerText || h.textContent; const walk = p => [...p.childNodes].forEach(c => { if (c.nodeType === 3) { const f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) return f.append(w); const o = el('span', 'w'); for (const ch of w) { const s = el('span', 'l', ch); s.style.setProperty('--i', n++); o.append(s); } f.append(o); }); c.replaceWith(f); } else walk(c); }); const said = t.replace(/\s+/g, ' ').trim(); const box = el('span'); box.setAttribute('aria-hidden', 'true'); box.append(...h.childNodes); walk(box); h.append(el('span', 'sr', said), box); h.classList.add('split'); };
+
   // ---------------------------------------------------------------- navigation
   function nav() {
     const here = document.body.dataset.page, bar = $('.bar'), links = $('.bar-links'), open = $('.bar-menu'), glow = el('i', 'bar-glow'); links.append(glow);
@@ -40,12 +47,12 @@ window.SITE = (() => {
 
   // ---------------------------------------------------------------- light, ripples and tilt
   function feel() {
-    addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.btn,.dock-card,.tab'); if (!b || still) return; const r = b.getBoundingClientRect(), s = el('i', 'ripple'); s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px'; b.append(s); setTimeout(() => s.remove(), 700); });
+    addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.btn,.poster,.tab'); if (!b || still) return; const r = b.getBoundingClientRect(), s = el('i', 'ripple'); s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px'; b.append(s); if (b.matches('.btn:not(.glass)')) X.burst(e.clientX, e.clientY); setTimeout(() => s.remove(), 700); });
     if (!fine || still) return;
-    const L = el('div', 'light'); L.setAttribute('aria-hidden', 'true'); document.body.append(L); const T = []; for (let i = 0; i < 9; i++) { const d = el('i', 'spark'); d.setAttribute('aria-hidden', 'true'); document.body.append(d); T.push({ d, x: -99, y: -99 }); }
-    let x = -999, y = -999, lx = innerWidth / 2, ly = innerHeight / 2, live = 0, raf = 0;
-    const run = () => { lx += (x - lx) * .14; ly += (y - ly) * .14; L.style.transform = `translate3d(${lx}px,${ly}px,0)`; let px = x, py = y; live = Math.max(0, live - .02); T.forEach((q, i) => { q.x += (px - q.x) * .42; q.y += (py - q.y) * .42; px = q.x; py = q.y; q.d.style.transform = `translate3d(${q.x}px,${q.y}px,0) scale(${1 - i / 10})`; q.d.style.opacity = live * (1 - i / 9) * .8; }); raf = live > 0 || Math.abs(x - lx) + Math.abs(y - ly) > .5 ? requestAnimationFrame(run) : 0; };
-    addEventListener('pointermove', e => { x = e.clientX; y = e.clientY; live = Math.min(1, live + .14); L.style.opacity = 1; if (!raf) raf = requestAnimationFrame(run); }, { passive: true }); document.addEventListener('pointerleave', () => { L.style.opacity = 0; });
+    const L = el('div', 'light'); L.setAttribute('aria-hidden', 'true'); document.body.append(L);
+    let x = -999, y = -999, lx = innerWidth / 2, ly = innerHeight / 2, raf = 0;
+    const run = () => { lx += (x - lx) * .14; ly += (y - ly) * .14; L.style.transform = `translate3d(${lx}px,${ly}px,0)`; raf = Math.abs(x - lx) + Math.abs(y - ly) > .5 ? requestAnimationFrame(run) : 0; };
+    addEventListener('pointermove', e => { x = e.clientX; y = e.clientY; L.style.opacity = 1; if (!raf) raf = requestAnimationFrame(run); }, { passive: true }); document.addEventListener('pointerleave', () => { L.style.opacity = 0; });
     X.tilt = n => { n.addEventListener('pointermove', e => { const r = n.getBoundingClientRect(), a = (e.clientX - r.left) / r.width, b = (e.clientY - r.top) / r.height; n.style.setProperty('--rx', ((.5 - b) * 7).toFixed(2) + 'deg'); n.style.setProperty('--ry', ((a - .5) * 9).toFixed(2) + 'deg'); n.style.setProperty('--gx', a * 100 + '%'); n.style.setProperty('--gy', b * 100 + '%'); }); n.addEventListener('pointerleave', () => { n.style.setProperty('--rx', '0deg'); n.style.setProperty('--ry', '0deg'); }); };
   }
   X.tilt = () => { };
@@ -54,8 +61,8 @@ window.SITE = (() => {
   X.scene = (g, o = {}) => {
     const f = el('div', 'scene'), im = el('img'); im.src = g.key ? (o.shot ? `media/${g.key}-${o.shot}.jpg` : `media/${g.key}-key.webp`) : g.thumbnail; im.alt = o.alt == null ? g.title + ' key art' : o.alt; im.decoding = 'async'; if (!o.eager) im.loading = 'lazy'; im.width = 1280; im.height = 720; f.append(im);
     if (g.key && g.loop !== false && !still) { let v, hold; const host = () => o.host || f, on = () => { if (!v) { v = el('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.src = `media/${g.key}-loop.mp4`; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; f.append(v); } hold = 1; const p = v.play(); if (p) p.then(() => { if (hold) f.classList.add('live'); }).catch(() => { }); }, off = () => { hold = 0; f.classList.remove('live'); if (v) setTimeout(() => { if (!hold) v.pause(); }, 500); };
-      setTimeout(() => { const h = host(); if (fine) { h.addEventListener('pointerenter', on); h.addEventListener('pointerleave', off); h.addEventListener('focusin', on); h.addEventListener('focusout', off); } else if (o.auto && 'IntersectionObserver' in window) new IntersectionObserver(e => e[0].isIntersecting ? on() : off(), { threshold: .6 }).observe(h); }, 0); }
-    const m = el('div', 'motes'); m.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 9; i++) { const q = el('i'); q.style.cssText = `left:${(i * 37 + 9) % 100}%;animation-delay:${-i * 1.1}s;animation-duration:${6 + i % 4 * 1.7}s;--s:${3 + i % 3 * 2}px`; m.append(q); } f.append(m); return f;
+      setTimeout(() => { const h = host(); if (fine && o.calm) return; if (fine) { h.addEventListener('pointerenter', on); h.addEventListener('pointerleave', off); h.addEventListener('focusin', on); h.addEventListener('focusout', off); } else if (o.auto && 'IntersectionObserver' in window) new IntersectionObserver(e => e[0].isIntersecting ? on() : off(), { threshold: .6 }).observe(h); }, 0); }
+    f.append(X.motes()); return f;
   };
 
   // ---------------------------------------------------------------- trailer player
@@ -103,6 +110,25 @@ window.SITE = (() => {
   };
   X.stat = (k, v) => { const b = el('b'), d = el('div', 'stat rv', [b, el('span', '', k)]); if (typeof v === 'number') { b.textContent = v.toLocaleString('en-US'); X.when(d, () => X.count(b, v)); } else b.textContent = v; return d; };
 
-  X.start = () => { root.classList.add('js'); nav(); feel(); $$('[data-tilt]').forEach(n => X.tilt(n)); X.reveal(); requestAnimationFrame(() => { X.scrolled(); root.classList.add('ready'); }); };
+  // ---------------------------------------------------------------- the air: what floats past the lens changes with the age
+  X.burst = () => { };
+  function air() {
+    if (still) return; const c = el('canvas', 'air'); c.setAttribute('aria-hidden', 'true'); document.body.append(c); const g = c.getContext('2d'); let w, h, last = 0, sy = scrollY, wind = 0; const size = () => { c.width = w = innerWidth; c.height = h = innerHeight; }; size(); addEventListener('resize', size);
+    // [colours, sideways, up, size, shape] shape: 0 glow, 1 petal, 2 streak
+    const K = [[['#ffe9b0', '#8ff5e2'], 9, 9, 3, 0], [['#c8323c', '#ffd98a', '#f6efe0'], 26, -30, 5, 1], [['#ffb54a', '#ff7a5c'], 10, 30, 2.4, 0], [['#7dffb4', '#ff9a4a'], 16, 44, 2.4, 0], [['#c7b8ff', '#8fd8ff'], 130, -16, 1.6, 2]], glow = {};
+    const spr = k => { if (glow[k]) return glow[k]; const s = el('canvas'); s.width = s.height = 32; const q = s.getContext('2d'), r = q.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(.18, k); r.addColorStop(.45, k + '55'); r.addColorStop(1, k + '00'); q.fillStyle = r; q.fillRect(0, 0, 32, 32); return glow[k] = s; };
+    const make = (p, any) => { const k = K[+root.dataset.age || 0]; p.k = k; p.c = k[0][Math.floor(Math.random() * k[0].length)]; p.z = .4 + Math.random() * 1.1; p.r = Math.random() * 6; p.x = Math.random() * w; p.y = any ? Math.random() * h : k[2] > 0 ? h + 20 : -20; if (!any && k[4] === 2) { p.x = -30; p.y = Math.random() * h * .8; } return p; }, L = [...Array(innerWidth < 760 ? 16 : 34)].map(() => make({}, 1)), B = [];
+    X.burst = (x, y, n = 22) => { const cs = K[+root.dataset.age || 0][0]; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 60 + Math.random() * 260; B.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, d: .5 + Math.random() * .6, c: cs[i % cs.length], s: 5 + Math.random() * 9 }); } };
+    const run = now => { requestAnimationFrame(run); const dt = Math.min(.05, (now - last) / 1000); last = now; const y = scrollY, dy = y - sy; sy = y; wind += (dy - wind) * .2; g.clearRect(0, 0, w, h);
+      for (const p of L) { p.r += dt * (.6 + p.z); p.x += (p.k[1] + Math.sin(p.r) * 14) * p.z * dt; p.y -= p.k[2] * p.z * dt + wind * p.z * .16; if (p.y < -30 || p.y > h + 30 || p.x > w + 40) { make(p); if (Math.abs(wind) > 3) p.y = wind > 0 ? h + 20 : -20; } const s = p.k[3] * p.z, e = Math.min(1, (h - Math.abs(p.y * 2 - h)) / 160); if (e <= 0) continue; g.globalAlpha = e * (.35 + .3 * Math.sin(p.r * 2.3)); if (p.k[4] === 1) { g.fillStyle = p.c; g.beginPath(); g.ellipse(p.x, p.y, s, Math.max(.6, Math.abs(Math.sin(p.r * 1.3)) * s * .55), p.r, 0, 6.3); g.fill(); } else if (p.k[4] === 2) { g.strokeStyle = p.c; g.lineWidth = s * .7; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - 26 * p.z, p.y - 3 * p.z); g.stroke(); } else g.drawImage(spr(p.c), p.x - s * 3, p.y - s * 3, s * 6, s * 6); }
+      for (let i = B.length - 1; i >= 0; i--) { const b = B[i]; b.t += dt; if (b.t > b.d) { B.splice(i, 1); continue; } b.vy += 300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; g.globalAlpha = 1 - b.t / b.d; g.drawImage(spr(b.c), b.x - b.s, b.y - b.s, b.s * 2, b.s * 2); } g.globalAlpha = 1; };
+    requestAnimationFrame(run);
+  }
+  // the footer lists every game, on every page
+  function foot() { const f = $('.foot-in'); if (!f) return; const n = el('nav', 'foot-games wrap'); n.setAttribute('aria-label', 'All games'); for (const g of GAMES) if (g.status !== 'coming-soon') { const a = el('a', '', X.logo(g, 'span')); a.href = g.page || X.play(g); a.style.setProperty('--c', g.color || '#e6b65a'); n.append(a); } f.before(n); }
+  // the curtain lifts when the world is ready, or after a moment if it is slow
+  function curtain() { const up = () => root.classList.remove('boot'); if (!root.classList.contains('boot')) return; const t = setInterval(() => { if (root.classList.contains('world-on') || root.classList.contains('no-world')) { clearInterval(t); setTimeout(up, 250); } }, 60); setTimeout(() => { clearInterval(t); up(); }, 1900); }
+
+  X.start = () => { root.classList.add('js'); curtain(); $$('[data-split]').forEach(X.split); foot(); nav(); feel(); air(); $$('[data-tilt]').forEach(n => X.tilt(n)); X.reveal(); requestAnimationFrame(() => { X.scrolled(); root.classList.add('ready'); }); };
   return X;
 })();

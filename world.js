@@ -11,7 +11,7 @@ window.WORLD = (() => {
 
   const AGES = [
     { top: 0x2b4d96, mid: 0xe08e86, hor: 0xffc45e, sun: 0xffe9a8, lit: 0xffd9a0, dark: 0x9a6a92, fog: 0xe2b08c, amb: 0xc8c4c4, key: 0xffd890, water: 0x0e8f9e, sp: [-.4, .17], cover: .46, stars: 0, aurora: 0, vortex: 0, sea: 1.4, city: 0, fire: 0, rain: 0, swell: .42, land: 0x4a9a48, near: 0x3a4a3c, stone: 0x4a606c, far: 420, moon: 0, isle: 1, valley: -13, trees: -19, castle: -40, town: -24, young: -30, ruin: -20, lights: 0, haze: .16, dust: 0xfff0c0, cape: 0x1fa79a, glyph: 0x5ff5e0, roof: 0x3f51b0 },
-    { top: 0x2a6cc0, mid: 0x7ab8e6, hor: 0xffdc9c, sun: 0xfff2cc, lit: 0xfff6e8, dark: 0x7f9cc4, fog: 0xb9cfd8, amb: 0xb8cce0, key: 0xfff0cc, water: 0x2f7fae, sp: [-.3, .3], cover: .5, stars: 0, aurora: 0, vortex: 0, sea: -.7, city: 0, fire: 0, rain: 0, swell: .16, land: 0x6aa04c, near: 0x46583c, stone: 0xf2e6d2, far: 400, moon: 0, isle: 0, valley: 0, trees: 0, castle: -40, town: 0, young: 0, ruin: -20, lights: .35, haze: .22, dust: 0xffffe0, cape: 0x2f6fd0, glyph: 0xffe9a0, roof: 0x3f51b0 },
+    { top: 0x2f5a9c, mid: 0xd8a27c, hor: 0xffcf82, sun: 0xfff2cc, lit: 0xffe4bc, dark: 0x8a6a8a, fog: 0xdcae86, amb: 0xc4b4b8, key: 0xfff0cc, water: 0x2f7fae, sp: [-.3, .3], cover: .5, stars: 0, aurora: 0, vortex: 0, sea: -.7, city: 0, fire: 0, rain: 0, swell: .16, land: 0x6aa04c, near: 0x46583c, stone: 0xf2e6d2, far: 400, moon: 0, isle: 0, valley: 0, trees: 0, castle: -40, town: 0, young: 0, ruin: -20, lights: .35, haze: .22, dust: 0xffffe0, cape: 0x2f6fd0, glyph: 0xffe9a0, roof: 0x3f51b0 },
     { top: 0x1a1450, mid: 0x7d3a86, hor: 0xffa24e, sun: 0xffdf96, lit: 0xffbf8a, dark: 0x3f2a6a, fog: 0xb8688a, amb: 0x9a7ac0, key: 0xffc890, water: 0x3a3a78, sp: [-.27, .2], cover: .5, stars: .35, aurora: .0, vortex: 0, sea: -1.6, city: 0, fire: 0, rain: 0, swell: .08, land: 0x4a6a4a, near: 0x2a1c3c, stone: 0x8a7a9c, far: 330, moon: 0, isle: 0, valley: 0, trees: 0, castle: 0, town: 0, young: -30, ruin: -20, lights: 1, haze: .42, dust: 0xffd890, cape: 0xd8283c, glyph: 0xffc24a, roof: 0x3f51b0 },
     { top: 0x030609, mid: 0x0a1a1a, hor: 0x1f6b48, sun: 0xd9f5e4, lit: 0x2f7a5a, dark: 0x05090c, fog: 0x12382c, amb: 0x2c5648, key: 0x8affc0, water: 0x08201a, sp: [.3, .36], cover: .72, stars: .1, aurora: .35, vortex: 0, sea: -2.2, city: 0, fire: 1, rain: .8, swell: .08, land: 0x15261e, near: 0x050b0a, stone: 0x2e3b3a, far: 260, moon: 1, isle: 0, valley: 0, trees: 0, castle: 0, town: 0, young: -30, ruin: -20, lights: .5, haze: .85, dust: 0x4dffa0, cape: 0x6e1a28, glyph: 0x4dffa0, roof: 0x12141c },
     { top: 0x0c0830, mid: 0x4b2a92, hor: 0xff7d55, sun: 0xffd9a8, lit: 0xd77ab8, dark: 0x241a58, fog: 0x6e3f8e, amb: 0x8a74d8, key: 0xffb090, water: 0x2a1f62, sp: [.42, .06], cover: .42, stars: .7, aurora: .25, vortex: 1, sea: -.6, city: 1, fire: 0, rain: 0, swell: .08, land: 0x2c2650, near: 0x100a26, stone: 0x5a4a86, far: 360, moon: 0, isle: 0, valley: 0, trees: -12, castle: -40, town: -24, young: -30, ruin: 0, lights: 0, haze: .4, dust: 0xffa8e0, cape: 0x8a3cff, glyph: 0xff8fd0, roof: 0x12141c }
@@ -293,7 +293,28 @@ window.WORLD = (() => {
     const storm = wgt(FALL); if (!still && (nextFlash -= tmp.dt) < 0 && storm > .5) { flash = 1; nextFlash = 5 + Math.random() * 9; W.onflash && W.onflash(era); } flash = Math.max(0, flash - tmp.dt * 1.7); const fl = flash > .62 ? 1 : flash > .5 ? .25 : flash * 1.4; S.flash.value = U.water.flash.value = fl * storm * .7; U.amb.intensity = .75 + fl * storm * .8;
   }
 
-  function size() { const w = innerWidth, h = innerHeight; aspect = w / h; ren.setPixelRatio(Math.min(devicePixelRatio, q)); ren.setSize(w, h, false); cam.aspect = aspect; cam.fov = aspect < 1 ? 58 : 44; cam.updateProjectionMatrix(); U.sky.asp.value = aspect; U.dust.px.value = h / 700 * Math.min(devicePixelRatio, q); const p = aspect < 1; U.heroX = p ? 2.2 : clamp(aspect * 4.7, 4, 10); if (still) draw(0); }
+  // ---- the lens: bright things bleed light, the sun throws rays, shadows go cool and highlights go warm. Skipped on phones and slow machines
+  const FV = 'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
+  function buildFilm() {
+    if (innerWidth < 760 || !ren.capabilities.isWebGL2) return; const P = U.film = { sc: new T.Scene(), cam: new T.Camera(), on: true }, rt = (o) => new T.WebGLRenderTarget(4, 4, Object.assign({ depthBuffer: false }, o));
+    P.full = rt({ depthBuffer: true, samples: 4 }); P.a = [rt(), rt()]; P.b = [rt(), rt()]; const m = (f, u) => new T.ShaderMaterial({ vertexShader: FV, fragmentShader: 'precision highp float;varying vec2 v;' + f, uniforms: u, depthTest: false, depthWrite: false });
+    P.pick = m('uniform sampler2D i;uniform vec2 d;void main(){vec3 c=vec3(0.);for(int x=0;x<2;x++)for(int y=0;y<2;y++)c+=texture2D(i,v+(vec2(x,y)*2.-1.)*d).rgb;c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.62,1.,l),1.);}', { i: { value: null }, d: { value: new T.Vector2() } });
+    P.blur = m('uniform sampler2D i;uniform vec2 d;void main(){vec3 c=texture2D(i,v).rgb*.227;c+=(texture2D(i,v+d*1.385).rgb+texture2D(i,v-d*1.385).rgb)*.316;c+=(texture2D(i,v+d*3.231).rgb+texture2D(i,v-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}', { i: { value: null }, d: { value: new T.Vector2() } });
+    P.out = m(`uniform sampler2D i,a,b;uniform vec2 s;uniform vec3 tint;uniform float t,ray,g,ex;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      void main(){vec3 c=texture2D(i,v).rgb;c*=ex*mix(vec3(1.),tint*vec3(1.08,1.,.9),smoothstep(.62,.98,min(c.r,min(c.g,c.b)))*.75);c+=(texture2D(a,v).rgb*.34+texture2D(b,v).rgb*.5)*g;
+      vec2 st=(s-v)/18.;vec2 q=v+st*h(v*719.+fract(t));vec3 r=vec3(0.);float w=1.;for(int k=0;k<18;k++){r+=texture2D(a,clamp(q,0.,1.)).rgb*w;q+=st;w*=.93;}c+=r/18.*ray*tint;
+      float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.1);c=c/(1.+max(c-.82,0.)*.55);c=mix(c,c*c*(3.-2.*clamp(c,0.,1.)),.42);c+=mix(vec3(-.012,-.002,.026),vec3(.03,.012,-.02),smoothstep(.12,.75,l));
+      vec2 e=v-.5;c*=1.-dot(e,e)*.72;c+=(h(v*991.+fract(t))-.5)*.02;gl_FragColor=vec4(c,1.);}`, { i: { value: null }, a: { value: null }, b: { value: null }, s: { value: new T.Vector2() }, tint: { value: new T.Color() }, t: { value: 0 }, ray: { value: .8 }, g: { value: 1 }, ex: { value: 1 } });
+    P.q = new T.Mesh(new T.PlaneGeometry(2, 2), P.out); P.q.frustumCulled = false; P.sc.add(P.q);
+    P.size = (w, h) => { P.full.setSize(w, h); for (const k of P.a) k.setSize(w >> 2, h >> 2); for (const k of P.b) k.setSize(w >> 4, h >> 4); };
+    const pass = (mt, to, src, x, y) => { P.q.material = mt; if (src) { mt.uniforms.i.value = src.texture; mt.uniforms.d.value.set(x, y); } ren.setRenderTarget(to); ren.render(P.sc, P.cam); };
+    P.draw = () => { const [a, a2] = P.a, [b, b2] = P.b, aw = 1 / a.width, ah = 1 / a.height, bw = 1 / b.width, bh = 1 / b.height, o = P.out.uniforms, S = U.sky; ren.setRenderTarget(P.full); ren.render(scene, cam); pass(P.pick, a, P.full, 1 / P.full.width, 1 / P.full.height); pass(P.blur, a2, a, aw, 0); pass(P.blur, a, a2, 0, ah); pass(P.blur, b, a, aw * 2, 0); pass(P.blur, b2, b, 0, bh); pass(P.blur, b, b2, bw, 0);
+      { const i = clamp(Math.floor(era), 0, TOP - 1), k = sm(0, 1, era - i), L = LENS[i], N = LENS[i + 1]; o.g.value = mix(L[0], N[0], k); o.ex.value = mix(L[1], N[1], k); o.ray.value = mix(L[2], N[2], k); } o.i.value = P.full.texture; o.a.value = a.texture; o.b.value = b.texture; o.t.value = t; o.tint.value.copy(cur.sun); o.s.value.set((S.sp.value.x - S.look.value.x) / S.asp.value + .5, S.sp.value.y - S.look.value.y + .5); pass(P.out, null); };
+  }
+  const LENS = [[.4, .84, .5], [.34, .8, .5], [.9, .98, .75], [1.05, 1.06, .8], [.95, 1, .55]]; // glow, exposure, rays for each age
+  const film = () => U.film && U.film.on;
+
+  function size() { const w = innerWidth, h = innerHeight; aspect = w / h; ren.setPixelRatio(Math.min(devicePixelRatio, q)); ren.setSize(w, h, false); cam.aspect = aspect; cam.fov = aspect < 1 ? 58 : 44; cam.updateProjectionMatrix(); { const z = ren.getDrawingBufferSize(tmp.sz || (tmp.sz = new T.Vector2())); if (film()) U.film.size(z.x, z.y); } U.sky.asp.value = aspect; U.dust.px.value = h / 700 * Math.min(devicePixelRatio, q); const p = aspect < 1; U.heroX = p ? 2.2 : clamp(aspect * 4.7, 4, 10); if (still) draw(0); }
 
   function draw(dt) {
     t += dt; tmp.dt = dt; const k = 1 - Math.exp(-dt * 2.6); era += (want - era) * (still ? 1 : k); lift += (liftWant - lift) * (still ? 1 : k); slide += (slideWant - slide) * (still ? 1 : k); mx += (px - mx) * (1 - Math.exp(-dt * 3)); my += (py - my) * (1 - Math.exp(-dt * 3)); W.now = era;
@@ -305,22 +326,22 @@ window.WORLD = (() => {
     U.sky.look.value.set(mx * .02 + travel * .03, .085 + lift * .34 + (1 - e) * .3 + my * -.012 + (aspect < 1 ? -.02 : 0)); tmp.ray.set(mx * 17, 9 - my * 10 + y0);
     U.hero.position.set(U.heroX + slide * 3, 4.1 + n4(era) * .4, 14); U.body.position.y = .02 + Math.abs(Math.sin(t * 1.1)) * .03; U.body.scale.y = 1.5 + Math.sin(t * 2.2) * .012; U.body.rotation.z = Math.sin(t * .7) * .015; U.crown.visible = era > CROWN - .45 && era < FALL + .45; U.hat.visible = era < ISLE + .5; U.stoneG.visible = true; U.hero.visible = W.hero !== false;
     for (const u of [U.sky, U.water, U.city, U.dust, U.rain, U.cape, U.flag.uniforms, U.fall, ...U.fogs]) u.t.value = t;
-    blend(); for (const f of tick) f(dt); ren.render(scene, cam); if (!W.on) { W.on = true; document.documentElement.classList.add('world-on'); }
+    blend(); for (const f of tick) f(dt); if (film()) U.film.draw(); else ren.render(scene, cam); if (!W.on) { W.on = true; document.documentElement.classList.add('world-on'); }
   }
   function loop(now) {
     raf = requestAnimationFrame(loop); const ms = now - last; last = now; if (ms > 250) { draw(.2); return; } draw(Math.min(.05, ms / 1000));
     // keep it smooth: trade sharpness for frame rate, and win it back when there is room
-    if (ms > 24) { slow++; fast = 0; } else { fast++; if (fast > 240) slow = 0; } if (slow > 45 && q > .6) { q = Math.max(.6, q - .25); slow = 0; size(); } if (fast > 900 && q < 1.5) { q = Math.min(1.5, q + .25); fast = 0; size(); }
+    if (ms > 24) { slow++; fast = 0; } else { fast++; if (fast > 240) slow = 0; } if (slow > 45 && q <= 1 && film()) { U.film.on = false; slow = 0; } else if (slow > 45 && q > .6) { q = Math.max(.6, q - .25); slow = 0; size(); } if (fast > 900 && q < 1.5) { q = Math.min(1.5, q + .25); fast = 0; size(); }
   }
   W.era = e => { want = clamp(e, 0, TOP); if (still && W.on) draw(0); }; W.lift = v => { liftWant = clamp(v, 0, 1); if (still && W.on) draw(0); }; W.slide = v => { slideWant = v; };
-  W.jump = e => { want = era = clamp(e, 0, TOP); }; W.step = (n, dt) => { for (let i = 0; i < n; i++) draw(dt); }; W.quality = () => q;
+  W.jump = e => { want = era = clamp(e, 0, TOP); }; W.step = (n, dt) => { for (let i = 0; i < n; i++) draw(dt); }; W.quality = () => q; W.film = v => { if (U.film && v != null) U.film.on = v; return !!film(); };
   W.start = canvas => {
     T = window.THREE; if (!T) return false;
     try { ren = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return false; }
     if (innerWidth < 760) q = 1.25; ren.outputEncoding = T.LinearEncoding; T.ColorManagement && (T.ColorManagement.enabled = false); scene = new T.Scene(); scene.fog = new T.Fog(0, 30, 300); cam = new T.PerspectiveCamera(44, 1, .5, 700); tmp.v = new T.Vector3(); tmp.c = new T.Color(); tmp.ray = new T.Vector2(0, 9); tmp.dt = 0;
     for (const c of COLS) cur[c] = new T.Color(AGES[0][c]);
     U.amb = new T.HemisphereLight(0xffffff, 0x1a1430, .75); U.key = new T.DirectionalLight(0xffffff, 1.05); U.rim = new T.DirectionalLight(0xffffff, .35); U.rim.position.set(-8, 14, 40); scene.add(U.amb, U.key, U.rim);
-    buildSky(); buildLand(); buildCastle(); buildCity(); buildWater(); buildLife(); buildHero(); buildStone(); buildIsle(); buildRealm(); buildAir();
+    buildSky(); buildLand(); buildCastle(); buildCity(); buildWater(); buildLife(); buildHero(); buildStone(); buildIsle(); buildRealm(); buildAir(); buildFilm();
     if (still) { intro = 1; t = 8; } if (matchMedia('(pointer: fine)').matches) addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; }, { passive: true });
     addEventListener('resize', size); size(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); document.documentElement.classList.remove('world-on'); });
     if (still) { draw(0); return true; }

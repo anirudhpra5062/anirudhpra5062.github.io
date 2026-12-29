@@ -21,7 +21,8 @@
 
   Extra fields for a full cinematic page (all optional):
     key      – short name; also the file names in media/ (key-trailer.mp4,
-               key-loop.mp4, key-1.jpg to key-5.jpg, key-key.webp)
+               key-loop.mp4, key-1.jpg to key-5.jpg, key-key.webp,
+               poster-key.webp for the home page poster)
     page     – the game's own page on this site
     age      – which age of the 3D background it uses, 0 (oldest) to 4
     color    – accent colour
@@ -101,7 +102,7 @@ const GAMES = [
     tags: ["Battle Royale", "Solo & Duos", "Party + Voice"],
     thumbnail: "images/capsule-royale.jpg?v=3",
     folder: "capsule-royale",
-    key: "royale", page: "royale.html", age: 2, color: "#ffc24a",
+    key: "royale", page: "royale.html", age: 2, color: "#ff8a6b",
     era: "Age of Champions", when: "About 650 years ago", year: 650,
     lore: "No empire lasts forever. On one green hill in the north, its people start again and build Dragonspire. They remember the arenas, and they make one rule: nobody is born to this crown. Every spring ninety-nine champions drop from a dragon's back, and the last one standing keeps the peace for a year. Under the streets, the miners have started to hear something.",
     relic: "The settlers brought the black stone with them and built the castle around it. Champions touch it for luck before they jump.",
