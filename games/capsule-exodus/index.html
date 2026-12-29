@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capsule: Exodus</title>
+<link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=IM+Fell+DW+Pica:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","./src/audio.js":"./src/audio.js?v=1","./src/battle.js":"./src/battle.js?v=1","./src/capsule.js":"./src/capsule.js?v=1","./src/core.js":"./src/core.js?v=1","./src/input.js":"./src/input.js?v=1","./src/journal.js":"./src/journal.js?v=1","./src/people.js":"./src/people.js?v=1","./src/player.js":"./src/player.js?v=1","./src/sea.js":"./src/sea.js?v=1","./src/seas.js":"./src/seas.js?v=1","./src/settle.js":"./src/settle.js?v=1","./src/ships.js":"./src/ships.js?v=1","./src/state.js":"./src/state.js?v=1","./src/tale.js":"./src/tale.js?v=1","./src/ui.js":"./src/ui.js?v=1","./src/world.js":"./src/world.js?v=1"}}</script>
+</head>
+<body class="menu">
+<canvas id="view" aria-label="Capsule: Exodus"></canvas>
+<div id="hud" hidden>
+  <div id="hurt"></div>
+  <div id="ship"><div id="sSail"><i></i></div><div id="sText"></div></div>
+  <div id="fight"></div>
+  <div id="lesson" aria-live="polite"></div>
+  <div id="prompt"></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="bark"></div>
+  <div id="glass"></div>
+  <div id="build"></div>
+  <div id="keys"></div>
+</div>
+<div id="cine" aria-live="polite"><div class="bt"></div><div class="bb"></div><p id="narr"></p><button id="skip" type="button">Skip</button></div>
+<div id="card"><small></small><strong></strong><span></span></div>
+<div id="dlg" role="dialog" aria-labelledby="dWho" aria-describedby="dText"><div class="dbox"><div id="dWho"></div><div id="dText"></div><div id="dOpts"></div></div></div>
+<div id="panel" role="dialog" aria-modal="true"></div>
+<div id="fade"></div>
+<div id="menu"><div class="mbox">
+  <h1><small>Capsule</small>Exodus</h1>
+  <p class="lead">Nobody knows if there is land. A hundred ships are going to find out, and one of them is short a sailor.</p>
+  <div id="mBtns"></div>
+</div></div>
+<div id="loading"><div><b>Exodus</b><i><em></em></i><span>Filling the water casks</span></div></div>
+<script src="../../universe.js?v=6"></script>
+<script type="module" src="src/main.js?v=1"></script>
+<script src="../../back-button.js"></script>
+</body>
+</html>

@@ -24,7 +24,7 @@
                poster-key.webp and poster-key-hero.webp, the two
                layers of the home page poster; the trailer plays on it)
     page     – the game's own page on this site
-    age      – which age of the 3D background it uses, 0 (oldest) to 4
+    age      – which age of the 3D background it uses, 0 (oldest) to 5
     color    – accent colour
     line     – the big line on its page
     features – [title, text, picture number]
@@ -32,6 +32,8 @@
     shots    – what pictures 1 to 5 show
     era, when, year, lore, relic, aside – its place on the home page timeline.
                The list is in the order it happened, oldest first.
+    gap, valley – (optional) what the year counter says on the way to this age, and
+               the line under the title when the valley shows it
     loop, trailer – set to false while there is no video yet
   ================================================================
 */
@@ -132,12 +134,40 @@ const GAMES = [
     shots: ["The dead reach the castle gate", "The cathedral burns", "The rift opens over the kingdom", "A wizard holds the rampart", "Dragonspire on its last evening"],
   },
   {
+    title: "Capsule: Exodus",
+    description: "Forty years after the dead, a hundred and forty-two ships sail off the edge of the map. You start as the newest sailor on one of them.",
+    tags: ["Story RPG", "Sailing", "Single player"],
+    thumbnail: "images/capsule-exodus.jpg",
+    folder: "capsule-exodus",
+    key: "exodus", page: "exodus.html", age: 4, color: "#7cc8ff",
+    era: "Age of Hope", when: "Forty years later", year: 0, gap: "Forty years pass", valley: "The valley, forty years after it fell",
+    lore: "The dead are gone. The markets are open again, and children play in the streets, but every city still sleeps behind a wall. Then a ship comes home with fruit nobody can name and a scrap of map with land at the edge of it. The nations build a fleet, fill it with farms and schools and families, and send it to find out.",
+    line: "Nobody knows if there is land.",
+    features: [
+      ["A whole town, under sail", "Farm ships, a school, a hospital, a floating market. When the fleet drops anchor, the bridges go down and you can walk from deck to deck, meet people and stay for the music.", 2],
+      ["Find your way by looking", "There is no arrow on the screen. Dark water is deep and pale water is not. Birds fly home at dusk, and one star never moves. Read it wrong and the detour costs weeks of food.", 8],
+      ["You are not born a captain", "You start by hauling rope. People trust you because of what you do in storms, at funerals and when the flour runs out. They remember it years later.", 1],
+      ["Some water belongs to somebody", "Pay the pirate admiral, talk to her, sneak past her or load the guns. Broadsides and boarding parties are there when talking fails.", 3],
+      ["The sea is stranger than the map", "A frozen sea under green light, a forest that floats, a volcano, and something in the storm that has a lot of arms.", 4],
+      ["Land is only the start", "If you find it, you build the first town: where the road goes, who gets a roof first, and whether it needs a wall.", 6],
+    ],
+    facts: [
+      ["Players", "1"],
+      ["Genre", "Story RPG with sailing, exploration and a town to build"],
+      ["Controls", "Keyboard and mouse, on a computer"],
+      ["The voyage", "Nine seas, more than two years in the story, and three save slots"],
+      ["Your ship", "Eleven upgrades, two bigger hulls and your own colors"],
+      ["Your journal", "Draws what you find while you play, and uses the names you give places"],
+    ],
+    shots: ["The fleet in the evening sun", "Lantern night, with the bridges down", "The Crimson Current does not want visitors", "Northern lights over the Frozen Sea", "The morning somebody whispers “Land”", "The first town, on its first shore", "Something has hold of the ship", "Under the Sleeping Volcano"],
+  },
+  {
     title: "Capsule: Origins",
     description: "Live an ordinary life in Halden Bay until the sky breaks open. Then decide what kind of hero the city gets.",
     tags: ["Open World", "Superhero RPG", "Solo or 2 players"],
     thumbnail: "images/capsule-origins.jpg",
     folder: "capsule-origins",
-    key: "origins", page: "origins.html", age: 4, color: "#ff8fd0",
+    key: "origins", page: "origins.html", age: 5, color: "#ff8fd0",
     era: "Modern Era", when: "Today", year: 0,
     lore: "Centuries later there is a city where the kingdom was. What is left of Dragonspire is a school trip now: one broken tower with a fence around it. Then the sky opens, in the same place it always has.",
     relic: "The stone is on a hill above the bay. Some nights, people say, it hums.",
