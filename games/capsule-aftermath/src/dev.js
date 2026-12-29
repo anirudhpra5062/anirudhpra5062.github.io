@@ -1,0 +1,2 @@
+// Only loaded with ?dev: everything in reach for the test scripts.
+export async function expose(C) { const n = ['sky', 'state', 'build', 'under', 'city', 'capsule', 'phys', 'input', 'audio', 'things', 'records', 'mind', 'story', 'menu', 'finale', 'yesterday', 'linden'], M = await Promise.all(n.map(m => import(`./${m}.js`))); window.D = Object.assign({}, C, ...M, { PL: await import('./player.js'), UI: await import('./ui.js'), RD: await import('./radio.js'), ST: await import('./state.js') }); Object.defineProperty(window.D, 'S', { get: () => window.D.ST.S }); }

@@ -24,7 +24,7 @@
                poster-key.webp and poster-key-hero.webp, the two
                layers of the home page poster; the trailer plays on it)
     page     – the game's own page on this site
-    age      – which age of the 3D background it uses, 0 (oldest) to 5
+    age      – which age of the 3D background it uses, 0 (oldest) to 6
     color    – accent colour
     line     – the big line on its page
     features – [title, text, picture number]
@@ -178,5 +178,34 @@ const GAMES = [
       ["Villains with plans", "They rob, recruit and steal power whether you show up or not. Jail them, let them go, or win them over.", 3],
     ],
     shots: ["First flight over downtown", "The Event tears open the sky", "Patrol above the bay", "Sunset behind the stadium", "The Dragonspire Ruins, centuries later"],
+  },
+  {
+    title: "Capsule: Aftermath",
+    description: "The last day of the world was a Wednesday. Come up from the shelter, find out who is still alive, and look for your sister.",
+    tags: ["Survival Horror", "Open World", "Single player"],
+    thumbnail: "images/capsule-aftermath.jpg",
+    folder: "capsule-aftermath",
+    key: "aftermath", page: "aftermath.html", age: 6, color: "#f0a848",
+    era: "Age of Silence", when: "Decades from now", year: 0, gap: "A few good decades pass", valley: "The valley, after the last day",
+    lore: "Nobody remembers who fired first. It took one day. Forty days later a few people climb out of a subway station into a city with no sound in it, and somewhere under the old capital a light is still on. Whoever is down there has kept everything.",
+    relic: "The stone is still on its hill, and still warm. Somebody finally finds out what it is.",
+    line: "What remains when everything is gone?",
+    features: [
+      ["Start with an ordinary morning", "Walk your sister to school. Have breakfast. Then the diner's television changes, and you have less than a minute to reach the stairs.", 1],
+      ["Afraid of the next door", "There are only a few things out there, and each one hunts in its own way. One hears you. One moves when your torch is off it. Fighting is the worst plan you have.", 3],
+      ["Something tall in the rain", "Ash, fog and black rain change where you can go. When the lightning starts, look down the street.", 5],
+      ["People, underground", "A hospital that never switched off, a harbor that mends boats, and a town on a subway platform where it is always morning. Bring people home, and build your shelter around them.", 4],
+      ["A city that had a life", "A ferris wheel that still turns. A ship with breakfast on the tables. Papers and tapes tell you who was here, and six older ages left something behind too.", 6],
+      ["Somebody in a long coat", "At the end of the street, or behind a window. Walk over and there is nobody there. You will want to know why.", 7],
+    ],
+    facts: [
+      ["Players", "1"],
+      ["Genre", "Survival horror with exploration and a story that ends"],
+      ["Controls", "Keyboard and mouse, on a computer"],
+      ["Watch", "Food, water, warmth, sickness, and how long you have been alone"],
+      ["Saves", "Three slots, and it saves by itself"],
+      ["Good to know", "Best with headphones. It is tense and sad in places, with no blood"],
+    ],
+    shots: ["The end of an ordinary Wednesday", "The Halcyon, still at the dock", "It cannot see you, but it can hear you", "Lamplight, where it is always morning", "The Rain, on Linden Street", "Wonder Pier is still running", "Somebody at the end of the street", "The last walk to school"],
   },
 ];

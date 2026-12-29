@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capsule: Aftermath</title>
+<link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,500;0,600;0,700;1,500&family=Big+Shoulders+Stencil+Display:wght@800;900&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=2">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","./src/audio.js":"./src/audio.js?v=2","./src/build.js":"./src/build.js?v=2","./src/capsule.js":"./src/capsule.js?v=2","./src/city.js":"./src/city.js?v=2","./src/core.js":"./src/core.js?v=2","./src/dev.js":"./src/dev.js?v=2","./src/finale.js":"./src/finale.js?v=2","./src/input.js":"./src/input.js?v=2","./src/linden.js":"./src/linden.js?v=2","./src/menu.js":"./src/menu.js?v=2","./src/mind.js":"./src/mind.js?v=2","./src/phys.js":"./src/phys.js?v=2","./src/player.js":"./src/player.js?v=2","./src/radio.js":"./src/radio.js?v=2","./src/records.js":"./src/records.js?v=2","./src/sky.js":"./src/sky.js?v=2","./src/state.js":"./src/state.js?v=2","./src/story.js":"./src/story.js?v=2","./src/things.js":"./src/things.js?v=2","./src/ui.js":"./src/ui.js?v=2","./src/under.js":"./src/under.js?v=2","./src/yesterday.js":"./src/yesterday.js?v=2"}}</script>
+</head>
+<body class="menu">
+<canvas id="view" aria-label="Capsule: Aftermath"></canvas>
+<div id="hud">
+  <div id="mindv"></div><div id="hurt"></div><div id="cold"></div>
+  <div id="me"><div id="gear"></div><div id="needs"></div><div id="hp"><i></i></div></div>
+  <div id="noise" aria-hidden="true"></div>
+  <div id="goal"></div><div id="lesson" aria-live="polite"></div><div id="prompt"></div>
+  <div id="toasts" role="status" aria-live="polite"></div><div id="bark"></div>
+  <div id="radio"></div><div id="saved"></div>
+</div>
+<div id="cap" aria-live="polite"></div>
+<div id="cine" aria-live="polite"><div class="bt"></div><div class="bb"></div><p id="narr"></p><button id="skip" type="button">Skip scene</button></div>
+<div id="card"><small></small><strong></strong><span></span></div>
+<div id="dlg" role="dialog" aria-labelledby="dWho" aria-describedby="dText"><div class="dbox"><div id="dWho"></div><div id="dText"></div><div id="dOpts"></div></div></div>
+<div id="panel" role="dialog" aria-modal="true"></div>
+<div id="fade"></div>
+<div id="credits"></div>
+<div id="menu"><div class="mbox">
+  <h1><small>Capsule</small>Aftermath</h1>
+  <p class="lead">It was a Wednesday. You walked your sister to school. By noon there was no Wednesday any more.</p>
+  <div id="mBtns"></div>
+</div></div>
+<div id="loading"><div><b>Aftermath</b><i><em></em></i><span>Letting the dust settle</span></div></div>
+<script src="../../universe.js?v=7"></script>
+<script type="module" src="src/main.js?v=2"></script>
+<script src="../../back-button.js" data-corner="top-right"></script>
+</body>
+</html>

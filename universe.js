@@ -15,7 +15,8 @@ window.UNI = (() => {
     castaway: { n: 'Capsule Castaway', age: 'Age of Discovery', c: '#35d6c4', dir: 'capsule-castaway' },
     rise: { n: 'Capsule: Rise', age: 'Age of Empire', c: '#ffd98a', dir: 'capsule-rise' },
     exodus: { n: 'Capsule: Exodus', age: 'Age of Hope', c: '#7cc8ff', dir: 'capsule-exodus' },
-    origins: { n: 'Capsule: Origins', age: 'Modern Era', c: '#c99bff', dir: 'capsule-origins' }
+    origins: { n: 'Capsule: Origins', age: 'Modern Era', c: '#c99bff', dir: 'capsule-origins' },
+    aftermath: { n: 'Capsule: Aftermath', age: 'Age of Silence', c: '#f0a848', dir: 'capsule-aftermath' }
   };
   // the global journal, in the order it happened: [id, game, title, text, where to look]
   U.PAGES = [
@@ -59,6 +60,8 @@ window.UNI = (() => {
     { id: 'sprig', n: 'First Green Leaf', g: 'exodus', how: 'Find land and build a town in Capsule: Exodus', feat: 'exodusLand' },
     { id: 'cape', n: 'Hero\'s Cape', g: 'origins', how: 'Become a hero in any district of Halden Bay', feat: 'originsHero' },
     { id: 'rift', n: 'Shard of the Rift', g: 'origins', how: 'Live through the Event in Capsule: Origins', feat: 'originsEvent' },
+    { id: 'scarf', n: 'Survivor\'s Scarf', g: 'aftermath', how: 'Leave the shelter in Capsule: Aftermath', feat: 'afterOut' },
+    { id: 'walkie', n: 'Yellow Radio', g: 'aftermath', how: 'Find out who is on channel four in Capsule: Aftermath', feat: 'afterWren' },
     { id: 'halo', n: 'Halo of the First Light', g: null, how: 'Find every page of the journal', pages: 24 },
     { id: 'wings', n: 'Vorgath\'s Wings', g: null, how: 'Find 12 pages of the journal', pages: 12 }
   ];
@@ -115,6 +118,8 @@ window.UNI = (() => {
     if (id === 'hat') { const s1 = L(0xc8a468), br = m(new THREE.CylinderGeometry(r * 1.62, r * 1.7, h * .025, 24), s1, 0, h * .84); br.rotation.x = -.04 * z; m(new THREE.CylinderGeometry(r * .84, r * 1.06, h * .2, 20), s1, 0, h * .94); m(new THREE.SphereGeometry(r * .84, 18, 8, 0, 6.283, 0, 1.57), s1, 0, h * 1.04).scale.y = .35; m(new THREE.CylinderGeometry(r * 1.0, r * 1.09, h * .055, 20), L(0x7a3a24), 0, h * .885); const f = m(new THREE.ConeGeometry(r * .13, h * .24, 5), L(0x35c8b4), r * .98, h * .99, -r * .1); f.rotation.z = -.5; f.scale.z = .35; }
     if (id === 'tricorn') { const c = L(0x2a2c34), s2 = r * 1.9; m(new THREE.SphereGeometry(r * 1.03, 20, 8, 0, 6.283, 0, 1.57), c, 0, h * .86).scale.y = .62; for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + Math.PI, X = Math.sin(a) * r * .92, Z = Math.cos(a) * r * .92, p = m(new THREE.BoxGeometry(s2 * 1.5, h * .13, r * .1), c, X, h * .94, Z), q = m(new THREE.BoxGeometry(s2 * 1.54, h * .02, r * .13), gold, X, h * 1.005, Z); p.rotation.y = q.rotation.y = a * z; } }
     if (id === 'sprig') { const g1 = L(0x4fae4a, 0x0a2408), st = m(new THREE.CylinderGeometry(r * .035, r * .05, h * .24, 6), g1, 0, h * 1.08); st.rotation.z = -.12; for (const [s, y, k] of [[-1, 1.1, 1], [1, 1.16, .85], [0, 1.24, .6]]) { const q = m(new THREE.SphereGeometry(r * .26 * k, 10, 6), g1, s * r * .24 * k, h * y, 0); q.scale.set(1, .42, .55); q.rotation.z = s * .6 || 1.4; } }
+    if (id === 'scarf') { const c = L(0x9a3a2a), q = m(new THREE.TorusGeometry(r * .98, r * .2, 8, 22), c, 0, h * .6); q.rotation.x = Math.PI / 2; q.scale.z = 1.25; const e = m(new THREE.BoxGeometry(r * .42, h * .3, r * .1), c, r * .42, h * .45, r * 1.06); e.rotation.x = -.1 * z; e.rotation.z = .08; m(new THREE.BoxGeometry(r * .43, h * .03, r * .11), L(0xe8c890), r * .43, h * .35, r * 1.09); }
+    if (id === 'walkie') { const y = L(0xf0b428, 0x2a1c00), d = L(0x24242a); m(new THREE.BoxGeometry(r * .46, h * .2, r * .2), y, -r * .5, h * .42, r * .98); m(new THREE.CylinderGeometry(r * .03, r * .04, h * .16, 6), d, -r * .64, h * .59, r * .98); for (let i = 0; i < 3; i++) m(new THREE.BoxGeometry(r * .28, h * .012, r * .03), d, -r * .5, h * (.46 - i * .03), r * 1.09); const q = m(new THREE.TorusGeometry(r * 1.03, r * .04, 5, 28), d, 0, h * .62); q.rotation.x = Math.PI / 2; q.rotation.y = .3; }
     if (id === 'chain') { const s1 = L(0x9aa0aa); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, q = m(new THREE.TorusGeometry(r * .15, r * .05, 5, 10), s1, Math.sin(a) * r * 1.06, h * .56 + Math.cos(a) * h * .03, Math.cos(a) * r * 1.06); q.rotation.y = a * z + (i % 2 ? 1.57 : 0); } for (let i = 0; i < 3; i++) m(new THREE.TorusGeometry(r * .13, r * .045, 5, 10), s1, r * .12 * (i % 2), h * (.5 - i * .055), r * 1.1).rotation.y = i % 2 ? 1.57 : 0; }
     if (id === 'mantle' || id === 'cape') { const pur = id === 'mantle'; const geo = new THREE.PlaneGeometry(r * 2.1, h * .74, 6, 5), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const v = .5 - p.getY(i) / (h * .74), x = p.getX(i) * (.72 + v * .5); p.setX(i, x); p.setZ(i, (-(r * 1.02 + v * r * .5) + Math.abs(x) * .32) * z); } geo.computeVertexNormals(); const q = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: pur ? 0x6a1f86 : 0xc8283c, emissive: pur ? 0x1c0426 : 0x2a0408, side: 2 })); q.position.y = h * .46; G.add(q); m(new THREE.SphereGeometry(r * .13, 8, 6), gold, 0, h * .8, -r * 1.05); if (pur) { const t = m(new THREE.TorusGeometry(r * 1.04, r * .07, 6, 26), gold, 0, h * .8); t.rotation.x = Math.PI / 2; } }
     if (id === 'rift') { G.userData.spin = 1; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283, q = m(new THREE.OctahedronGeometry(r * .2, 0), B(0x6cffb0, .85), Math.sin(a) * r * 1.65, h * (.62 + (i % 2) * .16), Math.cos(a) * r * 1.65); q.scale.y = 1.9; } }
