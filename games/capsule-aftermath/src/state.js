@@ -4,7 +4,7 @@ const H = {}; export const on = (k, f) => { (H[k] = H[k] || []).push(f); }; expo
 export const G = { mode: 'menu', busy: 0, scene: 0, safe: true, area: '' }; // not saved
 const blank = () => ({ v: 1, step: 'last', done: {}, day: 0, hour: 8, season: 0, area: 'before', x: 0, y: 0, z: 0, yaw: 0,
   hp: 100, food: 80, water: 80, warm: 100, rad: 0, batt: 100, alone: 0, inv: { food: 0, water: 0, med: 0, batt: 0, ammo: 0, flare: 0, bottle: 0, part: 0, iodine: 0 }, has: {}, hold: '', torch: false,
-  taken: {}, places: {}, recs: [], people: {}, up: {}, notes: [], heard: {}, trips: {}, seenF: 0, goal: ['', ''], played: 0, falls: 0, lost: 0, keep: null, sent: {}, trust: 0, night: {} });
+  taken: {}, places: {}, recs: [], people: {}, up: {}, notes: [], heard: {}, trips: {}, seenF: 0, goal: ['', ''], played: 0, falls: 0, lost: 0, esc: 0, keep: null, sent: {}, trust: 0, night: {} });
 export let S = blank(); export const setS = o => { S = Object.assign(blank(), o); const b = blank(); S.inv = Object.assign(b.inv, S.inv); return S; }; export const newLife = o => setS(Object.assign(blank(), o || {}));
 const KEY = i => 'capsule-aftermath-' + i;
 export const save = quiet => { if (G.noSave || G.mode === 'menu') return false; S.at = Date.now(); try { localStorage.setItem(KEY(G.slot || 1), JSON.stringify(S)); if (!quiet) emit('saved'); return true; } catch (e) { console.error(e); return false; } };

@@ -164,10 +164,11 @@ const GAMES = [
     line: "What remains when everything is gone?",
     features: [
       ["Start with an ordinary morning", "Walk your sister to school. Have breakfast. Then the diner's television changes, and you have less than a minute to reach the stairs.", 1],
+      ["Dig your way out", "The station comes down on everyone inside. Crawl under the trains, heave the rubble aside, and choose who to pull free before the roof goes. Then see what is left of the city.", 2],
       ["Afraid of the next door", "There are only a few things out there, and each one hunts in its own way. One hears you. One moves when your torch is off it. Fighting is the worst plan you have.", 3],
       ["Something tall in the rain", "Ash, fog and black rain change where you can go. When the lightning starts, look down the street.", 5],
       ["People, underground", "A hospital that never switched off, a harbor that mends boats, and a town on a subway platform where it is always morning. Bring people home, and build your shelter around them.", 4],
-      ["A city that had a life", "A ferris wheel that still turns. A ship with breakfast on the tables. Papers and tapes tell you who was here, and six older ages left something behind too.", 6],
+      ["A city that had a life", "A ferris wheel that still turns. A ship with breakfast on the tables. Papers and tapes tell you who was here, and five older ages left something behind too.", 6],
       ["Somebody in a long coat", "At the end of the street, or behind a window. Walk over and there is nobody there. You will want to know why.", 7],
     ],
     facts: [
@@ -178,6 +179,6 @@ const GAMES = [
       ["Saves", "Three slots, and it saves by itself"],
       ["Good to know", "Best with headphones. It is tense and sad in places, with no blood"],
     ],
-    shots: ["The end of an ordinary Wednesday", "The Halcyon, still at the dock", "It cannot see you, but it can hear you", "Lamplight, where it is always morning", "The Rain, on Linden Street", "Wonder Pier is still running", "Somebody at the end of the street", "The last walk to school"],
+    shots: ["The end of an ordinary Wednesday", "Heavier than two people can move", "It cannot see you, but it can hear you", "Lamplight, where it is always morning", "The Rain, on Market Street", "Wonder Pier is still running", "Somebody at the end of the street", "The first look outside"],
   },
 ];
