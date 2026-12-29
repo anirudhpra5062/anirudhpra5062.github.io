@@ -39,7 +39,7 @@
 
   // ---- reading down the journal moves the world behind it through the same ages
   const eras = [...document.querySelectorAll(".era")];
-  WORLD.hero = false; const AGE = [0, 2, 3, 5], ageAt = e => { const a = Math.floor(e), b = Math.min(3, a + 1); return AGE[a] + (AGE[b] - AGE[a]) * (e - a); };
+  WORLD.hero = false; const AGE = [0, 2, 3, 4], ageAt = e => { const a = Math.floor(e), b = Math.min(3, a + 1); return AGE[a] + (AGE[b] - AGE[a]) * (e - a); };
   SITE.world(0, y => { let e = 0; eras.forEach((n, i) => { const t = n.getBoundingClientRect().top + n.offsetHeight / 2 - innerHeight * 0.5; if (i && t < n.offsetHeight / 2 + innerHeight * 0.3) e = i - Math.min(1, Math.max(0, (t - n.offsetHeight / 2 + innerHeight * 0.3) / (innerHeight * 0.6))); }); return { e: ageAt(e), lift: 0.12, veil: Math.min(0.75, y / innerHeight) }; });
   SITE.start();
 

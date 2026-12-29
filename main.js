@@ -36,7 +36,7 @@
   // ---- your stats
   const C = X.career(), G = C.games, played = Object.values(C.s.stats).length || C.pages || G.royale[0][1] || G.undead[2][1];
   $('#record-line').textContent = played ? 'Everything you have done so far, kept in this browser.' : 'Nothing here yet. Play any game and this fills in by itself.';
-  for (const [k, v] of [['Crowns won', G.royale[1][1]], ['Zombies put to rest', G.undead[2][1]], ['Nights survived', G.undead[1][1]], ['Island legends beaten', G.castaway[2][1]], ['Arena victories', G.rise[0][1]], ['Seas reached', G.exodus[0][1]], ['Emergencies handled', G.origins[1][1]], ['People brought home', G.aftermath[1][1]], ['Journal pages found', C.pages]]) $('#stats').append(X.stat(k, v));
+  for (const [k, v] of [['Crowns won', G.royale[1][1]], ['Zombies put to rest', G.undead[2][1]], ['Nights survived', G.undead[1][1]], ['Island legends beaten', G.castaway[2][1]], ['Arena victories', G.rise[0][1]], ['Emergencies handled', G.origins[1][1]], ['People brought home', G.aftermath[1][1]], ['Journal pages found', C.pages]]) $('#stats').append(X.stat(k, v));
   UNI.WEAR.forEach(w => $('#medals').append(X.medal(w, C.s)));
 
   // ---- scrolling is time travel: an age holds still while you are in it, and the gaps between ages are the years going by
@@ -49,7 +49,7 @@
     X.spy(on ? 'timeline' : ''); root.style.setProperty('--hero', Math.min(1, y / (innerHeight * .8)).toFixed(3));
   }];
   // before the timeline begins, the valley drifts through its later ages by itself, from the kingdom on. The island waits for the timeline
-  let drift = 0; const tour = [2, 3, 4, 5, 6, 5, 4, 3, 2, 1].map(a => listed.find(g => g.age === a)).filter(Boolean), tag = $('#hero-age'), tell = () => { const g = tour[drift % tour.length]; tag.classList.remove('in'); setTimeout(() => { tag.textContent = g.valley ? g.valley : g.when === 'Today' ? 'The valley, today' : g.year ? 'The valley, ' + g.when.replace('About', 'about') : 'The valley, on the night it fell'; tag.classList.add('in'); }, X.still ? 0 : 500); }; tell();
+  let drift = 0; const tour = [2, 3, 4, 5, 4, 3, 2, 1].map(a => listed.find(g => g.age === a)).filter(Boolean), tag = $('#hero-age'), tell = () => { const g = tour[drift % tour.length]; tag.classList.remove('in'); setTimeout(() => { tag.textContent = g.valley ? g.valley : g.when === 'Today' ? 'The valley, today' : g.year ? 'The valley, ' + g.when.replace('About', 'about') : 'The valley, on the night it fell'; tag.classList.add('in'); }, X.still ? 0 : 500); }; tell();
   if (!X.still) setInterval(() => { if (document.hidden || scrollY > innerHeight * .7 || peek != null) return; drift++; tell(); X.scrolled(); }, 7000);
   X.world(tour[0].age, y => { const p = place(y), a = Math.floor(p), b = Math.min(last, a + 1), free = Math.max(0, Math.min(1, (pos[0].in - innerHeight * .55 - y) / (innerHeight * .4))), at = age(a) + (age(b) - age(a)) * (p - a); return { e: at + ((peek ?? tour[drift % tour.length].age) - at) * free, lift: Math.max(0, Math.min(1, (y - pos[last].out - innerHeight * .5) / (innerHeight * 1.6))) }; });
   X.start();
