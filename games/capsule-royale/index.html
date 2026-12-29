@@ -1355,7 +1355,7 @@ function drawMap(cv,drop){const x=cv.getContext('2d'),W=cv.width,s=W/L;x.clearRe
  for(const pg of pings){const[p,q]=tw(pg.x,pg.z);x.fillStyle='#ffd23f';x.strokeStyle='#17201f';x.lineWidth=W/250;x.beginPath();x.arc(p,q,W/70,0,TAU);x.fill();x.stroke()}
  SAGA.drawMap(x,tw,W);FEAT.drawMap(x,tw,W);
  for(const u of U){if(!u.alive||!u.spawned||u.team!==me.team||u.local)continue;const[p,q]=tw(u.x,u.z);x.fillStyle='#5ef2a6';x.strokeStyle='#17201f';x.lineWidth=W/250;x.beginPath();x.arc(p,q,W/80,0,TAU);x.fill();x.stroke()}
- const f=me.alive?me:(spectate||me),[p,q]=tw(f.x,f.z);x.save();x.translate(p,q);x.rotate(Math.PI-camYaw);x.fillStyle='#fff';x.strokeStyle='#17201f';x.lineWidth=W/250;x.beginPath();x.moveTo(0,W/40);x.lineTo(W/70,-W/70);x.lineTo(-W/70,-W/70);x.closePath();x.fill();x.stroke();x.restore()}
+ const f=me.alive?me:(spectate||me),[p,q]=tw(f.x,f.z);x.save();x.translate(p,q);x.rotate(-camYaw);x.fillStyle='#fff';x.strokeStyle='#17201f';x.lineWidth=W/250;x.beginPath();x.moveTo(0,W/40);x.lineTo(W/70,-W/70);x.lineTo(-W/70,-W/70);x.closePath();x.fill();x.stroke();x.restore()}
 const HZN={pool:()=>BIO.pool.n+'! Get out!',vol:()=>BIO.frozen?'Frozen crater! Get out!':'Volcano crater! Get out!',thorn:()=>BIO.thorn.n+'!'};
 let curPoi=null,dropHover=null;
 function hud(){if(state!='play'&&state!='end')return;const u=me;{const p=KINGDOM.poiAt(u.x,u.z);if(p!==curPoi){curPoi=p;if(p&&u.alive&&u.spawned&&state=='play')ann(p.n,p.sub)}}
