@@ -23,6 +23,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .15, 2600);
 scene.fog = new THREE.FogExp2(0xcfe4f2, .0011);
 export const OPT = Object.assign({ res: 2, auto: true, crowd: 1, sens: 1, invert: false, calm: false, text: 1, master: .8, music: .3, sfx: .8, diff: 1 }, JSON.parse(localStorage.riseOpt || '{}'));
+if (![0, 1, 2].includes(OPT.diff)) OPT.diff = OPT.diff < 1 ? 0 : 2; // how hard: 0 gentle, 1 normal, 2 hard
 export const saveOpt = () => { localStorage.riseOpt = JSON.stringify(OPT); };
 let pr = Math.min(devicePixelRatio, OPT.res);
 export function resize() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }

@@ -4,7 +4,7 @@ const H = {}; export const on = (k, f) => { (H[k] = H[k] || []).push(f); }; expo
 export const G = { mode: 'menu', place: null, busy: 0 }; // not saved
 export const START = 612; // year of the empire in which it begins
 const blank = () => ({
-  v: 1, name: '', num: 'Forty-One', body: 0xe8c49c, eyes: 0x1a120e, hair: 'short', hairC: 0x3a2418, year: START, age: 19, day: 1, hour: 10, step: 'home', done: {}, act: 0,
+  v: 1, name: '', num: 'Forty-One', body: 0xe8c49c, eyes: 0x1a120e, hair: 'short', hairC: 0x3a2418, year: START, age: 19, day: 1, hour: 10, step: 'empire', done: {}, act: 0,
   gold: 0, fame: 0, people: 5, army: 5, senate: 0, honor: 0, cunning: 0, fear: 0, hpX: 0, stX: 0, scars: 0,
   own: { broken: { q: 0, xp: 0, rank: 1, perks: [] } }, load: ['broken'], armor: ['rags'], worn: 'rags', wins: 0, losses: 0, kills: 0, spares: 0, shames: 0, best: 0, bouts: 0,
   rivals: {}, friends: {}, with: null, comps: [], nobles: {}, home: 0, estate: 0, spouse: null, kids: [], gifts: 0, meals: 2, items: {}, bought: [], log: [], hist: [], moments: {}, flags: {}, arenas: {}, city: { lvl: 0, won: {} }, camp: {}, races: {}, seen: {}, reign: null, legacy: null, played: 0
