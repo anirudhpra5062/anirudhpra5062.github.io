@@ -15,6 +15,7 @@ Open `index.html` in a web browser (Chrome, Edge, Firefox or Safari). An interne
 - 1 / 2 / 3: pick an upgrade
 - M: big map
 - Z: ping a spot
+- E: use things, and hold next to a knocked out teammate to revive them (Duos)
 - Esc: pause and settings
 
 ## Note

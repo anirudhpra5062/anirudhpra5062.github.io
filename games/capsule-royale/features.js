@@ -360,7 +360,7 @@ const FEAT = (() => {
     if (a.agg == null) a.agg = .3 + Math.random() * .7;
     // outnumbered: back off
     if (best) {
-      let n = 0, cx = 0, cz = 0; for (const e of U) { if (e.team === u.team || !e.alive || !e.spawned) continue; const d = H(e.x - u.x, e.z - u.z); if (d < 35 && canSee(u, e)) { n++; cx += e.x; cz += e.z; } }
+      let n = 0, cx = 0, cz = 0; for (const e of U) { if (e.team === u.team || !e.alive || e.down || !e.spawned) continue; const d = H(e.x - u.x, e.z - u.z); if (d < 35 && canSee(u, e)) { n++; cx += e.x; cz += e.z; } }
       if (n >= 2 && u.hp < 85 && Math.random() > a.agg * .5) { cx /= n; cz /= n; const l = H(u.x - cx, u.z - cz) || 1; a.gx = u.x + (u.x - cx) / l * 30; a.gz = u.z + (u.z - cz) / l * 30; a.mode = 'retreat'; if (Math.random() < .15) u.wantDash = 1; return true; }
       return false;
     }

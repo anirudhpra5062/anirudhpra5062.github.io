@@ -187,10 +187,10 @@ const SAGA = (() => {
 
   // =========================================================== things you can use
   function addOb(k, x, y, z, o) { const b = Object.assign({ i: OB.length, k, x, y, z, r: 3.2 }, o); OB.push(b); return b; }
-  function nearOb() { if (!me || !me.alive || me.air || !me.spawned) return null; let b = null, bd = 1e9; for (const o of OB) { const d = H(o.x - me.x, o.z - me.z); if (d < o.r && d < bd && Math.abs(o.y - me.y) < 4 && o.lab()) { bd = d; b = o; } } return b; }
+  function nearOb() { if (!me || !me.alive || me.down || me.air || !me.spawned) return null; let b = null, bd = 1e9; for (const o of OB) { const d = H(o.x - me.x, o.z - me.z); if (d < o.r && d < bd && Math.abs(o.y - me.y) < 4 && o.lab()) { bd = d; b = o; } } return b; }
   let cur = null, held = false;
   function useTick() {
-    cur = warm ? null : nearOb(); const el = $('sgp'); if (!el) return; const t = cur ? cur.lab() : ''; el.hidden = !t || state !== 'play';
+    cur = warm || revTarget() ? null : nearOb(); const el = $('sgp'); if (!el) return; const t = cur ? cur.lab() : ''; el.hidden = !t || state !== 'play';
     if (t) { const h = `<kbd>${esc(keyName(SET.keys.use))}</kbd> ${esc(t)}`; if (el.dataset.t !== h) { el.dataset.t = h; el.innerHTML = h; } }
     const dn = KD('use'); if (dn && !held && cur) { const v = cur.use(me); if (v !== false && v != null) { mine.push([++seq, cur.i, v]); mine = mine.slice(-6); cur.on(me, v); } } held = dn;
   }
@@ -307,7 +307,7 @@ const SAGA = (() => {
   };
   function npcThink(n) { // host: who to go for
     const K1 = KIND[n.k]; n.tg = -1; n.tn = -1; let bd = K1.see;
-    for (const u of U) { if (!u.alive || !u.spawned || u.air || G.under(u.y) !== n.ug || (u.hidden && u.reveal <= 0)) continue; const d = H(u.x - n.x, u.z - n.z); if (d >= bd) continue; let h = isHostile(n, u); if (!h && help && help.t > gameT && n.fac === 'knights' && U[help.slot] && u.team !== U[help.slot].team && H(u.x - help.x, u.z - help.z) < 70) h = true; if (!h && n.guard != null && U[n.guard] && n.guardT > gameT && u.team !== U[n.guard].team && d < 24) h = true; if (h) { if (n.ug && !los(n, u)) continue; bd = d; n.tg = u.slot; } }
+    for (const u of U) { if (!u.alive || u.down || !u.spawned || u.air || G.under(u.y) !== n.ug || (u.hidden && u.reveal <= 0)) continue; const d = H(u.x - n.x, u.z - n.z); if (d >= bd) continue; let h = isHostile(n, u); if (!h && help && help.t > gameT && n.fac === 'knights' && U[help.slot] && u.team !== U[help.slot].team && H(u.x - help.x, u.z - help.z) < 70) h = true; if (!h && n.guard != null && U[n.guard] && n.guardT > gameT && u.team !== U[n.guard].team && d < 24) h = true; if (h) { if (n.ug && !los(n, u)) continue; bd = d; n.tg = u.slot; } }
     if (!n.ug) for (const e of NP) { if (e.dead || !e.on || e === n || e.ug || e.fac === n.fac || KIND[e.k].calm) continue; const foe = (e.fac === 'dead' || e.fac === 'bandits') !== (n.fac === 'dead' || n.fac === 'bandits') || (e.fac === 'dead') !== (n.fac === 'dead'); if (!foe || n.fac === 'hunters' && e.fac !== 'dead') continue; const d = H(e.x - n.x, e.z - n.z); if (d < bd * .8) { bd = d; n.tg = -1; n.tn = e.i; } }
   }
   function los(a, b) { const d = H(b.x - a.x, b.z - a.z), n = Math.ceil(d / 1.2); for (let i = 1; i < n; i++) if (G.solid(lerp(a.x, b.x, i / n), lerp(a.z, b.z, i / n), FL + 1)) return false; return true; }
