@@ -15,7 +15,6 @@
     tags        – any labels you like, e.g. "3D", "Multiplayer"
     thumbnail   – path to the image (relative to the site root)
     folder      – the folder name inside games/
-    featured    – (optional) true puts this game on the main Play button
     status      – (optional) "coming-soon" keeps it as a chapter of the story only:
                   no Play button, no page and no card at the top of the site
 
@@ -42,7 +41,6 @@ const GAMES = [
     tags: ["Open-World Survival", "Co-op 1-8", "Party + Voice"],
     thumbnail: "images/capsule-castaway.jpg",
     folder: "capsule-castaway",
-    featured: true,
     key: "castaway", page: "castaway.html", age: 0, color: "#35d6c4",
     era: "Age of Discovery", when: "About 1,000 years ago", year: 1000,
     lore: "Capsule explorers cross an empty sea and find an island nobody has drawn. There are temples on it already, and cities, and lamps still burning. Whoever built them had gone long before the first boat landed.",

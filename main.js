@@ -1,10 +1,9 @@
 // The home page: hero dock, the timeline (one stop per game, trailer included) and your stats. Built from the GAMES list in games.js.
 (function () {
-  const X = SITE, el = X.el, $ = s => document.querySelector(s), trailers = {}, hot = GAMES.find(g => g.featured) || GAMES[0], open = g => g.status !== 'coming-soon';
+  const X = SITE, el = X.el, $ = s => document.querySelector(s), trailers = {}, open = g => g.status !== 'coming-soon';
 
   // ---- hero
-  const cta = $('#hero-cta'); cta.append(X.button('Play ' + hot.title, X.play(hot), 'gold big', X.PLAY));
-  if (hot.key) { const t = X.button('Watch the trailer', '#' + hot.folder, 'glass big'); t.onclick = e => { e.preventDefault(); document.getElementById(hot.folder).querySelector('.show').scrollIntoView({ behavior: X.still ? 'auto' : 'smooth', block: 'center' }); setTimeout(trailers[hot.key], X.still ? 0 : 900); }; cta.append(t); }
+  $('#hero-cta').append(X.button('Choose a game', '#games', 'gold big'), X.button('See the timeline', '#timeline', 'glass big'));
   // a poster per game. Point at one and the valley behind the page travels to its age
   let peek = null; const listed = GAMES.filter(open);
   for (const g of listed) {
@@ -46,10 +45,10 @@
     const p = place(y), on = y > pos[0].in - innerHeight * .55 && y < pos[last].out + innerHeight * .6, n = Math.round(p); bar.classList.toggle('show-on', on); bar.style.setProperty('--p', (p / last).toFixed(4)); const t = year(p); if (now.textContent !== t) now.textContent = t; dots.forEach((a, i) => { a.classList.toggle('on', i === n); a.classList.toggle('past', i < n); if (on && i === n) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
     X.spy(on ? 'timeline' : ''); root.style.setProperty('--hero', Math.min(1, y / (innerHeight * .8)).toFixed(3));
   }];
-  // before the timeline begins, the valley drifts through all its ages by itself
-  let drift = 0; const tour = [...listed, ...listed.slice(1, -1).reverse()], tag = $('#hero-age'), tell = () => { const g = tour[drift % tour.length]; tag.classList.remove('in'); setTimeout(() => { tag.textContent = g.when === 'Today' ? 'The valley, today' : g.year ? 'The valley, ' + g.when.replace('About', 'about') : 'The valley, on the night it fell'; tag.classList.add('in'); }, X.still ? 0 : 500); }; tell();
+  // before the timeline begins, the valley drifts through its later ages by itself, from the kingdom on. The island waits for the timeline
+  let drift = 0; const tour = [2, 3, 4, 3, 2, 1].map(a => listed.find(g => g.age === a)).filter(Boolean), tag = $('#hero-age'), tell = () => { const g = tour[drift % tour.length]; tag.classList.remove('in'); setTimeout(() => { tag.textContent = g.when === 'Today' ? 'The valley, today' : g.year ? 'The valley, ' + g.when.replace('About', 'about') : 'The valley, on the night it fell'; tag.classList.add('in'); }, X.still ? 0 : 500); }; tell();
   if (!X.still) setInterval(() => { if (document.hidden || scrollY > innerHeight * .7 || peek != null) return; drift++; tell(); X.scrolled(); }, 7000);
-  X.world(age(0), y => { const p = place(y), a = Math.floor(p), b = Math.min(last, a + 1), free = Math.max(0, Math.min(1, (pos[0].in - innerHeight * .55 - y) / (innerHeight * .4))), at = age(a) + (age(b) - age(a)) * (p - a); return { e: at + ((peek ?? tour[drift % tour.length].age) - at) * free, lift: Math.max(0, Math.min(1, (y - pos[last].out - innerHeight * .5) / (innerHeight * 1.6))) }; });
+  X.world(tour[0].age, y => { const p = place(y), a = Math.floor(p), b = Math.min(last, a + 1), free = Math.max(0, Math.min(1, (pos[0].in - innerHeight * .55 - y) / (innerHeight * .4))), at = age(a) + (age(b) - age(a)) * (p - a); return { e: at + ((peek ?? tour[drift % tour.length].age) - at) * free, lift: Math.max(0, Math.min(1, (y - pos[last].out - innerHeight * .5) / (innerHeight * 1.6))) }; });
   X.start();
-  if (location.hash) { const t = document.getElementById({ play: hot.folder, trailers: 'timeline' }[location.hash.slice(1)] || location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 60); }
+  if (location.hash) { const t = document.getElementById({ play: 'games', trailers: 'timeline' }[location.hash.slice(1)] || location.hash.slice(1)); if (t) setTimeout(() => t.scrollIntoView(), 60); }
 })();
