@@ -164,8 +164,23 @@ const FEAT = (() => {
       if (c.rar !== 'e' && !c.ug) { sp.b = beam(col, c.rar === 'm' ? 140 : 70, c.rar === 'm' ? .9 : .45, c.rar === 'm' ? .35 : .22); GRP.add(sp.b); }
       SPR.push(sp);
     }
-    living(r);
+    living(r); duck(rng(seed * 13 + 5));
   };
+
+  // =========================================================== somebody who never picked a fight
+  let DK = null;
+  function duck(r) {
+    const p = freeSpot(r, 0, 0, 560, 6), g = new THREE.Group(), y = 0xffd23f; mesh(new THREE.SphereGeometry(1, 18, 12), LM(y, 0x2a1c00), 0, .8, 0, g).scale.set(1, .78, 1.25); mesh(new THREE.SphereGeometry(.62, 16, 12), LM(y, 0x2a1c00), 0, 1.95, .62, g);
+    const b = mesh(new THREE.SphereGeometry(.32, 10, 8), LM(0xff8a2a, 0x2a1000), 0, 1.86, 1.24, g); b.scale.set(1.1, .42, 1.05); const t = mesh(new THREE.ConeGeometry(.42, .9, 8), LM(y, 0x2a1c00), 0, 1.15, -1.25, g); t.rotation.x = -.9;
+    for (const s of [-1, 1]) { mesh(new THREE.SphereGeometry(.1, 8, 6), LM(0x15151c), s * .3, 2.12, 1.12, g); mesh(new THREE.SphereGeometry(.035, 6, 5), BM(0xffffff), s * .32, 2.17, 1.2, g); const w = mesh(new THREE.SphereGeometry(.6, 10, 8), LM(0xf2bc2a, 0x201400), s * .9, .95, -.1, g); w.scale.set(.28, .6, 1.1); }
+    g.position.set(p.x, p.y, p.z); g.rotation.y = r() * T2; GRP.add(g); DK = { x: p.x, y: p.y, z: p.z, g, q: 4, hop: 0, met: 0 }; F.duckAt = DK;
+  }
+  function duckTick(dt) {
+    if (!DK || !me) return; const d = H(me.x - DK.x, me.z - DK.z), up = Math.abs(me.y - DK.y) < 6; if (d > 160) return; DK.q -= dt; DK.hop = Math.max(0, DK.hop - dt);
+    if (d < 55 && DK.q < 0) { DK.q = d < 12 ? 2.5 : 6; sfx('quack', Math.max(.15, 1 - d / 60)); DK.hop = Math.max(DK.hop, .3); }
+    const a = Math.atan2(me.x - DK.x, me.z - DK.z); if (DK.hop > .4) DK.g.rotation.y += dt * 9; else if (d < 30) { let k = (a - DK.g.rotation.y) % T2; if (k > Math.PI) k -= T2; if (k < -Math.PI) k += T2; DK.g.rotation.y += k * Math.min(1, dt * 4); } DK.g.position.y = DK.y + Math.abs(Math.sin(DK.hop * 10)) * .5;
+    if (d < 2.8 && up && me.alive && !me.air && !DK.met) { DK.met = 1; DK.hop = 2.4; sfx('quack'); setTimeout(() => sfx('quack'), 230); puff(DK.x, DK.y + 2, DK.z, '#ffd23f', 26, 5, 1); toast('Quack. It has been here the whole time and has never once been shot at.'); if (typeof UNI !== 'undefined') UNI.feat('eggRoyale'); }
+  }
 
   // =========================================================== the treasure vault
   function buildVault(v) {
@@ -531,6 +546,7 @@ const FEAT = (() => {
     if (state !== 'play' && KC) { KC = null; $('kcam').hidden = true; }
     if (!GRP || state !== 'play') return; const t = performance.now() / 1000;
     if (!warm) {
+      duckTick(dt);
       if (VAULT) {
         const v = VAULT, k = gameT - v.open;
         if (k > -30 && !v.warned) { v.warned = 1; ann('💰 A treasure vault opens in 30 seconds!', `Near ${v.poi ? v.poi.n : 'the middle of the island'}. It is on your map. Everyone will race there!`); }

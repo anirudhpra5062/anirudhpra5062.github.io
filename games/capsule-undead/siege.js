@@ -92,7 +92,7 @@
   const SECRETS = {
     nook: 'The Reading Nook', kings: 'The Four Kings', passage: 'The Chapel Passage', stair: 'The Unseen Stair', skulls: 'Three Burning Skulls', dev: 'The Developer\'s Loft',
     golden: 'The Golden Zombie', peddler: 'The Mysterious Peddler', crown: 'The Crown of the Fallen King', ravens: 'Five Ravens', targets: 'The Training Master',
-    music: 'Three Music Boxes', coins: 'Three Coins in the Fountain', bride: 'The Ghost Bride', egg: 'The Dragon\'s Egg', lantern: 'The Lantern in the Crypt',
+    music: 'Three Music Boxes', coins: 'Three Coins in the Fountain', bride: 'The Ghost Bride', egg: 'The Dragon\'s Egg', lantern: 'The Lantern in the Crypt', tea: 'Tea with Mortimer',
   };
   const BOSSMUS = {
     bexec: { ch: 2.4, beat: .42, pat: [1, 0, 1, 0, 1, 0, 0, 1], chords: [[38, 41, 45], [37, 40, 44], [35, 38, 42], [36, 39, 43]], lead: [62, 61, 62, 65, 64, 61], wave: 'square' },
@@ -419,6 +419,19 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
       sec('loft', { x, y, z }, 3); const ex = glowS(0x7affd8, 4, .8); ex.position.set(x + 7, y + 1.5, z); SGG.add(ex); sec('loftx', { x: x + 7, y, z }, 2); }
     // the egg on the summit
     const Pk = KG.zpeak; if (Pk) { const a = sr() * T2, x = Pk.x + Math.cos(a) * (Pk.r - 6), z = Pk.z + Math.sin(a) * (Pk.r - 6); const e = mesh(new THREE.SphereGeometry(.7, 10, 8), 0x3a6a4a); e.scale.y = 1.35; add(e, x, gy(x, z, Pk.y + 3) + .9, z); sec('egg', { x, y: gy(x, z, Pk.y + 3), z }, 2); }
+    teaTable(spot('cemetery', 6) || spot('market', 6) || spot('castle', 8));
+  }
+  // Mortimer has been dead for three hundred years and has not once let that spoil the afternoon
+  function teaTable(p) {
+    if (!p) return; const g = new THREE.Group(), m = (geo, c, x, y, z) => { const o = mesh(geo, c); o.position.set(x, y, z); g.add(o); return o; }, B = 0xe6dfcc, W = 0x6a4a30, C = 0xf4f0ff;
+    m(new THREE.CylinderGeometry(.95, .95, .09, 18), W, 0, .95, 0); m(new THREE.CylinderGeometry(.98, .8, .3, 18, 1, true), 0xb8d8c0, 0, .87, 0); m(new THREE.CylinderGeometry(.12, .3, .9, 8), W, 0, .45, 0);
+    m(new THREE.SphereGeometry(.2, 12, 9), 0x8ab8d8, 0, 1.18, 0); m(new THREE.CylinderGeometry(.03, .05, .26, 6), 0x8ab8d8, .24, 1.22, 0).rotation.z = -.8; m(new THREE.SphereGeometry(.05, 6, 5), 0xffd23f, 0, 1.4, 0);
+    for (const z of [-.6, .6]) { m(new THREE.CylinderGeometry(.17, .15, .02, 12), C, .15, 1.01, z); m(new THREE.CylinderGeometry(.09, .06, .11, 10), C, .15, 1.07, z); } for (let i = 0; i < 3; i++) m(new THREE.BoxGeometry(.1, .07, .1), 0xe8b070, -.35 + i * .13, 1.03 + (i === 1 ? .06 : 0), .1);
+    for (const s of [-1, 1]) { m(new THREE.BoxGeometry(.75, .09, .75), W, 0, .52, s * 1.55); m(new THREE.BoxGeometry(.75, .95, .09), W, 0, 1.02, s * 1.9); for (const [a, b] of [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]]) m(new THREE.BoxGeometry(.08, .5, .08), W, a, .26, s * 1.55 + b); }
+    const o = new THREE.Group(), n = (geo, c, x, y, z) => { const q = mesh(geo, c); q.position.set(x, y, z); o.add(q); return q; }; o.position.set(0, .5, -1.5); g.add(o);
+    n(new THREE.CylinderGeometry(.42, .42, .75, 16), B, 0, .78, 0); n(new THREE.SphereGeometry(.42, 16, 10), B, 0, .41, 0); n(new THREE.SphereGeometry(.42, 16, 10), B, 0, 1.15, 0); for (const s of [-1, 1]) { n(new THREE.SphereGeometry(.1, 10, 8), 0x14101a, s * .15, 1.2, .36); n(new THREE.SphereGeometry(.12, 8, 6), B, s * .52, .72, .2); } for (let i = 0; i < 3; i++) { const q = n(new THREE.TorusGeometry(.425, .025, 5, 20), 0xb8b09a, 0, .62 + i * .14, 0); q.rotation.x = Math.PI / 2; } for (let i = -2; i < 3; i++) n(new THREE.BoxGeometry(.05, .09, .03), 0x14101a, i * .065, .98, .415);
+    if (typeof UNI !== 'undefined') UNI.wear(THREE, o, { r: .42, h: 1.57, id: 'tophat' });
+    const gs = glowS(0x9affc0, 5, .5); gs.position.y = 1.5; g.add(gs); g.rotation.y = 2.1; const y = gy(p.x, p.z, p.y + 2); add(g, p.x, y, p.z); S.teaG = o; sgInt({ sk: 'tea', x: p.x, y, z: p.z, r: 3.2 });
   }
 
   // ================================================================== interactables
@@ -439,6 +452,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
       case 'throne': return S.crown < 0;
       case 'stair': return !S.secrets.has('stair');
       case 'egg': return !S.secrets.has('egg');
+      case 'tea': return true;
       case 'coin': return S.coins < 3;
       case 'peddler': return !!S.ped && !S.ped.sold;
       case 'bride': return !!S.bride && S.bride.ph < 3;
@@ -462,6 +476,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
       case 'king': return [`${E} to bow to the statue of <b>King ${['I', 'II', 'III', 'IV'][it.i]}</b>`, 0, true];
       case 'music': return [`${E} to wind the dusty music box`, 0, true];
       case 'nook': return [`${E} to tilt the odd candle`, 0, true];
+      case 'tea': return S.secrets.has('tea') ? ['Mortimer raises his cup to you', 0, false] : [`${E} to ${['sit down for a cup of tea', 'have some more tea', 'raise your cup to Mortimer'][S.tea || 0]}`, 0, true];
       case 'crypt': return [`${HOLD} to push the cracked coffin lid`, 0, true];
       case 'throne': return X().blood > 0 ? [`${E} to sit on the throne of the Fallen King`, 0, true] : ['The throne is cold. It waits for a red moon.', 0, false];
       case 'stair': return [`${E} to open the hidden chest`, 0, true];
@@ -496,6 +511,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
       case 'throne': actS('crown'); return;
       case 'stair': secFound('stair'); return;
       case 'egg': secFound('egg'); return;
+      case 'tea': if (S.secrets.has('tea')) return; S.tea = (S.tea || 0) + 1; chime([[72, 76], [74, 77], [76, 79, 84]][S.tea - 1] || [72], .06); if (S.tea >= 3) secFound('tea'); else toast(['A skeleton in a top hat pours you a cup. It goes straight through him, but yours stays put.', '"One lump or two?" He has neither. He passes you the bowl anyway.'][S.tea - 1]); return;
       case 'pass': { const q = S.pass[1 - it.i]; tp(q.x + 1.5, q.y, q.z + 1.5); secFound('passage'); return; }
       case 'well': S.wellBack = { x: me.x + 3, y: me.y, z: me.z + 3 }; tp(S.loft.x, S.loft.y + .5, S.loft.z + 3); secFound('dev'); return;
       case 'loft': if (!S.cake) { S.cake = 1; P.pts += 3000; me.hp = me.max; toast('🍰 +3,000 points. The developers say hi.'); } return;
@@ -562,6 +578,7 @@ body.sgcine #hud{opacity:0;transition:opacity .4s}`;
     if (id === 'ravens') { P.pts += 3000; }
     if (id === 'targets' && mine) { P.perks.deadeye = 1; toast('🎯 Deadeye, free'); }
     if (id === 'egg') { P.pts += 1500; }
+    if (id === 'tea' && mine) { P.pts += 1000; if (me.alive) me.hp = me.max; toast('"Do come again," says Mortimer. +1,000 points, and you feel much better.'); if (typeof UNI !== 'undefined') UNI.feat('eggUndead'); }
   }
   function wonderDrop(w, x, y, z) {
     const id = w + ':' + Math.round(x) + ':' + Math.round(z); if (S.wp.some(q => q.id === id)) return;

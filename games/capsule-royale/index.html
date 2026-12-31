@@ -383,9 +383,9 @@ kbd{font:800 13px Nunito;background:#203a2e;border:1px solid #3d6a55;border-bott
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="kingdom.js?v=9"></script>
 <script src="winter.js?v=5"></script>
-<script src="../../universe.js?v=8"></script>
+<script src="../../universe.js?v=9"></script>
 <script src="saga.js?v=2"></script>
-<script src="features.js?v=3"></script>
+<script src="features.js?v=4"></script>
 <script>
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2,hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
@@ -862,7 +862,7 @@ function puff(x,y,z,color,n,sp=6,life=.5){for(let i=0;i<n&&FX.length<FXN;i++)FX.
 let AC=null;
 function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}
 let bellT=0;
-function sfx(kind,vol=1){if(!AC||SET.sfx*SET.master<=0)return;const S={shoot:['square',520,220,.07],hit:['sawtooth',180,90,.09],pick:['triangle',520,1040,.18],heal:['sine',400,800,.25],hurt:['sawtooth',140,60,.15],kill:['triangle',660,1320,.3],build:['square',200,120,.12],bell:['triangle',1568+R()*400,1568,.22],toll:['sine',262,255,1.6]}[kind];if(!S)return;
+function sfx(kind,vol=1){if(!AC||SET.sfx*SET.master<=0)return;const S={shoot:['square',520,220,.07],hit:['sawtooth',180,90,.09],pick:['triangle',520,1040,.18],heal:['sine',400,800,.25],hurt:['sawtooth',140,60,.15],kill:['triangle',660,1320,.3],build:['square',200,120,.12],bell:['triangle',1568+R()*400,1568,.22],toll:['sine',262,255,1.6],quack:['sawtooth',430,240,.17]}[kind];if(!S)return;
  try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);o.type=S[0];o.frequency.setValueAtTime(S[1],t);o.frequency.exponentialRampToValueAtTime(S[2],t+S[3]);g.gain.setValueAtTime(Math.max(.0002,SET.sfx*SET.master*vol*.18),t);g.gain.exponentialRampToValueAtTime(.0001,t+S[3]);o.start(t);o.stop(t+S[3]+.02)}catch(e){}}
 
 // menu music: a soft looping tune in the lobby and end screens

@@ -13,7 +13,7 @@
     [24, "Keeper of the Journal", "You could finish the porter's logbook for him."],
     [32, "First Light", "You have been here every time the sky opened."]
   ];
-  const max = total + U.WEAR.filter(w => w.feat).length * 2, points = found() + U.WEAR.filter(w => w.feat && s.feats[w.feat]).length * 2;
+  const won = U.WEAR.filter(w => w.feat || w.stat), max = total + won.length * 2, points = found() + won.filter(w => U.has(s, w)).length * 2;
   const at = RANKS.reduce((a, r, i) => points >= Math.min(r[0], max) ? i : a, 0), up = RANKS[at + 1], pct = up ? Math.round((points - RANKS[at][0]) / (up[0] - RANKS[at][0]) * 100) : 100;
   $("rank").textContent = RANKS[at][1]; $("rank-line").textContent = RANKS[at][2]; $("bar").firstElementChild.style.width = pct + "%"; $("bar").setAttribute("aria-valuenow", pct); $("bar").setAttribute("aria-label", "Progress to the next rank");
   const need = U.PAGES.find(p => !s.pages[p[0]]);
@@ -22,15 +22,17 @@
   // ---- career and medals (the numbers come from site.js, which reads each game's own records)
   const CAREER = SITE.career().games;
   for (const g in CAREER) { const a = el("article", "glass rv"), h = el("h3"), l = el("a", "", U.GAMES[g].n); a.style.setProperty("--c", U.GAMES[g].c); l.href = "games/" + U.GAMES[g].dir + "/index.html"; h.append(l); a.append(h, SITE.el("div", "stats", CAREER[g].map(([k, v]) => SITE.stat(k, v)))); $("career").append(a); }
-  for (const w of U.WEAR) $("medals").append(SITE.medal(w, s));
+  for (const w of U.WEAR) if (!w.free) $("medals").append(SITE.medal(w, s));
 
   // ---- wardrobe
   const show = [];   // the little stage listens here
   function wardrobe() {
     const own = U.owned(), box = $("wear"); s = U.load(); box.textContent = "";
     const add = (id, name, note, locked) => { const b = el("button"); b.type = "button"; b.append(el("b", "", name), el("span", "", note)); b.disabled = locked; b.setAttribute("aria-pressed", String((s.wear || null) === id)); b.onclick = () => { U.setWear(id); wardrobe(); [...box.children].find(q => q.getAttribute("aria-pressed") === "true")?.focus(); show.forEach(f => f(id)); }; box.append(b); };
-    add(null, "Nothing extra", s.wear ? "Just the capsule" : "Wearing now", false);
-    for (const w of U.WEAR) { const has = own.includes(w.id); add(w.id, w.n, has ? (s.wear === w.id ? "Wearing now" : "Yours. Click to wear") : w.pages ? `${w.how} (${Math.min(found(), w.pages)} so far)` : w.how, !has); }
+    const part = (t, list) => { if (!list.length) return; box.append(el("h3", "", t)); list.forEach(w => { add(w.id, w.n, w.pages ? `${w.how} (${Math.min(found(), w.pages)} so far)` : w.stat ? `${w.how} (${U.num(s, w)} so far)` : w.how, true); }); };
+    box.append(el("h3", "", "Yours to wear")); add(null, "Nothing extra", s.wear ? "Just the capsule" : "Wearing now", false);
+    U.WEAR.filter(w => own.includes(w.id)).forEach(w => add(w.id, w.n, s.wear === w.id ? "Wearing now" : "Yours. Click to wear", false));
+    part("Still to win", U.WEAR.filter(w => !own.includes(w.id) && !w.egg)); part("Easter eggs, one hidden in each game", U.WEAR.filter(w => !own.includes(w.id) && w.egg));
   }
   wardrobe();
 

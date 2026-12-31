@@ -37,7 +37,7 @@
   const C = X.career(), G = C.games, played = Object.values(C.s.stats).length || C.pages || G.royale[0][1] || G.undead[2][1];
   $('#record-line').textContent = played ? 'Everything you have done so far, kept in this browser.' : 'Nothing here yet. Play any game and this fills in by itself.';
   for (const [k, v] of [['Crowns won', G.royale[1][1]], ['Zombies put to rest', G.undead[2][1]], ['Nights survived', G.undead[1][1]], ['Island legends beaten', G.castaway[2][1]], ['Arena victories', G.rise[0][1]], ['Emergencies handled', G.origins[1][1]], ['People brought home', G.aftermath[1][1]], ['Journal pages found', C.pages]]) $('#stats').append(X.stat(k, v));
-  UNI.WEAR.forEach(w => $('#medals').append(X.medal(w, C.s)));
+  UNI.WEAR.filter(w => !w.free).sort((a, b) => UNI.has(C.s, b) - UNI.has(C.s, a)).slice(0, 15).forEach(w => $('#medals').append(X.medal(w, C.s)));
 
   // ---- scrolling is time travel: an age holds still while you are in it, and the gaps between ages are the years going by
   const ep = [...document.querySelectorAll('.epoch')], dots = [...document.querySelectorAll('#line a')], bar = $('#years'), now = $('#year-now'), last = GAMES.length - 1, age = i => GAMES[i].age == null ? i : GAMES[i].age, root = document.documentElement; let pos = [];
