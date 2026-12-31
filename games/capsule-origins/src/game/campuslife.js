@@ -101,7 +101,7 @@ const recent = [];
 export function lineFor(p) {
   const sc = s(), C = cal(), L = [], add = (k, w = 1) => { const a = TALK[k]; if (a) for (let i = 0; i < w; i++) L.push(...a); };
   if (C.examWeek) add('exam', 2); if (C.examDay && sc.done['work' + sc.day] && p.phys) add('examAfter', 4); if (C.holiday) add('holiday', 3); if (sc.hour > 20 || sc.hour < 6) add('night', 3);
-  add(WEATHER.rain > 0.2 ? (WEATHER.snow ? 'snow' : 'rain') : WEATHER.state === 'clear' ? 'sun' : 'none', 1); add(C.season); add(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][C.wd]); if (p.crew) add(p.crew, 2);
+  add(WEATHER.rain > 0.2 ? (WEATHER.snow ? 'snow' : 'rain') : WEATHER.state === 'clear' ? 'sunny' : 'none', 1); add(C.season); add(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][C.wd]); if (p.crew) add(p.crew, 2);
   if (!sc.flags.eventDone) add('pre' + Math.min(3, sc.day), 2); else { add('post', 1); if (sc.rescued || sc.lastRescue || Math.abs(sc.approval) > 8) add(sc.approval >= 0 ? 'hero' : 'feared', 2); if (sc.news[0]) L.push(TALK.news[sc.day % 2].replace('{n}', sc.news[0].t)); }
   const f = L.filter(l => !recent.includes(l)), l = pick(f.length ? f : L); recent.push(l); if (recent.length > 14) recent.shift(); return l;
 }

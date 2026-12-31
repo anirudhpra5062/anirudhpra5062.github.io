@@ -304,7 +304,7 @@ export const FURN = {
     f.counter(-3.5, 3, 3.5, 4, 0xe8eef0, 0xb8d8e0); f.sign('EMERGENCY · TRIAGE', 0, 2.9, 5.5, Math.PI, 5, 0.5, '#c81e2a');
     for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) f.chair(sd * (W / 2 - 1.5) - sd * 0, 1.6 + i * 0.8, -sd * Math.PI / 2, 0x3aa8a0);
     C.rooms.forEach((rm, k) => { const [x0, z0, x1, z1] = rm.rect, far = rm.side < 0 ? x0 + 1.2 : x1 - 1.2; for (const dz of [2.4, 5.6]) { f.bed(far, z0 + dz, true); f.glow(rm.side < 0 ? x0 + 0.05 : x1 - 0.15, 1.3, z0 + dz - 0.4, rm.side < 0 ? x0 + 0.15 : x1 - 0.05, 1.8, z0 + dz + 0.1, 0x3aff8a); R.box(far - 1.3, 0.2, z0 + dz + 1.1, far + 1.3, 2.3, z0 + dz + 1.14, 'paint', 0x8ac8d8, undefined, false); } rm.tag = k === 0 ? 'ICU' : 'Ward ' + String.fromCharCode(65 + k); });
-    f.desk(0, C.corr.lob + 12, 1.4, 1.4, 0xe8eef0); R.box(C.util.x - 1.2, 0, C.util.z - 0.9, C.util.x + 0.4, 1.6, C.util.z + 0.4, 'steel', 0x5a6a5a);
+    f.desk(-1.1, C.corr.lob + 12, 1.4, 1.4, 0xe8eef0); R.box(C.util.x - 1.2, 0, C.util.z - 0.9, C.util.x + 0.4, 1.6, C.util.z + 0.4, 'steel', 0x5a6a5a);
   },
   bank(R, C, r) {
     const f = F(R, C), { W, H } = C, zc = C.zb - 6;
