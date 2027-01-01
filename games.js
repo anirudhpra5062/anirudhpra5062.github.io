@@ -110,10 +110,11 @@ const GAMES = [
     line: "99 drop in. One wears the crown.",
     features: [
       ["Watch the sky", "A dragon carries you in, and it isn't the only one up there. Meteors, portals, caravans and world bosses turn up in the middle of a match.", 1],
-      ["Two maps, two moods", "Fight through Dragonspire at dusk, or drop into Winter Wonderland under the northern lights.", 3],
+      ["Three maps, three moods", "Every match picks one: Dragonspire at dusk, Winter Wonderland under the northern lights, or the lost jungle of Emerald Wilds.", 3],
+      ["Get lost in the jungle", "Ride a zip line between giant trees, swing over a river on a vine, or turn three stone idols and see what the Serpent King was keeping. The monkeys will tell on you.", 6],
       ["There's a way down", "Old mines, a sunken keep and a temple older than the kingdom run under the map. Vaults are down there. So is whoever got there first.", 5],
     ],
-    shots: ["The dragon circles Dragonspire Castle", "A knight and two wizards wait for the storm", "The Ice Castle in Winter Wonderland", "A village built around the great tree", "The village market at dusk"],
+    shots: ["The dragon circles Dragonspire Castle", "A knight and two wizards wait for the storm", "The Ice Castle in Winter Wonderland", "A village built around the great tree", "The village market at dusk", "Monkey Village at sunset, in Emerald Wilds"],
   },
   {
     title: "Capsule Undead",

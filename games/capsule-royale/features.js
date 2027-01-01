@@ -36,8 +36,9 @@ const FEAT = (() => {
     { id: 'degg', n: 'Dragon Egg', d: '+80 max health, +3 fire bullet levels and fast healing', r: 3, c: '#ff3b4f', b: { fire: 3, regen: 3 }, aura: 0xff5a1f, icon: '🥚' },
     { id: 'crown', n: 'Frozen Crown', d: 'Enemies near you are slowed. +3 ice bullet levels and a shield', r: 3, c: '#ff3b4f', b: { ice: 3, shield: 2 }, aura: 0x9ee7ff, icon: '👑' },
     { id: 'phoenix', n: 'Phoenix Feather', d: 'Rise again once with full health and a burst of fire', r: 3, c: '#ff3b4f', b: { fire: 2 }, aura: 0xff8a2a, icon: '🪶' },
-    { id: 'orb', n: 'Crystal Orb', d: 'See every enemy within 90m on your map. Seeker bullets', r: 3, c: '#ff3b4f', b: { homing: 2 }, aura: 0xc39bff, icon: '🔮' }];
-  const MYTH = { island: ['excal', 'degg', 'phoenix', 'orb'], winter: ['crown', 'phoenix', 'orb', 'excal'] };
+    { id: 'orb', n: 'Crystal Orb', d: 'See every enemy within 90m on your map. Seeker bullets', r: 3, c: '#ff3b4f', b: { homing: 2 }, aura: 0xc39bff, icon: '🔮' },
+    { id: 'idol', n: 'Serpent Idol', d: 'Your bullets poison, and you heal and move faster. +40 max health', r: 3, c: '#ff3b4f', b: { poison: 3, regen: 2, spd: 1 }, aura: 0x3fe0ae, icon: '🐍' }];
+  const MYTH = { island: ['excal', 'degg', 'phoenix', 'orb'], winter: ['crown', 'phoenix', 'orb', 'excal'], emerald: ['idol', 'phoenix', 'orb', 'idol'] };
 
   // apply a legendary or mythic pick. Returns true (handled).
   F.applyX = function (u, p) {
@@ -45,6 +46,7 @@ const FEAT = (() => {
     for (const [k, v] of Object.entries(p.b || {})) for (let i = 0; i < v; i++) { const q = UPI[k]; if ((u.ups[k] || 0) < (q.max || 1)) applyUp(u, q); }
     if (p.id === 'titan') { u.max += 60; u.hp = u.max; }
     if (p.id === 'degg') { u.max += 80; u.hp = u.max; }
+    if (p.id === 'idol') { u.max += 40; u.hp = Math.min(u.max, u.hp + 40); }
     if (p.id === 'phantom') { u.maxCh += 2; u.charges += 2; }
     u.mood = 'happy'; u.moodT = 2; aura(u, p.aura, p.r === 3);
     if (u.local) { pop(p.r === 3 ? 'm' : 'l', p.n); S.leg += p.r === 2 ? 1 : 0; }
@@ -122,6 +124,7 @@ const FEAT = (() => {
       const a = r() * T2, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, h = hAt(x, z);
       if (Math.abs(x) > HALF - 40 || Math.abs(z) > HALF - 40 || h < 1.5 || h > 40) continue;
       let flat = true; for (let q = 0; q < 8 && flat; q++) { const qa = q / 8 * T2; if (Math.abs(hAt(x + Math.cos(qa) * pad * .6, z + Math.sin(qa) * pad * .6) - h) > 2.2) flat = false; }
+      if (MID === 'emerald' && !WILDS.clearAt(x, z, pad)) continue;
       if (!flat || KINGDOM.inPad(x, z, pad) || BLD.some(b => x > b.fx0 - pad && x < b.fx1 + pad && z > b.fz0 - pad && z < b.fz1 + pad) || hazardAt(x, z, h)) continue;
       return { x, z, y: h };
     }
@@ -129,30 +132,30 @@ const FEAT = (() => {
   }
   const nearPoi = (x, z) => { let b = null, bd = 1e9; for (const p of KINGDOM.pois) { const d = H(p.x - x, p.z - z); if (d < bd) { bd = d; b = p; } } return b; };
   F.setup = function (seed, map) {
-    SEED = seed; MID = map === 'winter' ? 'winter' : 'island'; const r = rng(seed * 7 + 3);
+    SEED = seed; MID = map === 'winter' || map === 'emerald' ? map : 'island'; const r = rng(seed * 7 + 3);
     if (GRP) scene.remove(GRP); GRP = new THREE.Group(); world.add(GRP); EV = []; BOSS = null; VAULT = null; FIN = null; KC = null; noise.length = 0;
     Object.assign(S, { chests: 0, leg: 0, myth: 0, dist: 0, healed: 0, built: 0, boss: 0, vault: 0, meteor: 0, portal: 0, picks: 0, lx: null, lz: null, minHp: 999 });
     KC = null; $('kcam').hidden = true; Object.assign(M, { id: null, carrier: null, taken: 0, crate: null, drops: [], lost: 0 });
     // rarity for every crate
-    for (const c of CR) c.rar = roll(r);
+    for (const c of CR) c.rar = c.tier ? WILDS.rar(c, r) : roll(r);
     // the mythic item sits in one of the crates at a named place
     const ml = MYTH[MID]; M.id = ml[r() * ml.length | 0];
     const pois = KINGDOM.pois.filter(p => p.id !== KINGDOM.yardId), poi = pois[r() * pois.length | 0];
-    let best = null, bd = 1e9; for (const c of CR) { const d = H(c.x - poi.x, c.z - poi.z); if (d < bd) { bd = d; best = c; } }
+    let best = null, bd = 1e9; for (const c of CR) { if (c.ug) continue; const d = H(c.x - poi.x, c.z - poi.z); if (d < bd) { bd = d; best = c; } }
     if (best) { best.rar = 'm'; M.crate = best; }
     for (let k = 0; k < 2; k++) M.drops.push(addCrate(0, -50, 0, 'm', { hide: 1, drop: 1 }));
     // the treasure vault: somewhere inside the second circle, opens at 150s
     { const z = zoneAt(150), sp = freeSpot(r, z.next.x, z.next.z, z.next.r * .7, 9); VAULT = { x: sp.x, z: sp.z, y: sp.y, open: 150, poi: nearPoi(sp.x, sp.z), crates: [] }; buildVault(VAULT); }
     // 1 to 3 random events, then maybe a boss
-    const pool = MID === 'winter' ? ['gates', 'meteor', 'caravan', 'portal'] : ['gates', 'fog', 'meteor', 'caravan', 'portal'], n = 1 + (r() * 2 | 0), times = [];
+    const pool = MID === 'emerald' ? ['meteor'] : MID === 'winter' ? ['gates', 'meteor', 'caravan', 'portal'] : ['gates', 'fog', 'meteor', 'caravan', 'portal'], n = MID === 'emerald' ? +(r() < .2) : 1 + (r() * 2 | 0), times = [];
     for (let k = 0; k < n; k++) {
       const kind = pool.splice(r() * pool.length | 0, 1)[0]; let t = 0; for (let q = 0; q < 30; q++) { t = 80 + r() * 240; if (times.every(o => Math.abs(o - t) > 45)) break; } times.push(t);
       const z = zoneAt(t + 20), sp = freeSpot(r, z.next.x, z.next.z, Math.max(30, z.next.r * .75), 8); const e = { k: kind, t, x: sp.x, z: sp.z, y: sp.y, r, st: 0 };
       setupEvent(e, r); EV.push(e);
     }
-    if (r() < .7) { const z = zoneAt(170), sp = freeSpot(r, z.next.x, z.next.z, Math.max(40, z.next.r * .6), 14); const kinds = MID === 'winter' ? ['icegiant'] : ['golem', 'dragon']; BOSS = makeBoss(kinds[r() * kinds.length | 0], sp, 130); }
-    FIN = { k: ['fireworks', 'lightning', 'dragon'][r() * 3 | 0], on: 0, n: 0 };
-    VEH = (MID === 'winter' ? ['sleigh', 'balloon', 'airship'] : ['dragon', 'airship', 'castle', 'balloon'])[r() * (MID === 'winter' ? 3 : 4) | 0];
+    if (r() < .7) { const z = zoneAt(170), sp = freeSpot(r, z.next.x, z.next.z, Math.max(40, z.next.r * .6), 14); const kinds = MID === 'emerald' ? ['guardian'] : MID === 'winter' ? ['icegiant'] : ['golem', 'dragon']; BOSS = makeBoss(kinds[r() * kinds.length | 0], sp, 130); }
+    FIN = { k: (MID === 'emerald' ? ['fireworks', 'lightning', 'lightning'] : ['fireworks', 'lightning', 'dragon'])[r() * 3 | 0], on: 0, n: 0 };
+    VEH = (MID === 'emerald' ? ['plane', 'plane', 'balloon'] : MID === 'winter' ? ['sleigh', 'balloon', 'airship'] : ['dragon', 'airship', 'castle', 'balloon'])[r() * (MID !== 'island' ? 3 : 4) | 0];
     if (planeObj) { scene.remove(planeObj); planeObj = null; }
     SAGA.setup(seed, MID, { crate: addCrate, spot: freeSpot, sprite, auth });
     // instanced meshes for the coloured crates, and glows and beams for the good ones
@@ -289,7 +292,7 @@ const FEAT = (() => {
   }
 
   // =========================================================== world bosses
-  const BN = { golem: 'Stone Golem', icegiant: 'Ice Giant', dragon: 'Ancient Dragon' };
+  const BN = { golem: 'Stone Golem', icegiant: 'Ice Giant', dragon: 'Ancient Dragon', guardian: 'Ancient Guardian' };
   function makeBoss(kind, sp, t) {
     const b = { kind, n: BN[kind], x: sp.x, z: sp.z, cx: sp.x, cz: sp.z, y: sp.y, t, hp: 2600, max: 2600, alive: 0, dead: 0, by: {}, poi: nearPoi(sp.x, sp.z), atkT: 0, waves: [], crates: [] };
     for (const tr of ['l', 'l', 'e', 'e']) b.crates.push(addCrate(0, -50, 0, tr, { hide: 1, ev: BN[kind] + ' loot' }));
@@ -298,13 +301,14 @@ const FEAT = (() => {
   function bossModel(b) {
     const g = new THREE.Group(); GRP.add(g);
     if (b.kind === 'dragon') { const d = KINGDOM.dragonModel(0x7a1418); d.scale.setScalar(2.6); g.add(d); b.wings = d.userData; const s = sprite(0xff4a1a, 8); s.position.set(0, 4, 11); g.add(s); return g; }
-    const ice = b.kind === 'icegiant', body = LM(ice ? 0xa8d8f0 : 0x7a7068), dk = LM(ice ? 0x5a8ab8 : 0x4a423c), eye = BM(ice ? 0x9ef0ff : 0xff8a2a);
+    const ice = b.kind === 'icegiant', old = b.kind === 'guardian', body = LM(ice ? 0xa8d8f0 : old ? 0x8d9a78 : 0x7a7068), dk = LM(ice ? 0x5a8ab8 : old ? 0x4f5f46 : 0x4a423c), eye = BM(ice ? 0x9ef0ff : old ? 0x3fe0ae : 0xff8a2a);
     const rock = (r, x, y, z, m, p) => { const o = mesh(new THREE.DodecahedronGeometry(r, 0), m || body, x, y, z, p || g); o.rotation.set(x, y, z); return o; };
     const legs = []; for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * 2.2, 6, 0); g.add(l); rock(1.6, 0, -1.6, 0, dk, l); rock(1.5, 0, -4.4, .2, body, l); legs.push(l); }
     rock(3.6, 0, 8.4, 0); rock(3, 0, 11.4, -.4); const head = rock(1.7, 0, 14.4, -1.2, dk);
-    for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(.3, 8, 6), eye, s * .6, 14.6, -2.6, g); const sp2 = sprite(ice ? 0x9ef0ff : 0xff8a2a, 2.4); sp2.position.copy(e.position); g.add(sp2); }
+    for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(.3, 8, 6), eye, s * .6, 14.6, -2.6, g); const sp2 = sprite(ice ? 0x9ef0ff : old ? 0x3fe0ae : 0xff8a2a, 2.4); sp2.position.copy(e.position); g.add(sp2); }
     const arms = []; for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * 4.4, 11.5, 0); g.add(a); rock(1.5, 0, -1.6, 0, body, a); rock(1.4, s * .2, -4.4, 0, dk, a); rock(1.8, 0, -7, 0, body, a); arms.push(a); }
     if (ice) { for (let k = 0; k < 7; k++) { const c = mesh(new THREE.OctahedronGeometry(.8, 0), LM(0xd8f6ff, 0x3a7aa8), (k - 3) * 1.1, 12.8 + Math.abs(k - 3) * -.3, 1.6, g); c.scale.y = 2.6; c.rotation.x = -.4; } mesh(new THREE.ConeGeometry(1.4, 3, 6), LM(0xf4fbff), 0, 12.3, -2.2, g).rotation.x = Math.PI + .3; }
+    else if (old) { for (let k = 0; k < 9; k++) { const c = mesh(new THREE.IcosahedronGeometry(1.5 + k % 3 * .4, 0), LM([0x4f9a3c, 0x62b048, 0x3a7f36][k % 3]), (k - 4) * 1.15, 13.2 - Math.abs(k - 4) * .5, 1.2 - k % 2, g); c.scale.y = .55; } for (let k = 0; k < 8; k++) mesh(new THREE.BoxGeometry(.16, 3 + k % 3, .16), LM(0x4f9a3c), (k - 3.5) * 1.1, 9 - k % 2, -3.2, g); mesh(new THREE.BoxGeometry(4.4, .6, 2.6), LM(0xf0bd3c, 0x3a2400), 0, 16.2, -1.2, g); for (let k = 0; k < 5; k++) mesh(new THREE.ConeGeometry(.45, 2.2, 4), LM(k % 2 ? 0xf0bd3c : 0x3fe0ae, 0x1a2a10), (k - 2) * .9, 17.4, -1.2, g); mesh(new THREE.OctahedronGeometry(.9, 0), BM(0x3fe0ae), 0, 9.4, -3.5, g); }
     else for (let k = 0; k < 6; k++) { const c = mesh(new THREE.BoxGeometry(.2, 1.4, .2), BM(0xff6a1a), Math.sin(k) * 3, 7 + k * .9, -3.3, g); c.rotation.z = k; }
     b.legs = legs; b.arms = arms; return g;
   }
@@ -395,7 +399,7 @@ const FEAT = (() => {
     for (const c of CR) if (c.ev && !c.ug && !c.t && !c.hide && !(c.lock > gameT) && H(c.x - u.x, c.z - u.z) < 120) prize.push(c);
     if (BOSS && BOSS.dead) for (const c of BOSS.crates) if (!c.t) prize.push(c);
     if (M.crate && !M.crate.t) prize.push(M.crate); for (const c of M.drops) if (!c.t && !c.hide) prize.push(c);
-    for (const c of prize) { const d = H(c.x - u.x, c.z - u.z); if (d < 220 * a.agg + 40) { a.gx = c.x; a.gz = c.z; a.mode = 'prize'; return true; } }
+    for (const c of prize) { if (MID === 'emerald' && a.ign.has(c.i)) continue; const d = H(c.x - u.x, c.z - u.z); if (d < 220 * a.agg + 40) { a.gx = c.x; a.gz = c.z; a.mode = 'prize'; return true; } }
     if (BOSS && BOSS.alive && u.hp > 70 && a.agg > .6) { const d = H(BOSS.x - u.x, BOSS.z - u.z); if (d < 150 && d > 25) { a.gx = BOSS.x; a.gz = BOSS.z; a.mode = 'boss'; return true; } if (d <= 25) { a.gx = u.x + (u.x - BOSS.x); a.gz = u.z + (u.z - BOSS.z); a.mode = 'boss'; return true; } }
     // third-party a fight we can hear
     if (u.hp > 65 && a.agg > .45) for (let i = noise.length; i--;) { const n = noise[i]; if (gameT - n.t > 5) break; if (n.team === u.team) continue; const d = H(n.x - u.x, n.z - u.z); if (d < 120 && d > 15) { a.gx = n.x; a.gz = n.z; a.mode = 'third'; return true; } }
@@ -404,9 +408,10 @@ const FEAT = (() => {
 
   // =========================================================== launch vehicles
   let VEH = 'airship';
-  const VN = { dragon: 'the Dragon', airship: 'the Airship', castle: 'the Flying Castle', balloon: 'the Giant Balloon', sleigh: "Santa's Sleigh" };
+  const VN = { dragon: 'the Dragon', airship: 'the Airship', castle: 'the Flying Castle', balloon: 'the Giant Balloon', sleigh: "Santa's Sleigh", plane: 'the Cargo Plane' };
   F.vehName = () => VN[VEH] || 'the Airship';
   F.vehicle = function () {
+    if (VEH === 'plane') return null;   // the plain cargo plane from the main script
     const g = new THREE.Group(), dummy = () => new THREE.Object3D(); g.userData['p-1'] = dummy(); g.userData.p1 = dummy();
     if (VEH === 'dragon') { const d = KINGDOM.dragonModel(0x2a6a4a); d.scale.setScalar(2.4); g.add(d); g.userData.tick = t => { const fl = Math.sin(t * 2.2) * .8; d.userData.w1.rotation.z = fl; d.userData['w-1'].rotation.z = -fl; }; mesh(new THREE.BoxGeometry(2.2, .4, 3), LM(0x8a3a2a), 0, 2.2, 1, g); }
     if (VEH === 'airship') {
@@ -490,14 +495,14 @@ const FEAT = (() => {
     const pois = KINGDOM.pois.filter(p => p.id !== KINGDOM.yardId);
     for (const p of pois.slice(0, 14)) for (let k = 0; k < 2; k++) {
       let s = null; for (let q = 0; q < 30 && !s; q++) { const a = r() * T2, d = 10 + r() * 22, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = groundAt(x, z, p.y + 3); if (y > .5 && Math.abs(y - p.y) < 3 && !wallHit(x, z, y + 1)) s = { x, z, y }; }
-      if (!s) continue; const g = new THREE.Group(), elf = MID === 'winter';
+      if (!s) continue; const g = new THREE.Group(), elf = MID === 'winter'; if (MID === 'emerald') { g.add(WILDS.explorer(k + (p.x | 0))); g.position.set(s.x, s.y, s.z); GRP.add(g); LIVE.vil.push({ g, hx: s.x, hz: s.z, x: s.x, z: s.z, y: s.y, tx: s.x, tz: s.z, wt: 0, scared: 0, gone: 0 }); continue; }
       const body = mesh(new THREE.CapsuleGeometry(.32, .55, 4, 8), LM(elf ? [0x2a8a4a, 0xd8283c][k] : [0x8a6a4a, 0x6a7a9a, 0x9a5a5a][Math.abs(k + (p.x | 0)) % 3]), 0, .62, 0, g);
       mesh(new THREE.SphereGeometry(.26, 8, 6), LM(0xf2c8a0), 0, 1.3, 0, g); mesh(elf ? new THREE.ConeGeometry(.26, .7, 8) : new THREE.CylinderGeometry(.42, .42, .06, 10), LM(elf ? [0xd8283c, 0x2a8a4a][k] : 0xd8b060), 0, elf ? 1.7 : 1.5, 0, g);
       if (!elf) mesh(new THREE.CylinderGeometry(.22, .26, .25, 10), LM(0xd8b060), 0, 1.62, 0, g);
       g.position.set(s.x, s.y, s.z); GRP.add(g); LIVE.vil.push({ g, hx: s.x, hz: s.z, x: s.x, z: s.z, y: s.y, tx: s.x, tz: s.z, wt: 0, scared: 0, gone: 0 });
     }
     // wolves chasing deer round the forests
-    for (let k = 0; k < (MID === 'winter' ? 3 : 4); k++) {
+    for (let k = 0; k < (MID === 'emerald' ? 0 : MID === 'winter' ? 3 : 4); k++) {
       const sp = freeSpot(r, (r() - .5) * 1300, (r() - .5) * 1300, 200, 10), mk = (c, s) => { const g = new THREE.Group(); mesh(new THREE.BoxGeometry(.6 * s, .6 * s, 1.5 * s), LM(c), 0, 1 * s, 0, g); mesh(new THREE.BoxGeometry(.45 * s, .5 * s, .7 * s), LM(c), 0, 1.4 * s, .9 * s, g); const legs = []; for (const [x, z] of [[-.2, -.5], [.2, -.5], [-.2, .5], [.2, .5]]) legs.push(mesh(new THREE.BoxGeometry(.14 * s, .75 * s, .14 * s).translate(0, -.37 * s, 0), LM(c), x * s, .75 * s, z * s, g)); g.userData.legs = legs; GRP.add(g); return g; };
       const deer = mk(MID === 'winter' ? 0xa87a5a : 0x9a6a3a, 1); for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.06, .6, .3), LM(0x5a3a24), s * .15, 1.9, .9, deer);
       LIVE.hunt.push({ x: sp.x, z: sp.z, R: 18 + r() * 12, ph: r() * T2, sp: .32 + r() * .1, deer, wolf: mk(MID === 'winter' ? 0xd8dde4 : 0x6a6a72, 1.05) });
@@ -506,7 +511,7 @@ const FEAT = (() => {
     const hi = KINGDOM.pois.slice().sort((a, b) => b.y - a.y).slice(0, 6);
     for (const p of hi) { const y = groundAt(p.x, p.z, p.y + 80); const g = new THREE.Group(); g.position.set(p.x, y, p.z); GRP.add(g); mesh(new THREE.CylinderGeometry(.9, .6, .8, 8), LM(0x4a3a2a), 0, .4, 0, g); const f = sprite(0xff8a2a, 9); f.position.y = 2.2; g.add(f); const f2 = sprite(0xffd23f, 4.5); f2.position.y = 1.6; g.add(f2); LIVE.beacons.push({ g, f, f2, x: p.x, y, z: p.z }); }
     // leaves or snow blowing along the ground near you
-    if (!LIVE.wind) { const N = 220, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), c = new THREE.Color(); for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 60; pos[i * 3 + 1] = Math.random() * 3; pos[i * 3 + 2] = (Math.random() - .5) * 60; c.setHex(MID === 'winter' ? 0xffffff : [0xd88a3a, 0xb8602a, 0xe8b040, 0x8a6a2a][i % 4]); col.set([c.r, c.g, c.b], i * 3); }
+    if (!LIVE.wind) { const N = 220, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), c = new THREE.Color(); for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 60; pos[i * 3 + 1] = Math.random() * 3; pos[i * 3 + 2] = (Math.random() - .5) * 60; c.setHex(MID === 'winter' ? 0xffffff : MID === 'emerald' ? [0x6fb845, 0x4a9a3c, 0xa4cf5a, 0xff9ab8][i % 4] : [0xd88a3a, 0xb8602a, 0xe8b040, 0x8a6a2a][i % 4]); col.set([c.r, c.g, c.b], i * 3); }
       const pts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)).setAttribute('color', new THREE.BufferAttribute(col, 3)), new THREE.PointsMaterial({ size: MID === 'winter' ? .14 : .22, vertexColors: true, transparent: true, opacity: .85, depthWrite: false }));
       pts.frustumCulled = false; GRP.add(pts); LIVE.wind = pts; }
   }
@@ -528,7 +533,7 @@ const FEAT = (() => {
     }
     // beacons and bells
     const z = zoneAt(gameT), lit = z.moving && gameT > 0;
-    if (lit && !LIVE.lit && state === 'play' && me && me.spawned) { LIVE.lit = 1; toast('🔥 The beacons are lit: the storm is moving!'); }
+    if (lit && !LIVE.lit && state === 'play' && me && me.spawned) { LIVE.lit = 1; toast(MID === 'emerald' ? '🔥 The signal fires are lit: the storm is moving!' : '🔥 The beacons are lit: the storm is moving!'); }
     if (!z.moving) LIVE.lit = 0;
     for (const b of LIVE.beacons) { b.f.visible = b.f2.visible = lit; if (lit) { b.f.material.opacity = .7 + Math.sin(t * 11 + b.x) * .2; b.f.scale.setScalar(8 + Math.sin(t * 7 + b.z) * 1.5); if (Math.random() < .08 && H(b.x - c.x, b.z - c.z) < 300) puff(b.x, b.y + 3, b.z, '#4a4040', 1, 1.5, 2.5); } }
     if (MID === 'island' && gameT > 0) { LIVE.bellT -= dt; if (LIVE.bellT <= 0) { LIVE.bellT = 150; for (let k = 0; k < 3; k++) setTimeout(() => sfx('toll', .8), k * 1100); } }
@@ -581,15 +586,17 @@ const FEAT = (() => {
     if (VAULT && gameT > VAULT.open - 30 && VAULT.crates.some(c => !c.t)) dot(VAULT.x, VAULT.z, '#ffd23f', R, '💰');
     if (BOSS && BOSS.alive) dot(BOSS.x, BOSS.z, '#ff5a3a', R * 1.1, '👑');
     for (const e of EV) { if (e.st !== 1 && !(e.k === 'meteor' && e.hit)) continue; if (e.k === 'meteor' && e.crates.some(c => !c.t)) dot(e.x, e.z, '#ff7a2a', R, '☄️'); if (e.k === 'caravan' && e.crates.some(c => !c.t)) dot(e.x, e.z, '#ffe9b0', R, MID === 'winter' ? '🛷' : '🐫'); if (e.k === 'portal' && e.st === 1) { dot(e.x, e.z, '#b48cff', R * .8, '🌀'); dot(e.b.x, e.b.z, '#b48cff', R * .8, '🌀'); } if (e.k === 'gates' && e.crates.some(c => !c.t)) { const c = e.crates[0]; dot(c.x, c.z, '#ffd23f', R * .8, '🗝️'); } }
+    if (MID === 'emerald') WILDS.drawMap(x, tw, W, dot);
     const p = UPI[M.id]; if (p) { if (M.carrier && M.carrier.alive) dot(M.carrier.x, M.carrier.z, '#ff3b4f', R, p.icon); else { const c = M.crate && !M.crate.t && !M.crate.hide ? M.crate : null; if (c && gameT > 30) dot(c.x, c.z, '#ff3b4f', R * .9, p.icon); } }
     if (me && me.ups.orb && me.alive) for (const u of U) { if (!u.alive || !u.spawned || u.team === me.team || H(u.x - me.x, u.z - me.z) > 90) continue; dot(u.x, u.z, '#ff5d5d', W / 110); }
   };
 
   // =========================================================== map rotation
-  const MAPL = { random: ['🎲 Map rotation', 'A random map every match · tap to change'], island: ['🐉 Dragonspire Kingdom', 'Always this map · tap to change'], winter: ['❄️ Winter Wonderland', 'Limited time map · tap to change'] };
-  F.nextMap = m => ({ random: 'island', island: 'winter', winter: 'random' })[m] || 'random';
-  F.pickMap = m => m === 'island' || m === 'winter' ? m : (Math.random() < .5 ? 'island' : 'winter');
-  F.lobbyMap = function (el, m) { const l = MAPL[m] || MAPL.random; el.querySelector('b').textContent = l[0]; el.querySelector('span').textContent = l[1]; el.classList.toggle('on', m === 'winter'); el.classList.toggle('rot', m !== 'winter'); };
+  const MAPL = { random: ['🎲 Map rotation', 'One of three maps, equal chance · tap to change'], island: ['🐉 Dragonspire Kingdom', 'Always this map · tap to change'], winter: ['❄️ Winter Wonderland', 'Limited time map · tap to change'], emerald: ['🌿 Emerald Wilds', 'Always this map · tap to change'] };
+  F.nextMap = m => ({ random: 'island', island: 'winter', winter: 'emerald', emerald: 'random' })[m] || 'random';
+  const ROTA = ['island', 'winter', 'emerald'];   // every match has the same chance of each. The host picks and sends it to the party
+  F.pickMap = m => ROTA.includes(m) ? m : ROTA[Math.random() * ROTA.length | 0];
+  F.lobbyMap = function (el, m) { const l = MAPL[m] || MAPL.random; el.querySelector('b').textContent = l[0]; el.querySelector('span').textContent = l[1]; el.classList.toggle('on', m === 'winter'); el.classList.toggle('jun', m === 'emerald'); el.classList.toggle('rot', m !== 'winter'); };
 
   // =========================================================== career profile and achievements
   const CK = 'cr3-career';
@@ -617,7 +624,7 @@ const FEAT = (() => {
   tier('maxKills', (n) => n + ' Pops in One Match', '🔥', [3, 5, 8, 10, 15, 20], 'pops in a single match');
   const flag = (id, n, d, icon) => ACH.push({ id, n, d, icon, v: c => c.flags[id] ? 1 : 0, flag: 1 });
   flag('noheal', 'Iron Pill', 'Win without healing', '🛡️'); flag('clutch', 'Survive with 1 HP', 'Win with 10 health or less', '❤️‍🩹');
-  flag('nobuild', 'No Walls Needed', 'Win without building', '🧱'); flag('island', 'Dragon Rider', 'Win on Dragonspire Kingdom', '🐉'); flag('winter', 'Snow Champion', 'Win on Winter Wonderland', '❄️');
+  flag('nobuild', 'No Walls Needed', 'Win without building', '🧱'); flag('island', 'Dragon Rider', 'Win on Dragonspire Kingdom', '🐉'); flag('winter', 'Snow Champion', 'Win on Winter Wonderland', '❄️'); flag('emerald', 'King of the Jungle', 'Win on Emerald Wilds', '🌿');
   flag('solo', 'Lone Pill', 'Win a solo match', '🙋'); flag('duo', 'Dynamic Duo', 'Win a duos match', '👯'); flag('vault', 'Vault Raider', 'Loot a treasure vault', '💰'); flag('meteor', 'Stargazer', 'Loot a meteor crater', '☄️');
   flag('portal', 'Portal Hopper', 'Travel through a magic portal', '🌀'); flag('mythwin', 'Legend of the Match', 'Win while holding a mythic item', '🪄'); flag('pacifist', 'Pacifist', 'Win with no pops', '🕊️');
   flag('ace', 'Ace', 'Pop 10 in one match and win', '🎖️'); flag('first', 'Hot Drop', 'Pop someone in your first minute on the ground', '⚡'); flag('rich', 'Packrat', 'Open 30 boxes in one match', '🎒');
@@ -654,7 +661,7 @@ const FEAT = (() => {
       <div class="crank"><b style="color:${rk[2]}">${rk[1]}</b><span>${c.rp.toLocaleString()} rank points${next ? ` · ${(next[0] - c.rp).toLocaleString()} to ${next[1]}` : ''}</span><small>Highest rank: <b style="color:${pk[2]}">${pk[1]}</b></small></div>
       <div class="cgrid">${st.map(([a, b]) => `<div><b>${esc(String(b))}</b><span>${a}</span></div>`).join('')}</div>
       <h3>Seasons</h3>${seas.length ? `<table class="ctab"><tr><th>Season</th><th>Matches</th><th>Wins</th><th>Pops</th><th>Best</th><th>Points</th></tr>${seas.map(s => `<tr><td>${esc(s.n)}</td><td>${s.matches}</td><td>${s.wins}</td><td>${s.kills}</td><td>${s.best ? '#' + s.best : '-'}</td><td>${s.rp}</td></tr>`).join('')}</table>` : '<p class="note">Play a match to start your first season.</p>'}
-      <h3>Recent matches</h3>${c.hist.length ? `<div class="chist">${c.hist.map(h => `<span class="${h.win ? 'w' : ''}">${h.win ? '🏆' : '#' + h.place} · ${h.map === 'winter' ? '❄️' : '🐉'} · ${h.kills} pops</span>`).join('')}</div>` : '<p class="note">No matches yet.</p>'}
+      <h3>Recent matches</h3>${c.hist.length ? `<div class="chist">${c.hist.map(h => `<span class="${h.win ? 'w' : ''}">${h.win ? '🏆' : '#' + h.place} · ${h.map === 'winter' ? '❄️' : h.map === 'emerald' ? '🌿' : '🐉'} · ${h.kills} pops</span>`).join('')}</div>` : '<p class="note">No matches yet.</p>'}
       <h3>Achievements · ${nach} of ${ACH.length}</h3><div class="cachs">${ACH.map(a => `<div class="${c.ach[a.id] ? 'got' : ''}" title="${esc(a.d)}"><i>${a.icon}</i><b>${esc(a.n)}</b><span>${esc(a.d)}</span></div>`).join('')}</div>
       <div class="btns" style="margin-top:14px"><button class="btn" onclick="closeOv()">Done</button></div>`;
   };
