@@ -210,7 +210,7 @@ const FEAT = (() => {
   };
   F.EVN = Object.keys(EVN);
   function setupEvent(e, r) {
-    if (e.k === 'gates') { e.crates = ['l', 'e', 'e'].map(t => { const p = yardSpot(); return addCrate(p.x, p.y, p.z, t, { lock: e.t, ev: 'Secret loot' }); }); }
+    if (e.k === 'gates') { const ry = rng(SEED * 17 + 9); e.crates = ['l', 'e', 'e'].map(t => { const p = yardSpot(ry); return addCrate(p.x, p.y, p.z, t, { lock: e.t, ev: 'Secret loot' }); }); }
     if (e.k === 'meteor') { e.crates = ['l', 'e', 'e', 'r'].map((t, k) => { const a = k / 4 * T2; return addCrate(e.x + Math.cos(a) * 3, Math.max(0, hAt(e.x + Math.cos(a) * 3, e.z + Math.sin(a) * 3)) - .3, e.z + Math.sin(a) * 3, t, { lock: e.t, hide: 1, ev: 'Meteor crater' }); }); }
     if (e.k === 'caravan') { e.crates = ['l', 'e', 'e', 'r'].map((t, k) => addCrate(e.x - 3 + k * 2, e.y + .2, e.z + 3.4, t, { lock: e.t, hide: 1, ev: 'Caravan loot' })); }
     if (e.k === 'portal') { const z = zoneAt(e.t + 20), sp = freeSpot(r, z.next.x, z.next.z, Math.max(40, z.next.r * .8), 6); e.b = sp; if (H(sp.x - e.x, sp.z - e.z) < 60) { e.b = freeSpot(r, -e.x * .5, -e.z * .5, 300, 6); } }

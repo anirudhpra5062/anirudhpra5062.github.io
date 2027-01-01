@@ -388,7 +388,7 @@ kbd{font:800 13px Nunito;background:#203a2e;border:1px solid #3d6a55;border-bott
 <script src="wilds.js?v=1"></script>
 <script src="../../universe.js?v=9"></script>
 <script src="saga.js?v=3"></script>
-<script src="features.js?v=5"></script>
+<script src="features.js?v=6"></script>
 <script>
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2,hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
@@ -763,10 +763,12 @@ function buildWorld(seed,mapId,ms){
  for(let k=0;k<1500&&FALLS.length<9&&!JUN;k++){const x=(r()-.5)*1600,z=(r()-.5)*1600,h=hAt(x,z);if(h<12||inSite(x,z,8))continue;let best=null;for(let a=0;a<8;a++){const dx=Math.cos(a*TAU/8),dz=Math.sin(a*TAU/8),h2=hAt(x+dx*9,z+dz*9);if(h-h2>9&&h2>.2&&(!best||h-h2>best.drop))best={dx,dz,drop:h-h2,h2}}
   if(!best||FALLS.some(f=>hyp(f.x-x,f.z-z)<120))continue;const fx=x+best.dx*4.5,fz=z+best.dz*4.5,fh=best.drop+2;const pl=new THREE.Mesh(new THREE.PlaneGeometry(5,fh),fallMat);pl.position.set(fx,best.h2+fh/2,fz);pl.rotation.y=Math.atan2(best.dx,best.dz);world.add(pl);
   const pool=new THREE.Mesh(new THREE.CircleGeometry(5,20).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:B.water,transparent:true,opacity:.9}));pool.position.set(x+best.dx*9,best.h2+.12,z+best.dz*9);world.add(pool);FALLS.push({x:x+best.dx*9,z:z+best.dz*9,y:best.h2})}
- const rz=rng(JUN?num(ms,1)*3+11:seed+7);ZP=[];let c={x:0,z:0,r:980},t=60;ZP.push({a:-1e9,b:60,f:c,to:c,hold:1});
+ const rz=rng(num(ms,1)*3+11);ZP=[];let c={x:0,z:0,r:980},t=60;ZP.push({a:-1e9,b:60,f:c,to:c,hold:1});
  // the final spot: anywhere on solid land, different every match; the circles then close in on it
  const landOK=(x,z,m)=>{const h=hAt(x,z);if(h<1.2||h>30)return false;for(let a=0;a<8;a++)if(hAt(x+Math.cos(a*TAU/8)*m,z+Math.sin(a*TAU/8)*m)<.8)return false;return true};
- let E=JUN?WILDS.endSpot(rz):null;for(let k=0;k<400&&!E;k++){const an=rz()*TAU,d=Math.sqrt(rz())*720,x=Math.cos(an)*d,z=Math.sin(an)*d;if(landOK(x,z,k<300?40:18))E={x,z}}if(!E)E={x:0,z:0};ZEND=E;
+ // nothing in the way where the last circle closes: no buildings, lava, trees or cliffs (thorns are left out: they move with the effects setting, and every player must get the same spot)
+ const clearOK=(x,z)=>{const h=hAt(x,z);if(inSite(x,z,7)||groundAt(x,z,99)-h>.6)return false;for(let a=0;a<8;a++){const X=x+Math.cos(a*TAU/8)*4,Z=z+Math.sin(a*TAU/8)*4,g=hAt(X,Z);if(Math.abs(g-h)>3||wallHit(X,Z,g+1)||wallHit((x+X)/2,(z+Z)/2,h+1))return false}let ok=!wallHit(x,z,h+1);near(COL,x,z,c=>{if(hyp(c.x-x,c.z-z)<c.r+1.5)ok=false});return ok};
+ let E=JUN?WILDS.endSpot(rz):null;for(let k=0;k<400&&!E;k++){const an=rz()*TAU,d=Math.sqrt(rz())*720,x=Math.cos(an)*d,z=Math.sin(an)*d;if(landOK(x,z,k<300?40:18)&&clearOK(x,z))E={x,z}}if(!E)E={x:0,z:0};ZEND=E;
  for(const nr of[560,330,190,100,45,0]){let nc=null;if(!nr)nc={x:E.x,z:E.z,r:0};else{for(let k=0;k<40;k++){const an=rz()*TAU,off=Math.sqrt(rz())*(c.r-nr)*.95,x=c.x+Math.cos(an)*off,z=c.z+Math.sin(an)*off;if(hyp(x-E.x,z-E.z)>nr*.75)continue;nc={x,z,r:nr};if(hAt(x,z)>1)break}
   if(!nc){const dx=E.x-c.x,dz=E.z-c.z,d=hyp(dx,dz)||1,m=Math.min(d,c.r-nr);nc={x:c.x+dx/d*m,z:c.z+dz/d*m,r:nr}}}
   ZP.push({a:t,b:t+30,f:c,to:nc});t+=30;ZP.push({a:t,b:t+35,f:nc,to:nc,hold:1});t+=35;c=nc}
@@ -987,8 +989,8 @@ function startMatch(g){
  ann(WILDS.on?'Cargo Airstrip':BIO.frozen?'Santa\'s Workshop':'Castle courtyard','Warm up! The plane leaves in '+WARM+' seconds.')}
 // ---------- warm-up: everyone waits in the castle courtyard ----------
 const WARM=20;let warm=false,cdLast=0;
-function yardSpot(){const c=KINGDOM.pois.find(p=>p.id===(KINGDOM.yardId||'castle'));if(!c)return{x:0,z:0,y:hAt(0,0)};
- for(let k=0;k<60;k++){const lx=rr(-21,21),lz=rr(-25,-3),x=c.x+lx*Math.cos(c.rot)+lz*Math.sin(c.rot),z=c.z-lx*Math.sin(c.rot)+lz*Math.cos(c.rot),g=groundAt(x,z,c.y+1);if(Math.abs(g-c.y)<.6&&!wallHit(x,z,c.y+1))return{x,z,y:g}}
+function yardSpot(rnd=R){const c=KINGDOM.pois.find(p=>p.id===(KINGDOM.yardId||'castle'));if(!c)return{x:0,z:0,y:hAt(0,0)};
+ for(let k=0;k<60;k++){const lx=-21+rnd()*42,lz=-25+rnd()*22,x=c.x+lx*Math.cos(c.rot)+lz*Math.sin(c.rot),z=c.z-lx*Math.sin(c.rot)+lz*Math.cos(c.rot),g=groundAt(x,z,c.y+1);if(Math.abs(g-c.y)<.6&&!wallHit(x,z,c.y+1))return{x,z,y:g}}
  return{x:c.x,z:c.z-10,y:groundAt(c.x,c.z-10,c.y+1)}}
 // computer players wander around the courtyard (host only)
 function yardBot(u,dt){u.wt-=dt;if(u.wt<=0){u.wt=rr(1.5,4);const p=yardSpot();u.gx=p.x;u.gz=p.z;u.still=R()<.3}
