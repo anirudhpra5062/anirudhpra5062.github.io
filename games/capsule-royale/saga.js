@@ -149,8 +149,79 @@ const SAGA = (() => {
 #E.T#.......#T...E#
 ###################` }
   };
-  const JUN = () => MID === 'emerald', plan = id => JUN() ? JPLANS[id] : PLANS[id];
-  G.PLANS = PLANS; G.JPLANS = JPLANS; G.parse = k => plan(k).map.trim().split('\n');
+  // Abyssal Depths: what lies under the sea floor
+  const APLANS = {
+    mine: { n: 'The Hidden Submarine Base', at: ['aHarbor', 'aHydro', 'aTrench'], g: 'diver', c: [0x8fa3b0, 0x5f7686, 0x3f5260], light: 0xbfeaff, map: `
+#####################
+#E..T..#..c..#..T..E#
+#.####.#.###.#.####.#
+#.#c.....#e#.....c#.#
+#.#.####.#.#.####.#.#
+#.T.#..G.....G..#.T.#
+###.#.#########.#.###
+#c..#.#e.....l#.#..c#
+#.###.#..B....#.###.#
+#.T...###V#####...T.#
+#.###S..........###.#
+#.#L#.#.##^##.#.#c#.#
+#.#.#.#...T...#.#.#.#
+#E....#.#####.#....E#
+#####################` },
+    sewers: { n: 'The Secret Library of Atlantis', at: ['aCapital', 'aAqua', 'aKelp'], g: 'drowned', c: [0xa8bcc8, 0x7f98aa, 0x5a7488], light: 0xffe6a0, map: `
+#####################
+#E.T.#c..T..c#.T...E#
+#.##.#.#####.#.###..#
+#.#....#l.l#......#.#
+#.#.##.#.B.#.####.#.#
+#...#..#.e.#..G.#...#
+###.#.###W###.#.#.###
+#c..#...WWW...#....c#
+###.###..W..###.#.###
+#.T...#.....#.T.#...#
+#.###.##.#.##.###.#.#
+#.#e#...T.T.......#.#
+#.#.###.#.#.###.#O#.#
+#E....G.#c#.....#T.E#
+#####################` },
+    keep: { n: 'The Sunken Royal Palace', at: ['aPalace', 'aArena', 'aFort'], g: 'royal', c: [0xe0b8b4, 0xb0888c, 0x7a5c6a], light: 0xffd4dc, map: `
+###################
+#E..T...c...T...#E#
+#.#####.#.#####.#.#
+#.#e..#.#.#..c#...#
+#.#.#.#.T.#.#.#.###
+#.T.#.......#...T.#
+###.#.#####.#.#.#.#
+#c..#.#l.l#.#.###.#
+#.#.G.#.B.#.G.#c..#
+#.#.#.#.e.#.#.#.#.#
+#.#.#.##V##.#...#.#
+#T.^.........^.T..#
+#.###.#####.#####.#
+#.#L..S.c.#.....#.#
+#E#####.#.T.###...#
+#......T#.#....#.E#
+###################` },
+    temple: { n: 'The Pirate Caves', at: ['aWreck', 'aClam', 'aVault'], g: 'deckhand', c: [0x8a7a5e, 0x6a5a46, 0x4a3e36], light: 0xffb060, map: `
+###################
+#E..#..T..#..T..#E#
+#.#...#.#...#.#...#
+#.##.##e##.##.##.##
+#..^..#.#..#c..^..#
+##.##.#.#.##.##.#.#
+#c..#..T.....#..#T#
+#.#.##.#V#.#.##.#.#
+#T#....#.###..G...#
+#.###.#e.B.#.###.##
+#...#.#l.l.#..T.c.#
+#.G...######.##.#.#
+#.###.S..c.#.#L.#.#
+#E.T#..#.T...##.T.#
+###..#...#.#......#
+#c..##.#...#.##..E#
+###################` }
+  };
+  const SEA = () => MID === 'abyss', JUN = () => MID === 'emerald' || SEA(), plan = id => SEA() ? APLANS[id] : JUN() ? JPLANS[id] : PLANS[id], FN = () => SEA() ? AFAC : JFAC;
+  G.PLANS = PLANS; G.JPLANS = JPLANS; G.APLANS = APLANS; G.parse = k => plan(k).map.trim().split('\n');
   const key = (d, i, j) => j * d.w + i;
   function cellAt(d, x, z) { const i = Math.floor((x - d.x) / CS + d.w / 2), j = Math.floor((z - d.z) / CS + d.h / 2); return i < 0 || j < 0 || i >= d.w || j >= d.h ? -1 : key(d, i, j); }
   const mid = (d, k) => [d.x + (k % d.w + .5 - d.w / 2) * CS, d.z + ((k / d.w | 0) + .5 - d.h / 2) * CS];
@@ -250,10 +321,11 @@ const SAGA = (() => {
   function travel() { // through the doorways, for whoever this client is in charge of
     const u = me; if (!u || !u.alive || !u.spawned || u.air || (u.dgT || 0) > gameT) return;
     if (G.under(u.y)) { const d = dgAt(u.x, u.z); if (d) for (const e of d.exits) if (H(u.x - e.x, u.z - e.z) < 1.1) { const f = 3.4; u.x = e.sx + Math.sin(e.yaw) * f; u.z = e.sz + Math.cos(e.yaw) * f; u.y = gy(u.x, u.z) + .4; u.vy = 0; camYaw = e.yaw; u.dgT = gameT + 1.2; sfx('pick', .6); return; } }
-    else for (const d of DG) for (const e of d.exits) { const dx = u.x - e.sx, dz = u.z - e.sz, f = dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw), s = dx * Math.cos(e.yaw) - dz * Math.sin(e.yaw); if (Math.abs(s) < 1.45 && f > -1 && f < .35 && Math.abs(u.y - e.sy) < 2.5) { const k = e.k, i = k % d.w, j = k / d.w | 0; let b = [0, 1]; for (const q of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (!d.sol[key(d, i + q[0], j + q[1])]) { b = q; break; } u.x = e.x + b[0] * 2.6; u.z = e.z + b[1] * 2.6; u.y = FL + .2; u.vy = 0; camYaw = Math.atan2(b[0], b[1]); camPitch = -.05; u.dgT = gameT + 1.2; sfx('build', .7); if (!d.seen) { d.seen = 1; ann('⛏️ ' + d.n, (JUN() ? JHINT : DHINT)[d.id]); } return; } }
+    else for (const d of DG) for (const e of d.exits) { const dx = u.x - e.sx, dz = u.z - e.sz, f = dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw), s = dx * Math.cos(e.yaw) - dz * Math.sin(e.yaw); if (Math.abs(s) < 1.45 && f > -1 && f < .35 && Math.abs(u.y - e.sy) < 2.5) { const k = e.k, i = k % d.w, j = k / d.w | 0; let b = [0, 1]; for (const q of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (!d.sol[key(d, i + q[0], j + q[1])]) { b = q; break; } u.x = e.x + b[0] * 2.6; u.z = e.z + b[1] * 2.6; u.y = FL + .2; u.vy = 0; camYaw = Math.atan2(b[0], b[1]); camPitch = -.05; u.dgT = gameT + 1.2; sfx('build', .7); if (!d.seen) { d.seen = 1; ann('⛏️ ' + d.n, (SEA() ? AHINT : JUN() ? JHINT : DHINT)[d.id]); } return; } }
   }
   const DHINT = { mine: 'A lever opens the vault. Cracked walls break if you shoot them.', sewers: 'The vault is flooded. Find the floodgate wheel.', keep: 'Find the lever. Something guards the vault.', temple: 'Mind the floor. A lever opens the inner room.' };
 
+  const AHINT = { mine: 'The lever in the south-west opens the vault. Cracked walls break if you shoot them.', sewers: 'The reading room is flooded. Find the floodgate wheel.', keep: 'Find the lever. The old royal guard never went home.', temple: 'Mind the floor. A lever opens the captain\'s hoard.' };
   const JHINT = { mine: 'A lever opens the vault. Cracked walls break if you shoot them.', sewers: 'The river blocks the vault. Find the old floodgate wheel.', keep: 'It coils round like a snake. Find the lever. Something guards the middle.', temple: 'Mind the floor. A lever opens the inner room.' };
 
   // =========================================================== things you can use
@@ -339,6 +411,9 @@ const SAGA = (() => {
   // =========================================================== the factions
   const KIND = {
     ranger: { n: 'Ranger', hp: 130, sp: 6.6, dmg: 8, r: 28, cd: 1.3, shot: '', c: 0x8a8a4a, h: 'safari', w: 'bow', see: 30 }, ranger2: { n: 'Ranger scout', hp: 150, sp: 6.8, dmg: 16, r: 2.7, cd: 1.1, c: 0x6a7a3a, h: 'safari', w: 'sword', see: 26 },
+    tide: { n: 'Tide guard', hp: 130, sp: 6.6, dmg: 8, r: 28, cd: 1.3, shot: '', c: 0x2fa8a0, h: 'helm', w: 'bow', see: 30 }, tide2: { n: 'Tide captain', hp: 150, sp: 6.8, dmg: 16, r: 2.7, cd: 1.1, c: 0x1b7a98, h: 'sun', w: 'sword', see: 26 }, marine: { n: 'Researcher', hp: 110, sp: 5.4, dmg: 13, r: 30, cd: 1.7, shot: 'shock1,homing1', c: 0xf0f4f0, h: 'dome', w: 'staff', see: 34 }, rider: { n: 'Sharkrider', hp: 120, sp: 7.4, dmg: 14, r: 42, cd: 1.9, shot: 'ice1', c: 0x3a5a8a, h: 'plume', w: 'bow', see: 60 },
+    pirate: { n: 'Pirate', hp: 90, sp: 6.8, dmg: 7, r: 24, cd: 1.1, shot: '', c: 0x8a3a3a, h: 'mask', w: 'bow', see: 30 }, pirate2: { n: 'Pirate captain', hp: 190, sp: 5.6, dmg: 24, r: 2.9, cd: 1.6, c: 0x3a2a3a, h: 'tricorn', w: 'sword', see: 24, s: 1.2 },
+    diver: { n: 'Lost submariner', hp: 80, sp: 6, dmg: 14, r: 2.4, cd: 1.1, c: 0xc8a24a, h: 'dome', w: 'pick', see: 18 }, drowned: { n: 'Drowned librarian', hp: 95, sp: 5.8, dmg: 9, r: 16, cd: 1.6, shot: 'ice1', c: 0x9ac8ff, h: 'hood', w: 'staff', see: 20, gl: 1 }, royal: { n: 'Royal guard', hp: 120, sp: 5.6, dmg: 16, r: 2.8, cd: 1.3, c: 0xd87a90, h: 'plume', w: 'axe', see: 19, s: 1.1 }, deckhand: { n: 'Cursed deckhand', hp: 90, sp: 6.2, dmg: 13, r: 2.5, cd: 1, c: 0x7aa888, h: 'mask', w: 'sword', see: 18, gl: 1 },
     poacher: { n: 'Poacher', hp: 90, sp: 6.8, dmg: 7, r: 24, cd: 1.1, shot: '', c: 0x8a4a2a, h: 'mask', w: 'bow', see: 30 }, poacher2: { n: 'Poacher boss', hp: 190, sp: 5.6, dmg: 24, r: 2.9, cd: 1.6, c: 0xa8342a, h: 'mask', w: 'axe', see: 24, s: 1.2 },
     scientist: { n: 'Researcher', hp: 110, sp: 5.4, dmg: 13, r: 30, cd: 1.7, shot: 'shock1,homing1', c: 0xf0f4f0, h: 'lamp', w: 'staff', see: 34 }, tracker: { n: 'Tracker', hp: 120, sp: 7.4, dmg: 14, r: 42, cd: 1.9, shot: 'poison1', c: 0x2f6a44, h: 'plume', w: 'bow', see: 60 },
     crawler: { n: 'River crawler', hp: 55, sp: 7.6, dmg: 10, r: 2.2, cd: .8, c: 0x3f8a6a, h: 'ears', w: 0, see: 17, s: .8 }, shade: { n: 'Serpent guard', hp: 95, sp: 5.8, dmg: 9, r: 16, cd: 1.6, shot: 'poison1', c: 0x5ad8a0, h: 'plume', w: 'sword', see: 20, gl: 1 }, idolg: { n: 'Stone guard', hp: 150, sp: 5, dmg: 20, r: 2.8, cd: 1.5, c: 0xb0a87a, h: 'sun', w: 'axe', see: 18, s: 1.15 },
@@ -351,6 +426,7 @@ const SAGA = (() => {
     warden: { n: 'Warden', hp: 520, sp: 5.6, dmg: 28, r: 3.6, cd: 1.5, c: 0x3a3a48, h: 'crown', w: 'axe', see: 22, s: 1.7 }
   };
   const FAC = { knights: { n: 'The Knights', i: '🛡️' }, bandits: { n: 'The Bandits', i: '🗡️' }, wizards: { n: 'The Wizards', i: '🔮' }, hunters: { n: 'The Hunters', i: '🏹' }, merchants: { n: 'The Merchants', i: '💰' }, dead: { n: 'The Risen', i: '🧟' }, deep: { n: 'Those Below', i: '🕯️' } };
+  const AFAC = { knights: 'The Tide Guard', bandits: 'The Pirates', wizards: 'The Researchers', hunters: 'The Sharkriders', merchants: 'The Pearl Traders' };
   const JFAC = { knights: 'The Rangers', bandits: 'The Poachers', wizards: 'The Researchers', hunters: 'The Trackers', merchants: 'The Traders' };
   let mood = {}, grudge = {};
   const pillG = {};
@@ -358,6 +434,7 @@ const SAGA = (() => {
     const K1 = KIND[k], g = new THREE.Group(), m = LM(K1.c, K1.gl ? 0x1a3a6a : 0), dk = LM(0x2a2430), skin = LM(k === 'zombie' ? 0x8fae78 : k === 'miner' ? 0xe8e0cc : 0xf0dcc0), mt = LM(0xb8c0cc);
     const b = mesh(pillG.b || (pillG.b = new THREE.CapsuleGeometry(.55, .9, 6, 14)), m, 0, 1, 0, g); b.castShadow = true; mesh(pillG.t || (pillG.t = new THREE.SphereGeometry(.585, 16, 8, 0, T2, 0, Math.PI / 2)), skin, 0, 1.42, 0, b).position.y = .43;
     for (const s of [-1, 1]) mesh(pillG.e || (pillG.e = new THREE.SphereGeometry(.09, 6, 5)), k === 'zombie' || K1.gl || k === 'warden' ? BM(k === 'zombie' ? 0xffe03a : k === 'warden' ? 0xff4a2a : 0xdff4ff) : dk, s * .2, .5, .5, b).scale.y = 1.6;
+    if (K1.h === 'dome') { mesh(new THREE.SphereGeometry(.86, 14, 10), new THREE.MeshLambertMaterial({ color: 0xbff4ff, transparent: true, opacity: .3, depthWrite: false }), 0, .55, 0, b); mesh(new THREE.TorusGeometry(.62, .1, 5, 16).rotateX(Math.PI / 2), LM(0xf4c548), 0, .05, 0, b); } if (K1.h === 'tricorn') { const q = mesh(new THREE.CylinderGeometry(1, .8, .3, 3), LM(0x2a1a24), 0, .95, 0, b); q.rotation.y = Math.PI; mesh(new THREE.SphereGeometry(.5, 10, 5, 0, T2, 0, 1.4), LM(0x2a1a24), 0, .9, 0, b); mesh(new THREE.SphereGeometry(.13, 6, 5), LM(0xfdf0f6), 0, 1.05, .7, b); }
     if (K1.h === 'safari') { mesh(new THREE.CylinderGeometry(.92, .98, .09, 14), LM(0xd8c48a), 0, .82, 0, b); mesh(new THREE.SphereGeometry(.57, 12, 6, 0, T2, 0, 1.45), LM(0xe4d29a), 0, .8, 0, b); mesh(new THREE.CylinderGeometry(.585, .585, .14, 12), LM(0x6a4a2a), 0, .93, 0, b); } if (K1.h === 'plume') { mesh(new THREE.CylinderGeometry(.6, .6, .2, 12), LM(0xe8b23a), 0, .6, 0, b); for (let i = -2; i <= 2; i++) { const q = mesh(new THREE.ConeGeometry(.14, .95, 4), LM([0x3fe0ae, 0xff6a4a, 0xffd23f][(i + 2) % 3]), i * .2, 1.2 - Math.abs(i) * .1, -.2, b); q.rotation.z = -i * .28; } }
     if (K1.h === 'helm') { mesh(new THREE.SphereGeometry(.62, 12, 7, 0, T2, 0, 1.45), mt, 0, .52, 0, b); mesh(new THREE.BoxGeometry(.08, .3, .8), LM(0xc83a3a), 0, 1.15, 0, b); } if (K1.h === 'hood') { const q = mesh(new THREE.ConeGeometry(.66, 1, 9), m, 0, .95, -.06, b); q.rotation.x = -.15; } if (K1.h === 'mask') { const q = mesh(new THREE.CylinderGeometry(.575, .575, .28, 14), LM(0xb8322a), 0, .3, 0, b); } if (K1.h === 'hat') { mesh(new THREE.CylinderGeometry(.95, .95, .08, 14), m, 0, .85, 0, b); mesh(new THREE.ConeGeometry(.55, 1.3, 10), m, 0, 1.5, 0, b); } if (K1.h === 'lamp') { mesh(new THREE.SphereGeometry(.6, 10, 6, 0, T2, 0, 1.3), LM(0xc8952a), 0, .55, 0, b); mesh(new THREE.CircleGeometry(.14, 10), BM(0xfff0b0), 0, .85, .56, b); } if (K1.h === 'ears') for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.24, 8, 6), LM(0xd8a0a0), s * .42, .95, 0, b).scale.z = .4; if (K1.h === 'sun') { const q = mesh(new THREE.CircleGeometry(.85, 12), BM(0xffd23f), 0, .8, -.35, b); } if (K1.h === 'crown') { mesh(new THREE.CylinderGeometry(.5, .46, .22, 10), LM(0xffc83a, 0x5a3a00), 0, 1, 0, b); for (let i = 0; i < 6; i++) mesh(new THREE.ConeGeometry(.09, .3, 4), LM(0xffc83a, 0x5a3a00), Math.sin(i) * .46, 1.22, Math.cos(i) * .46, b); }
     const arm = new THREE.Group(); arm.position.set(.72, .1, .15); b.add(arm); const wd = LM(0x6a4426); if (K1.w === 'sword') { mesh(new THREE.BoxGeometry(.1, 1.2, .2), mt, 0, .5, .3, arm); mesh(new THREE.BoxGeometry(.1, .12, .55), LM(0xc8a030), 0, -.1, .3, arm); } if (K1.w === 'axe' || K1.w === 'pick') { mesh(new THREE.BoxGeometry(.1, 1.6, .1), wd, 0, .3, .3, arm); mesh(new THREE.BoxGeometry(.1, K1.w === 'pick' ? .15 : .6, K1.w === 'pick' ? 1.1 : .6), mt, 0, 1, .4, arm); } if (K1.w === 'bow') { const q = mesh(new THREE.TorusGeometry(.6, .05, 5, 14, Math.PI), wd, 0, .1, .3, arm); q.rotation.set(0, Math.PI / 2, -Math.PI / 2); } if (K1.w === 'staff') { mesh(new THREE.CylinderGeometry(.05, .06, 2, 6), wd, 0, .3, .3, arm); mesh(new THREE.IcosahedronGeometry(.18, 0), BM(0xc39bff), 0, 1.4, .3, arm); } if (K1.w === 'pack') mesh(new THREE.BoxGeometry(.9, .9, .5), LM(0x8a6238), -.72, .2, -.75, arm);
@@ -368,7 +445,7 @@ const SAGA = (() => {
   const isHostile = (n, u) => { if (n.fac === 'dead' || n.fac === 'deep' || n.fac === 'bandits') return true; if (n.fac === 'merchants') return false; if (grudge[n.fac] && grudge[n.fac].has(u.slot)) return true; if (n.fac === 'hunters') return u.kills >= 2 && u === prey; return mood[n.fac] === 'foe'; };
   let prey = null, preyT = 0;
   function hurtNpc(n, d, by) {
-    if (n.dead || KIND[n.k].calm) return; n.hp -= d; n.flash = .12; const u = U[by]; if (u && !['dead', 'deep', 'bandits'].includes(n.fac)) { const g = grudge[n.fac] || (grudge[n.fac] = new Set()); if (!g.has(by)) { n.hits = (n.hits || 0) + d; if (n.hits > 15) { g.add(by); if (u.local) toast(`${JUN() && JFAC[n.fac] || FAC[n.fac].n} will remember that.`); } } }
+    if (n.dead || KIND[n.k].calm) return; n.hp -= d; n.flash = .12; const u = U[by]; if (u && !['dead', 'deep', 'bandits'].includes(n.fac)) { const g = grudge[n.fac] || (grudge[n.fac] = new Set()); if (!g.has(by)) { n.hits = (n.hits || 0) + d; if (n.hits > 15) { g.add(by); if (u.local) toast(`${JUN() && FN()[n.fac] || FAC[n.fac].n} will remember that.`); } } }
     if (u) n.tg = by; if (n.hp <= 0 && (isHost || !PARTY)) killNpc(n, by);
   }
   function killNpc(n, by) {
@@ -405,7 +482,7 @@ const SAGA = (() => {
     else if (t) setTimeout(() => { if (!n.dead && t.alive && mineUnit(t) && H(t.x - n.x, t.z - n.z) < K1.r + 1 && Math.abs(t.y - n.y) < 3) { damage(t, K1.dmg, -1, null); if (t.local) sfx('hurt', .7); } }, 180); else if (isHost) hurtNpc(e, K1.dmg, -1);
   }
   function npcTick(dt, t) {
-    const host = isHost || !PARTY; preyT -= dt; if (preyT <= 0) { preyT = 3; prey = null; for (const u of U) if (u.alive && u.spawned && u.kills >= 2 && (!prey || u.kills > prey.kills)) prey = u; if (prey && prey.local && !G.hunted) { G.hunted = 1; ann(JUN() ? '🏹 The Trackers have found your trail' : '🏹 The Hunters have picked their prey', 'You have the most pops, so they are coming for you.'); } }
+    const host = isHost || !PARTY; preyT -= dt; if (preyT <= 0) { preyT = 3; prey = null; for (const u of U) if (u.alive && u.spawned && u.kills >= 2 && (!prey || u.kills > prey.kills)) prey = u; if (prey && prey.local && !G.hunted) { G.hunted = 1; ann(SEA() ? '🏹 The Sharkriders have smelled blood' : JUN() ? '🏹 The Trackers have found your trail' : '🏹 The Hunters have picked their prey', 'You have the most pops, so they are coming for you.'); } }
     for (const n of NP) {
       if (n.dead || !n.on) continue; const d = me ? H(n.x - me.x, n.z - me.z) : 1e9;
       if (host) { let act = d < 150 || PARTY && n.i % 1 === 0; if (!act && n.fac !== 'dead') { act = false; for (const u of U) if (!u.human && u.alive && u.spawned && H(u.x - n.x, u.z - n.z) < 40) { act = true; break; } if (!act && n.fac === 'hunters') act = true; } n.th -= dt; if (n.th <= 0) { n.th = .3 + Math.random() * .2; if (act) npcThink(n); else { n.tg = n.tn = -1; } } if (act || !n.ug) npcMove(n, dt); if (n.dead) continue; }
@@ -418,7 +495,7 @@ const SAGA = (() => {
   }
   function greet(n) {
     for (const q of NP) if (q.fac === n.fac && H(q.x - n.x, q.z - n.z) < 40) { q.met = 1; q.guard = me.slot; q.guardT = gameT + 60; } mine.push([++seq, -1, [n.i]]); mine = mine.slice(-6);
-    if (JUN()) { if (n.fac === 'knights') { me.sh = Math.min(80, me.sh + 40); ann('🧭 "Stay close. We know these paths."', 'The Rangers gave you a shield and will fight beside you for a minute.'); sfx('heal'); } if (n.fac === 'wizards') { grant(me, 'r'); ann('🧪 "We have spares. Take one."', 'The Researchers gave you a rare upgrade.'); sfx('heal'); } return; }
+    if (JUN()) { if (n.fac === 'knights') { me.sh = Math.min(80, me.sh + 40); ann(SEA() ? '🔱 "Swim with us a while."' : '🧭 "Stay close. We know these paths."', (SEA() ? 'The Tide Guard' : 'The Rangers') + ' gave you a shield and will fight beside you for a minute.'); sfx('heal'); } if (n.fac === 'wizards') { grant(me, 'r'); ann('🧪 "We have spares. Take one."', 'The Researchers gave you a rare upgrade.'); sfx('heal'); } return; }
     if (n.fac === 'knights') { me.sh = Math.min(80, me.sh + 40); ann('🛡️ "Stay close. We will cover you."', 'The Knights gave you a shield and will fight beside you for a minute.'); sfx('heal'); } if (n.fac === 'wizards') { grant(me, 'r'); ann('🔮 "You will need this more than we do."', 'The Wizards gave you a rare upgrade.'); sfx('heal'); }
     if (typeof UNI !== 'undefined') UNI.add('royale', 'allies', 1);
   }
@@ -494,12 +571,12 @@ const SAGA = (() => {
   G.bridge = b => BRGS.push(b); G.newWorld = () => { BRGS = []; };
   G.before = () => { if (vis) { vis.g.visible = false; vis = null; } back(); G.wasRed = 0; }; // ahead of a map change
   G.setup = function (seed, map, api) {
-    A = api; MID = map === 'winter' || map === 'emerald' ? map : 'island'; const r = rng(seed * 13 + 77); if (GR) scene.remove(GR); GR = new THREE.Group(); world.add(GR); DG = []; NP = []; OB = []; EV = []; LOG = []; TW = []; SH = []; MKT = []; FD = null; fm = null; help = null; prey = null; mine = []; grudge = {}; markT = 0; G.fog = null; G.red = 0; G.hunted = 0; G.fort = null; G.dam = null; $('sgt').style.opacity = 0; scene.fog.far = SET.rd; scene.fog.near = SET.rd * .3; bfog = { n: SET.rd * .3, f: SET.rd, c: scene.fog.color.getHex() }; { const sk = KINGDOM.sky0 && KINGDOM.sky0(); if (sk && sk.g) sk.g.visible = true; } LS = null; G.wasRed = 0; vis = null;
+    A = api; MID = map === 'winter' || map === 'emerald' || map === 'abyss' ? map : 'island'; const r = rng(seed * 13 + 77); if (GR) scene.remove(GR); GR = new THREE.Group(); world.add(GR); DG = []; NP = []; OB = []; EV = []; LOG = []; TW = []; SH = []; MKT = []; FD = null; fm = null; help = null; prey = null; mine = []; grudge = {}; markT = 0; G.fog = null; G.red = 0; G.hunted = 0; G.fort = null; G.dam = null; $('sgt').style.opacity = 0; scene.fog.far = SET.rd; scene.fog.near = SET.rd * .3; bfog = { n: SET.rd * .3, f: SET.rd, c: scene.fog.color.getHex() }; { const sk = KINGDOM.sky0 && KINGDOM.sky0(); if (sk && sk.g) sk.g.visible = true; } LS = null; G.wasRed = 0; vis = null;
     // the map is always the same island, so the underground is too: people can learn it
-    const rf = rng(JUN() ? 5151 : MID === 'winter' ? 4242 : 1717), P = KINGDOM.pois.filter(p => !p.label && p.id !== 'nest' && p.id !== 'observe'), used = new Set();
+    const rf = rng(SEA() ? 6262 : JUN() ? 5151 : MID === 'winter' ? 4242 : 1717), P = KINGDOM.pois.filter(p => !p.label && p.id !== 'nest' && p.id !== 'observe'), used = new Set();
     for (const id of ['mine', 'sewers', 'keep', 'temple']) { let p = null; for (const w of plan(id).at) p = p || P.find(q => q.id === w && !used.has(q)); if (!p) p = P.find(q => !used.has(q) && DG.every(d => H(d.x - q.x, d.z - q.z) > 200)); if (!p) continue; used.add(p); DG.push(digDungeon(id, p, rf)); }
     const S1 = pad => { for (let k = 0; k < 30; k++) { const s = A.spot(rf, 0, 0, 620, pad); if (OB.concat(TW, DG.flatMap(d => d.exits.map(e => ({ x: e.sx, z: e.sz })))).every(o => H(o.x - s.x, o.z - s.z) > 60)) return s; } return A.spot(rf, 0, 0, 620, pad); };
-    if (JUN()) { jungle(seed, r, S1, P); return; }
+    if (SEA()) { deep(seed, r, S1, P); return; } if (JUN()) { jungle(seed, r, S1, P); return; }
     { const s = S1(15); fort(s.x, s.y, s.z, (rf() * 4 | 0) * Math.PI / 2); }
     for (let i = 0; i < 3; i++) { const s = S1(5); bell(s.x, s.y, s.z); } for (let i = 0; i < 4; i++) { const s = S1(5); catapult(s.x, s.y, s.z); } for (let i = 0; i < 5; i++) { const s = S1(5); tower(s.x, s.y, s.z); }
     // a dam across a river
@@ -511,6 +588,14 @@ const SAGA = (() => {
     for (let i = 0; i < 2; i++) { const s = S1(6); stall(s.x, s.y, s.z, r() * T2); }
     setupEvents(r);
   };
+  // Abyssal Depths: who lives there. depths.js does the rest (mantas, sea life, currents, events)
+  function deep(seed, r, S1, P) {
+    mood = { knights: r() < .7 ? 'ally' : 'foe', wizards: r() < .5 ? 'ally' : 'foe', hunters: 'hunt', bandits: 'foe', merchants: 'trade' }; G.mood = mood;
+    const camp = (fac, kinds, s) => kinds.forEach((k, i) => { const a = i / kinds.length * T2; addNpc(k, fac, s.x + Math.cos(a) * 4, s.z + Math.sin(a) * 4); }), near2 = (id, R) => { const p = P.find(q => q.id === id); return A.spot(r, p.x, p.z, p.r + R, 4); };
+    camp('knights', ['tide', 'tide', 'tide2'], near2('aCapital', 34)); camp('knights', ['tide', 'tide2'], S1(4)); camp('wizards', ['marine', 'marine'], near2('aLab', 30)); camp('hunters', ['rider', 'rider', 'rider'], S1(4)); camp('bandits', ['pirate', 'pirate2', 'pirate'], near2('aWreck', 34)); camp('bandits', ['pirate', 'pirate2', 'pirate'], S1(4));
+    for (let i = 0; i < 2; i++) { const s = S1(6); stall(s.x, s.y, s.z, r() * T2); }
+    ABYSS.match(seed, Object.assign({ ob: addOb, npc: addNpc, GR, story, seen: () => vis }, A));
+  }
   // Emerald Wilds: who lives there. wilds.js does the rest (zip lines, animals, weather, events)
   function jungle(seed, r, S1, P) {
     mood = { knights: r() < .7 ? 'ally' : 'foe', wizards: r() < .5 ? 'ally' : 'foe', hunters: 'hunt', bandits: 'foe', merchants: 'trade' }; G.mood = mood;
@@ -524,7 +609,7 @@ const SAGA = (() => {
   G.tick = function (dt) {
     if (!GR || !me) return; const t = performance.now() / 1000; useTick(); if (warm || gameT < -5) return;
     travel(); for (const e of EV) evTick(e, dt, t); for (const o of TW) if (o.tick) o.tick(dt); if (G.fort) G.fort.tick(); for (const o of OB) if (o.tick) o.tick(); shotTick(dt); floodTick(dt); npcTick(dt, t);
-    if (gameT > 8 && VO.id !== curGo) { VO.id = curGo; const f = mood.knights === 'ally', w = mood.wizards === 'ally'; if (JUN()) toast(`Rangers: ${f ? 'friendly' : 'hostile'} · Researchers: ${w ? 'friendly' : 'hostile'} · Poachers: always hostile`); else toast(`Knights: ${f ? 'friendly' : 'hostile'} · Wizards: ${w ? 'friendly' : 'hostile'} · Bandits: always hostile`); }
+    if (gameT > 8 && VO.id !== curGo) { VO.id = curGo; const f = mood.knights === 'ally', w = mood.wizards === 'ally'; if (JUN()) toast(`${SEA() ? 'Tide Guard' : 'Rangers'}: ${f ? 'friendly' : 'hostile'} · Researchers: ${w ? 'friendly' : 'hostile'} · ${SEA() ? 'Pirates' : 'Poachers'}: always hostile`); else toast(`Knights: ${f ? 'friendly' : 'hostile'} · Wizards: ${w ? 'friendly' : 'hostile'} · Bandits: always hostile`); }
     const d = G.under(me.y) ? dgAt(me.x, me.z) : null;
     if (d) { for (const s of d.spikes) { const ph = (gameT + s.off) % 3; if (ph < .7) A.auth(u => { if (G.under(u.y) && Math.abs(u.x - s.x) < 1.7 && Math.abs(u.z - s.z) < 1.7 && (u.spT || 0) < gameT) { u.spT = gameT + 1.5; damage(u, 24, -1, null); if (u.local) toast('Spikes!'); } }); } if (typeof UNI !== 'undefined') { for (const p of d.pages) if (H(p.x - me.x, p.z - me.z) < 2) UNI.page(p.id); if (d.open || d.valve) { const c = cellAt(d, me.x, me.z), i = c % d.w, j = c / d.w | 0; for (const k of (d.cells.l || [])) if (Math.abs(k % d.w - i) < 3 && Math.abs((k / d.w | 0) - j) < 3) UNI.feat('royaleVault'); } } }
   };

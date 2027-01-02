@@ -1315,14 +1315,14 @@
   function gemMat() { return gemMatCache || (gemMatCache = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x2c2c55 })); }
   K.build = function (c) {
     ctx = c; PARTS = []; GEMS = []; GLOW = []; ROOFS = []; TWINK = []; OUT = PARTS; gemMatCache = null; K.Hfn = c.hT || c.hAt;
-    const JUN = K.theme === 'emerald', WB = K.theme === 'winter' && K.WB || JUN && K.EB || {};
+    const SEA = K.theme === 'abyss', JUN = K.theme === 'emerald' || SEA, LD = SEA ? ABYSS : WILDS, WB = K.theme === 'winter' && K.WB || SEA && K.AB || JUN && K.EB || {};
     for (const p of K.pads) { const fn = WB[p.id] || (p.minor ? MB[p.id] : B[p.id]); if (!fn) continue; at(p.x, p.z, p.y, p.rot); try { fn(p.i || 0); } catch (e) { console.error('landmark', p.id, e); } }
     for (const [name, fn] of [['roads', roads], ['rocks', outcrops], ['forest', forest], ['extras', WB._extra]]) { if (!fn || JUN && name !== 'extras') continue; try { fn(c); } catch (e) { console.error(name, e); } }
-    if (JUN) K.cells(PARTS, WILDS.stone(), 1, 1);
+    if (JUN) (SEA ? LD.cells : K.cells)(PARTS, LD.stone(), 1, 1);
     else { const main = new THREE.Mesh(merge(PARTS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     main.castShadow = main.receiveShadow = true; c.world.add(main); }
     // roofs are drawn from both sides, so from the attic (jumping on a top floor) you see the rafters, not the sky
-    if (ROOFS.length) { const rm = new THREE.Mesh(merge(ROOFS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })); rm.castShadow = rm.receiveShadow = true; c.world.add(rm); }
+    if (SEA && ROOFS.length) LD.cells(ROOFS, LD.roofs(), 1, 1); else if (ROOFS.length) { const rm = new THREE.Mesh(merge(ROOFS), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })); rm.castShadow = rm.receiveShadow = true; c.world.add(rm); }
     if (TWINK.length) {   // fairy lights: each bulb fades in and out on its own beat
       const tm = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexColors: true,
         vertexShader: 'uniform float t;varying vec3 vC;void main(){vec4 w=modelMatrix*vec4(position,1.);float ph=fract(sin(dot(floor(w.xz*3.),vec2(12.9,78.2)))*437.5)*6.28;vC=color*(.35+.65*smoothstep(-.3,.9,sin(t*2.2+ph)));gl_Position=projectionMatrix*viewMatrix*w;}',
@@ -1352,7 +1352,7 @@
     for (const id of ['bones', 'prison', 'vigil']) { const p = K.pois.find(q => q.id === id); if (p) K.ravens.push({ x: p.x, y: p.y + 24, z: p.z, r: 16 }); }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .5, -1.2, .3, -.3, 0, 0, -.4, 0, 0, .5, 0, 0, -.4, 1.2, .3, -.3], 3)); rg.computeVertexNormals();
     K.rav = new THREE.InstancedMesh(rg, new THREE.MeshBasicMaterial({ color: 0x120e16, side: THREE.DoubleSide }), Math.max(1, K.ravens.length * 7)); K.rav.frustumCulled = false; c.world.add(K.rav);
-    const hor = K.theme === 'winter' && K.WHOR || JUN && K.EHOR || K.HOR; c.scene.fog.color.setHex(hor); c.scene.background = new THREE.Color(hor);
+    const hor = K.theme === 'winter' && K.WHOR || SEA && K.AHOR || JUN && K.EHOR || K.HOR; c.scene.fog.color.setHex(hor); c.scene.background = new THREE.Color(hor);
     K.ready = true; ctx = null;
   };
   // roofs no longer fade: the camera stays inside buildings instead (kept so old calls still work)
@@ -1375,7 +1375,7 @@
   };
   K.dropMap = function (x, W, s, pick, hov) {
     const t = performance.now() / 1000; x.save();
-    x.globalCompositeOperation = 'multiply'; x.fillStyle = K.theme === 'winter' ? '#c9def2' : K.theme === 'emerald' ? '#eef4d8' : '#e6caa0'; x.fillRect(0, 0, W, W); x.globalCompositeOperation = 'source-over';
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = K.theme === 'winter' ? '#c9def2' : K.theme === 'abyss' ? '#d8f0f8' : K.theme === 'emerald' ? '#eef4d8' : '#e6caa0'; x.fillRect(0, 0, W, W); x.globalCompositeOperation = 'source-over';
     const vg = x.createRadialGradient(W / 2, W / 2, W * .28, W / 2, W / 2, W * .74); vg.addColorStop(0, 'rgba(24,8,22,0)'); vg.addColorStop(1, 'rgba(24,8,22,.78)'); x.fillStyle = vg; x.fillRect(0, 0, W, W);
     x.strokeStyle = 'rgba(70,36,20,.22)'; x.lineWidth = 1; x.beginPath(); for (let i = 1; i < 8; i++) { const p = i * W / 8; x.moveTo(p, 0); x.lineTo(p, W); x.moveTo(0, p); x.lineTo(W, p); } x.stroke();
     x.font = `700 ${W / 64}px Nunito, sans-serif`; x.fillStyle = 'rgba(240,215,160,.55)'; x.textAlign = 'center'; x.textBaseline = 'middle';

@@ -110,11 +110,12 @@ const GAMES = [
     line: "99 drop in. One wears the crown.",
     features: [
       ["Watch the sky", "A dragon carries you in, and it isn't the only one up there. Meteors, portals, caravans and world bosses turn up in the middle of a match.", 1],
-      ["Three maps, three moods", "Every match picks one: Dragonspire at dusk, Winter Wonderland under the northern lights, or the lost jungle of Emerald Wilds.", 3],
+      ["Four maps, four moods", "Every match picks one: Dragonspire at dusk, Winter Wonderland under the northern lights, the lost jungle of Emerald Wilds, or a sunken kingdom at the bottom of the sea.", 3],
+      ["Fight on the sea floor", "Abyssal Depths sits under a magic barrier, so you run and shoot like you would on land. Ride a manta ray to Atlantis, take a bubble lift up a tower, or pry open a giant clam and hope.", 7],
       ["Get lost in the jungle", "Ride a zip line between giant trees, swing over a river on a vine, or turn three stone idols and see what the Serpent King was keeping. The monkeys will tell on you.", 6],
       ["There's a way down", "Old mines, a sunken keep and a temple older than the kingdom run under the map. Vaults are down there. So is whoever got there first.", 5],
     ],
-    shots: ["The dragon circles Dragonspire Castle", "A knight and two wizards wait for the storm", "The Ice Castle in Winter Wonderland", "A village built around the great tree", "The village market at dusk", "Monkey Village at sunset, in Emerald Wilds"],
+    shots: ["The dragon circles Dragonspire Castle", "A knight and two wizards wait for the storm", "The Ice Castle in Winter Wonderland", "A village built around the great tree", "The village market at dusk", "Monkey Village at sunset, in Emerald Wilds", "Atlantis under its glass dome, in Abyssal Depths"],
   },
   {
     title: "Capsule Undead",
